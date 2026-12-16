@@ -2,6 +2,7 @@ import asyncio
 import base64
 import json
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
@@ -17,7 +18,17 @@ from .tts import TtsProvider, build_provider
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("voice")
 
-app = FastAPI(title="Interview Room voice service", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Load the TTS model before the first interview so the greeting isn't slow.
+    try:
+        await run_in_threadpool(get_provider().synthesize, "Hello.")
+    except Exception:
+        log.exception("tts warm-up failed")
+    yield
+
+
+app = FastAPI(title="Interview Room voice service", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,

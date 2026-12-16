@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     endpointing_ms: int = 700
     utterance_end_ms: int = 1000
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     groq_fallback_model: str = "openai/gpt-oss-20b"
     max_session_minutes: int = 15
 

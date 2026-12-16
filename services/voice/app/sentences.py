@@ -3,7 +3,9 @@ while the model is still writing the rest."""
 
 import re
 
-_BOUNDARY = re.compile(r"([.!?]+[\"')\]]*)(\s+)")
+# End of sentence: punctuation followed by whitespace, or glued straight onto the next capitalised word
+# (some models emit "achieve?I hear you").
+_BOUNDARY = re.compile(r"([.!?]+[\"')\]]*)(\s+|(?=[A-Z][a-z]))")
 # Abbreviations that end with a period but don't end a sentence.
 _ABBREV = ("e.g.", "i.e.", "mr.", "mrs.", "ms.", "dr.", "vs.", "etc.")
 
@@ -47,3 +49,19 @@ class SentenceBuffer:
         rest = self.buf.strip()
         self.buf = ""
         return [rest] if rest else []
+
+
+_SPEECH_SUBS = [
+    (re.compile(r"[\u2010\u2011\u2012\u2013]"), "-"),  # unusual hyphens trip up the phonemizer
+    (re.compile(r"\s*\u2014\s*"), ", "),  # em dash -> spoken pause
+    (re.compile(r"[\u2018\u2019]"), "'"),
+    (re.compile(r"[\u201c\u201d]"), '"'),
+    (re.compile(r"[*_#`]+"), ""),  # stray markdown
+    (re.compile(r"\s+"), " "),
+]
+
+
+def normalize_for_speech(text: str) -> str:
+    for pattern, repl in _SPEECH_SUBS:
+        text = pattern.sub(repl, text)
+    return text.strip()
