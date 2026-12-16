@@ -25,6 +25,22 @@ declare module "@met4citizen/talkinghead" {
     start(): void;
     stop(): void;
     isSpeaking: boolean;
+    scene: import("three").Scene;
+    camera: import("three").PerspectiveCamera;
+    cameraEnd?: import("three").Vector3;
+    setView(view: "full" | "mid" | "upper" | "head", opt?: Record<string, number>): void;
+    setLighting(opt: Record<string, unknown>): void;
+    playGesture(name: string, dur?: number, mirror?: boolean, ms?: number): void;
+    stopGesture(ms?: number): void;
+    lookAhead(ms: number): void;
+    makeEyeContact(ms: number): void;
+    startListening(
+      analyser: AnalyserNode,
+      opt?: Record<string, number>,
+      onchange?: (event: "start" | "stop" | "maxactive" | "maxsilence", value?: number) => void,
+    ): void;
+    stopListening(): void;
+    dispose(): void;
   }
 }
 

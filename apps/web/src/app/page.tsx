@@ -36,8 +36,8 @@ export default function Home() {
             report and a plan for what to fix.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/interview/spike" className={buttonVariants({ size: "lg" })}>
-              Meet the interviewer
+            <Link href="/interview/room" className={buttonVariants({ size: "lg" })}>
+              Try the interview room
             </Link>
             <Link href="/login" className={buttonVariants({ size: "lg", variant: "outline" })}>
               Sign in
@@ -56,7 +56,7 @@ export default function Home() {
         </section>
         <Card className="bg-muted/40">
           <CardContent className="text-sm text-muted-foreground">
-            Early build (week 1 of 14): the avatar spike and sign-in work today; live voice interviews arrive in
+            Early build (week 2 of 14): the interview room, a scripted demo interview and sign-in work today; live voice interviews arrive in
             week 3.
           </CardContent>
         </Card>

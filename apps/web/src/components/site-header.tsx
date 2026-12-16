@@ -9,8 +9,8 @@ export function SiteHeader() {
           Interview Room
         </Link>
         <nav className="flex items-center gap-2">
-          <Link href="/interview/spike" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            Meet the interviewer
+          <Link href="/interview/room" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Try the interview room
           </Link>
           <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "sm" })}>
             Dashboard
