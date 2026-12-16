@@ -6,6 +6,7 @@ import { defaultAvatarUrl } from "@/lib/env";
 import type { InterviewerState } from "@/lib/interview/state-machine";
 import { estimateDurationMs, estimateWordTimings } from "@/lib/speech/timing";
 import { base64ToArrayBuffer, synthesize } from "@/lib/speech/voice-client";
+import type { SpeechMessage } from "@/lib/voice/protocol";
 import { buildOfficeRoom, type RoomHandle } from "./office-scene";
 
 export type ScenePreset = "office" | "call";
@@ -19,6 +20,10 @@ export type InterviewerAvatarHandle = {
   /** Feeds the candidate's mic into the avatar's voice-activity detector. */
   listenTo(stream: MediaStream, onVoice: (active: boolean) => void): void;
   audioContext(): AudioContext | null;
+  /** Live mode: queue one sentence from the voice service. Sentences play back in arrival order. */
+  enqueue(speech: SpeechMessage, onSubtitle?: (s: string) => void): void;
+  /** True when nothing is playing and nothing is waiting to be decoded. */
+  isIdle(): boolean;
 };
 
 type Props = {
@@ -40,6 +45,8 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
   const roomRef = useRef<RoomHandle | null>(null);
   const micRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const speechRunRef = useRef(0);
+  const decodeChainRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingRef = useRef(0);
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ onReady, onError, onProgress });
   callbacks.current = { onReady, onError, onProgress };
@@ -161,6 +168,30 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
           setTimeout(tick, 100);
         });
         return source;
+      },
+      enqueue(speech, onSubtitle) {
+        const head = headRef.current;
+        if (!head) return;
+        const run = speechRunRef.current;
+        pendingRef.current++;
+        decodeChainRef.current = decodeChainRef.current
+          .then(async () => {
+            const audio = await head.audioCtx.decodeAudioData(base64ToArrayBuffer(speech.audio_b64));
+            if (run !== speechRunRef.current) return; // interrupted while decoding
+            head.speakAudio(
+              { audio, words: speech.words, wtimes: speech.wtimes, wdurations: speech.wdurations },
+              {},
+              onSubtitle ?? null,
+            );
+          })
+          .catch(() => {})
+          .finally(() => {
+            pendingRef.current--;
+          });
+      },
+      isIdle() {
+        const head = headRef.current;
+        return !head || (pendingRef.current === 0 && !head.isSpeaking);
       },
       stop() {
         speechRunRef.current++;

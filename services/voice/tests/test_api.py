@@ -41,3 +41,17 @@ def test_tts_rejects_bad_length(client, text):
 
 def test_tts_rejects_whitespace_only(client):
     assert client.post("/tts", json={"text": "   "}).status_code == 422
+
+
+def test_session_rejects_unknown_origin(client):
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/session", headers={"origin": "https://evil.example"}) as ws:
+            ws.receive_json()
+
+
+def test_session_reports_not_live_without_keys(client, monkeypatch):
+    monkeypatch.setattr(main.settings, "deepgram_api_key", "")
+    with client.websocket_connect("/session", headers={"origin": "http://localhost:3000"}) as ws:
+        assert ws.receive_json() == {"type": "ready", "live": False}

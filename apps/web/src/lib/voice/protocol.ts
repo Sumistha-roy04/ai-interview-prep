@@ -1,0 +1,62 @@
+/** Messages the voice service sends over /session (see services/voice/app/session.py). */
+export type SpeechMessage = {
+  type: "speech";
+  seq: number;
+  text: string;
+  audio_b64: string;
+  words: string[];
+  wtimes: number[];
+  wdurations: number[];
+};
+
+export type TurnMetrics = {
+  type: "metrics";
+  turn: number;
+  eot_ms: number | null;
+  llm_first_token_ms: number | null;
+  first_sentence_ms: number | null;
+  tts_first_audio_ms: number | null;
+  total_ms: number | null;
+  sentences: number;
+  interrupted: boolean;
+};
+
+export type ServerMessage =
+  | { type: "ready"; live: boolean; reason?: string }
+  | SpeechMessage
+  | { type: "reply_done"; turn: number }
+  | { type: "user_start" }
+  | { type: "transcript"; final: boolean; text: string }
+  | { type: "turn_end"; turn: number; text: string }
+  | { type: "interrupt" }
+  | TurnMetrics
+  | { type: "end"; filler_count: number }
+  | { type: "error"; message: string };
+
+export function sessionUrl(httpBase: string): string {
+  const u = new URL("/session", httpBase);
+  u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
+  return u.toString();
+}
+
+export function parseServerMessage(raw: unknown): ServerMessage | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const msg = JSON.parse(raw);
+    return msg && typeof msg.type === "string" ? (msg as ServerMessage) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Median of the "you stopped talking -> Maya starts talking" latency, ignoring interrupted turns. */
+export function medianLatencyMs(metrics: TurnMetrics[]): number | null {
+  const v = metrics
+    .filter((m) => !m.interrupted)
+    .map((m) => m.total_ms ?? m.tts_first_audio_ms)
+    .filter((x): x is number => typeof x === "number")
+    .sort((a, b) => a - b);
+  if (!v.length) return null;
+  const mid = Math.floor(v.length / 2);
+  return v.length % 2 ? v[mid] : Math.round((v[mid - 1] + v[mid]) / 2);
+}

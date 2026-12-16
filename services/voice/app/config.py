@@ -11,12 +11,20 @@ class Settings(BaseSettings):
     kokoro_model_dir: str = "models"
     max_tts_chars: int = 600
 
-    # Week 3 (live voice loop). Leave empty until then.
+    # Live voice loop (week 3). Without both keys the web app falls back to the scripted demo.
     deepgram_api_key: str = ""
+    deepgram_model: str = "nova-3"
+    # Pause (ms) that ends a phrase, and the gap (ms) after the last word that ends the turn.
+    endpointing_ms: int = 700
+    utterance_end_ms: int = 1000
     groq_api_key: str = ""
-    livekit_url: str = ""
-    livekit_api_key: str = ""
-    livekit_api_secret: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_fallback_model: str = "openai/gpt-oss-20b"
+    max_session_minutes: int = 15
+
+    @property
+    def live_enabled(self) -> bool:
+        return bool(self.deepgram_api_key and self.groq_api_key)
 
     @property
     def cors_origin_list(self) -> list[str]:
