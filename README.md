@@ -2,13 +2,21 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: **week 1 of 14** (foundations + avatar spike). The MVP goes live at week 6.
+> Status: **week 2 of 14** (interview room). The MVP goes live at week 6.
 
-![Week 1 avatar spike](docs/week1-avatar-spike.png)
+| Office | Video call |
+| --- | --- |
+| ![Office room](docs/week2-office.png) | ![Video-call room](docs/week2-video-call.png) |
 
 ## What works today
 
-- **Avatar spike** at `/interview/spike`: a 3D interviewer (TalkingHead + Three.js) says a greeting with lip-sync. Audio comes from the Python voice service (Kokoro TTS, free, runs on CPU); if that service isn't running, the browser's own voice is used with approximate sync.
+- **Interview room** at `/interview/room`: a lip-synced 3D interviewer (TalkingHead + Three.js) in two presets:
+  - **Office**: a procedural 3D room (desk, laptop, window with skyline, bookshelf, plant, daylight), zero extra download.
+  - **Video call**: Meet/Teams-style framing on a soft virtual background.
+- **Call experience**: pre-join screen, webcam self-view tile (ring lights up while you talk), call timer, mute, camera, captions and Leave buttons.
+- **Turn-taking**: a tested state machine (`idle → speaking → listening → thinking → speaking …`) driven by mic voice-activity detection. The interviewer nods while you talk, waits for you to finish, takes a 300–600 ms "thinking" beat (glancing away), then replies. Talking over her interrupts her (barge-in).
+- **Scripted demo interview**: greeting, "tell me about yourself", two behavioral questions, "any questions for me?", close. Week 3 swaps the script for the live LLM.
+- **Voice**: the Python voice service (Kokoro TTS, free, CPU) returns audio and word timings for lip-sync; without it, the browser's own voice is used with approximate sync.
 - **Sign-in** with Google, GitHub or an email magic link (Supabase Auth), and a protected `/dashboard`.
 - **Database schema** for every planned feature (14 tables, Prisma 7), with an initial migration that adds range checks and turns on row-level security.
 - **CI** on GitHub Actions: lint, typecheck, unit tests and build for the web app; pytest for the voice service.
@@ -43,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000/interview/spike and press **Say hello**.
+Open http://localhost:3000/interview/room, press **Join interview** and allow the camera and mic. Headphones work best.
 
 ### Supabase setup (sign-in + database)
 
@@ -70,7 +78,7 @@ cd services/voice && python -m pytest -q
 | Week | Milestone |
 | --- | --- |
 | 1 | Foundations: repo, auth, schema, CI, avatar lip-sync spike ✅ |
-| 2 | Office and video-call rooms, avatar states (idle, listening, thinking, speaking) |
+| 2 | Office and video-call rooms, avatar states (idle, listening, thinking, speaking) ✅ |
 | 3 | Live voice loop: streaming STT, LLM, TTS, barge-in, latency logging |
 | 4 | Question bank, company modes, interview script |
 | 5 | Resume upload, analyzer, bullet rewrite, resume-aware questions |

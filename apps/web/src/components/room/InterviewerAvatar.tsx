@@ -1,0 +1,203 @@
+"use client";
+
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import type { TalkingHead } from "@met4citizen/talkinghead";
+import { defaultAvatarUrl } from "@/lib/env";
+import type { InterviewerState } from "@/lib/interview/state-machine";
+import { estimateDurationMs, estimateWordTimings } from "@/lib/speech/timing";
+import { base64ToArrayBuffer, synthesize } from "@/lib/speech/voice-client";
+import { buildOfficeRoom, type RoomHandle } from "./office-scene";
+
+export type ScenePreset = "office" | "call";
+export type VoiceSource = "kokoro" | "browser";
+
+export type InterviewerAvatarHandle = {
+  /** Speaks the text with lip-sync; resolves when speech finishes or is interrupted. */
+  speak(text: string, onSubtitle?: (s: string) => void): Promise<VoiceSource>;
+  /** Stops speech immediately (barge-in or leaving the call). */
+  stop(): void;
+  /** Feeds the candidate's mic into the avatar's voice-activity detector. */
+  listenTo(stream: MediaStream, onVoice: (active: boolean) => void): void;
+  audioContext(): AudioContext | null;
+};
+
+type Props = {
+  preset: ScenePreset;
+  state: InterviewerState;
+  onReady?: () => void;
+  onError?: (message: string) => void;
+  onProgress?: (pct: number) => void;
+};
+
+const DESK = { deskTopY: 1.04, deskZ: 0.55 };
+
+export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(function InterviewerAvatar(
+  { preset, state, onReady, onError, onProgress },
+  ref,
+) {
+  const nodeRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<TalkingHead | null>(null);
+  const roomRef = useRef<RoomHandle | null>(null);
+  const micRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const speechRunRef = useRef(0);
+  const [ready, setReady] = useState(false);
+  const callbacks = useRef({ onReady, onError, onProgress });
+  callbacks.current = { onReady, onError, onProgress };
+
+  // Load TalkingHead + avatar once.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [{ TalkingHead }, { LipsyncEn }] = await Promise.all([
+          import("@met4citizen/talkinghead"),
+          import("@met4citizen/talkinghead/modules/lipsync-en.mjs"),
+        ]);
+        if (cancelled || !nodeRef.current) return;
+        const head = new TalkingHead(nodeRef.current, {
+          ttsEndpoint: null,
+          lipsyncModules: [],
+          cameraView: "upper",
+          cameraRotateEnable: false,
+          cameraZoomEnable: false,
+          cameraPanEnable: false,
+          avatarIdleEyeContact: 0.5,
+          avatarSpeakingEyeContact: 0.9,
+          avatarIdleHeadMove: 0.4,
+          lightAmbientIntensity: 1.6,
+          lightDirectIntensity: 18,
+          lightDirectColor: "#fff1df",
+          lightSpotIntensity: 0,
+        });
+        head.lipsync["en"] = new LipsyncEn();
+        await head.showAvatar(
+          { url: defaultAvatarUrl, body: "F", avatarMood: "neutral", lipsyncLang: "en" },
+          (ev) => ev.lengthComputable && callbacks.current.onProgress?.(Math.round((ev.loaded / ev.total) * 100)),
+        );
+        if (cancelled) return head.stop();
+        headRef.current = head;
+        setReady(true);
+        callbacks.current.onReady?.();
+      } catch (e) {
+        if (!cancelled) callbacks.current.onError?.(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      cancelled = true;
+      roomRef.current?.dispose();
+      roomRef.current = null;
+      headRef.current?.stop();
+      headRef.current = null;
+    };
+  }, []);
+
+  // Scene preset: 3D office vs. video-call framing over a soft virtual background.
+  useEffect(() => {
+    const head = headRef.current;
+    if (!ready || !head) return;
+    if (preset === "office") {
+      roomRef.current ??= buildOfficeRoom(head.scene, DESK);
+      head.setView("mid", { cameraY: 0.12, cameraDistance: 0.2 });
+    } else {
+      roomRef.current?.dispose();
+      roomRef.current = null;
+      head.setView("upper", { cameraY: 0 });
+    }
+  }, [preset, ready]);
+
+  // Body language per interviewer state.
+  useEffect(() => {
+    const head = headRef.current;
+    if (!ready || !head) return;
+    if (state === "listening") {
+      head.setMood("happy");
+      head.makeEyeContact(4000);
+    } else if (state === "thinking") {
+      head.setMood("neutral");
+      head.lookAhead(900); // glance away, as people do while forming a reply
+    } else if (state === "idle" || state === "ended") {
+      head.setMood("neutral");
+    }
+  }, [state, ready]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      async speak(text, onSubtitle) {
+        const head = headRef.current;
+        if (!head) return "browser";
+        const run = ++speechRunRef.current;
+        if (head.audioCtx.state === "suspended") await head.audioCtx.resume();
+        const tts = await synthesize(text);
+        if (run !== speechRunRef.current) return tts ? "kokoro" : "browser";
+
+        let source: VoiceSource;
+        let ms: number;
+        if (tts) {
+          source = "kokoro";
+          const audio = await head.audioCtx.decodeAudioData(base64ToArrayBuffer(tts.audio_b64));
+          ms = audio.duration * 1000;
+          head.speakAudio({ audio, words: tts.words, wtimes: tts.wtimes, wdurations: tts.wdurations }, {}, onSubtitle ?? null);
+        } else {
+          // No voice service: browser voice + lip-sync on estimated timings over a silent buffer.
+          source = "browser";
+          ms = estimateDurationMs(text);
+          const sr = head.audioCtx.sampleRate;
+          const silent = head.audioCtx.createBuffer(1, Math.ceil((ms / 1000) * sr), sr);
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+          head.speakAudio({ audio: silent, ...estimateWordTimings(text, ms) }, {}, onSubtitle ?? null);
+        }
+
+        // Resolve when TalkingHead's queue drains, the speech is interrupted, or a safety timeout passes.
+        const started = performance.now();
+        await new Promise<void>((resolve) => {
+          const tick = () => {
+            const elapsed = performance.now() - started;
+            const done = run !== speechRunRef.current || (elapsed > 300 && !head.isSpeaking) || elapsed > ms + 4000;
+            if (done) resolve();
+            else setTimeout(tick, 100);
+          };
+          setTimeout(tick, 100);
+        });
+        return source;
+      },
+      stop() {
+        speechRunRef.current++;
+        headRef.current?.stopSpeaking();
+        window.speechSynthesis?.cancel();
+      },
+      listenTo(stream, onVoice) {
+        const head = headRef.current;
+        if (!head) return;
+        micRef.current?.disconnect();
+        const src = head.audioCtx.createMediaStreamSource(stream);
+        const analyser = head.audioCtx.createAnalyser();
+        src.connect(analyser); // analysis only: never routed to the speakers
+        micRef.current = src;
+        let nodTimer: ReturnType<typeof setInterval> | null = null;
+        head.startListening(
+          analyser,
+          { listeningSilenceThresholdMs: 1200, listeningActiveThresholdMs: 350, listeningSilenceDurationMax: 60000 },
+          (event) => {
+            if (event === "start") {
+              onVoice(true);
+              // Small "mm-hm" nods every few seconds while the candidate talks.
+              nodTimer ??= setInterval(() => head.playGesture("yes", 1.2), 3200 + Math.random() * 1500);
+            } else if (event === "stop") {
+              onVoice(false);
+              if (nodTimer) clearInterval(nodTimer);
+              nodTimer = null;
+            }
+          },
+        );
+      },
+      audioContext() {
+        return headRef.current?.audioCtx ?? null;
+      },
+    }),
+    [],
+  );
+
+  return <div ref={nodeRef} className="absolute inset-0" aria-label="AI interviewer" role="img" />;
+});
