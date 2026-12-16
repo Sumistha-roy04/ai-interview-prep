@@ -1,4 +1,4 @@
-from app.sentences import SentenceBuffer
+from app.sentences import SentenceBuffer, normalize_for_speech
 from app.session import strip_end_marker
 
 
@@ -27,3 +27,12 @@ def test_first_chunk_can_end_at_a_comma_to_start_audio_sooner():
     # After the first chunk, only whole sentences.
     assert b.push(" I'd like to hear more, especially about") == []
     assert b.push(" your role. What did you own?") == ["and I'd like to hear more, especially about your role."]
+
+
+def test_splits_sentences_glued_together():
+    b = SentenceBuffer(first_clause_chars=0)
+    assert b.push("What did that achieve?Thanks for that answer. ") == ["What did that achieve?", "Thanks for that answer."]
+
+
+def test_normalize_for_speech():
+    assert normalize_for_speech("A final\u2011year **CS** student\u2014nice") == "A final-year CS student, nice"

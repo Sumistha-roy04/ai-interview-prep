@@ -21,13 +21,15 @@ from fastapi.concurrency import run_in_threadpool
 
 from .llm import ChatLLM
 from .prompts import GREETING, INTERVIEWER_SYSTEM, candidate_message
-from .sentences import SentenceBuffer
+from .sentences import SentenceBuffer, normalize_for_speech
 from .stt import SttEvent, SttStream
 from .tts import TtsProvider
 
 log = logging.getLogger("voice.session")
 Send = Callable[[dict], Awaitable[None]]
 BARGE_IN_MIN_WORDS = 2
+MAX_REPLY_SENTENCES = 3  # a guard against rambling or multi-draft model output
+_META_RE = re.compile(r"\((?:note|n\.b\.|aside)[^)]*\)?", re.IGNORECASE)
 
 
 @dataclass
@@ -143,7 +145,12 @@ class InterviewSession:
         eot = self.clock()
         metrics = TurnMetrics(turn=s.turn, eot_ms=_ms(s.last_word_wall, eot) if s.last_word_wall else None)
         await self.send({"type": "turn_end", "turn": s.turn, "text": text})
-        s.history.append({"role": "user", "content": candidate_message(text)})
+        prev = s.history[-1]
+        if prev["role"] == "user":
+            # The candidate kept talking after an interrupted or empty reply: keep it as one answer.
+            prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
+        else:
+            s.history.append({"role": "user", "content": candidate_message(text)})
         if self.reply_task and not self.reply_task.done():
             self.reply_task.cancel()
         self.reply_task = asyncio.create_task(self._reply(eot, metrics))
@@ -189,6 +196,9 @@ class InterviewSession:
             await self.send({"type": "end", "filler_count": self.state.filler_count})
 
     async def _speak_sentence(self, sentence: str, eot: float, m: TurnMetrics, spoken: list[str]) -> None:
+        sentence = _META_RE.sub("", sentence).strip()
+        if not sentence or len(spoken) >= MAX_REPLY_SENTENCES:
+            return
         if m.first_sentence_ms is None:
             m.first_sentence_ms = _ms(eot, self.clock())
         await self._speak_text(sentence, metrics=m, eot=eot)
@@ -196,6 +206,7 @@ class InterviewSession:
         m.sentences += 1
 
     async def _speak_text(self, text: str, metrics: TurnMetrics | None, eot: float | None = None) -> None:
+        text = normalize_for_speech(text)
         speech = await run_in_threadpool(self.tts.synthesize, text)
         self.seq += 1
         self.state.ai_speaking = True

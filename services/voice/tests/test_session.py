@@ -120,3 +120,22 @@ async def test_talking_over_the_greeting_interrupts_it():
     await settle(s)
     await s.on_stt_event(SttEvent("interim", text="hi sorry I"))
     assert "interrupt" in types(sent)
+
+
+@pytest.mark.asyncio
+async def test_caps_reply_length_and_drops_model_notes():
+    s, sent, *_ = make(reply="One is here. Two is here. (Note: waiting for input.) Three is here. Four is here.")
+    await s.on_stt_event(SttEvent("final", text="My answer.", speech_final=True))
+    await settle(s)
+    assert [m["text"] for m in sent if m["type"] == "speech"] == ["One is here.", "Two is here.", "Three is here."]
+
+
+@pytest.mark.asyncio
+async def test_consecutive_answers_are_merged_into_one_user_message():
+    s, sent, _, llm = make(reply="Hmm, one moment please. Then more.", delay=0.02)
+    await s.on_stt_event(SttEvent("final", text="First part.", speech_final=True))
+    await asyncio.sleep(0.01)
+    await s.on_stt_event(SttEvent("final", text="and second part.", speech_final=True))
+    await settle(s)
+    users = [m for m in s.state.history if m["role"] == "user"]
+    assert users == [{"role": "user", "content": "<candidate>First part. and second part.</candidate>"}]
