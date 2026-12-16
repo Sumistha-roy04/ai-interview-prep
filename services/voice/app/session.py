@@ -1,0 +1,230 @@
+"""One live interview: candidate audio in, interviewer speech out.
+
+    browser mic ──PCM16──▶ Deepgram (interim + final transcripts, end of turn)
+    end of turn ──▶ Groq (streamed tokens) ──▶ sentence buffer ──▶ Kokoro TTS ──▶ browser
+    candidate talks over Maya ──▶ cancel the reply, tell the browser to stop playback (barge-in)
+
+Every turn records per-stage latency and sends it to the browser as a `metrics` message.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import logging
+import re
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import asdict, dataclass, field
+
+from fastapi.concurrency import run_in_threadpool
+
+from .llm import ChatLLM
+from .prompts import GREETING, INTERVIEWER_SYSTEM, candidate_message
+from .sentences import SentenceBuffer
+from .stt import SttEvent, SttStream
+from .tts import TtsProvider
+
+log = logging.getLogger("voice.session")
+Send = Callable[[dict], Awaitable[None]]
+BARGE_IN_MIN_WORDS = 2
+
+
+@dataclass
+class TurnMetrics:
+    turn: int
+    eot_ms: int | None = None  # last spoken word -> end of turn detected
+    llm_first_token_ms: int | None = None  # end of turn -> first LLM token
+    first_sentence_ms: int | None = None  # end of turn -> first full sentence
+    tts_first_audio_ms: int | None = None  # end of turn -> first audio sent to the browser
+    total_ms: int | None = None  # last spoken word -> first audio sent (what the candidate feels)
+    sentences: int = 0
+    interrupted: bool = False
+
+
+@dataclass
+class SessionState:
+    history: list[dict] = field(default_factory=list)
+    user_text: list[str] = field(default_factory=list)
+    user_turn_open: bool = False
+    ai_speaking: bool = False
+    turn: int = 0
+    last_word_wall: float | None = None
+    ended: bool = False
+    filler_count: int = 0
+
+
+_END_RE = re.compile(r"<\s*/?\s*END\s*>?", re.IGNORECASE)
+
+
+def strip_end_marker(sentence: str) -> tuple[str, bool]:
+    """Remove the end-of-interview marker (and anything after it). Returns (text, marker_found)."""
+    m = _END_RE.search(sentence)
+    if not m:
+        return sentence.strip(), False
+    return sentence[: m.start()].strip(), True
+
+
+def _ms(a: float, b: float) -> int:
+    return round((b - a) * 1000)
+
+
+class InterviewSession:
+    def __init__(self, send: Send, stt: SttStream, llm: ChatLLM, tts: TtsProvider, clock: Callable[[], float] = time.perf_counter):
+        self.send = send
+        self.stt = stt
+        self.llm = llm
+        self.tts = tts
+        self.clock = clock
+        self.state = SessionState(history=[{"role": "system", "content": INTERVIEWER_SYSTEM}])
+        self.audio_t0: float | None = None  # wall time of the first audio frame, to map Deepgram timestamps
+        self.reply_task: asyncio.Task | None = None
+        self.seq = 0
+
+    # ---- inputs ---------------------------------------------------------------------------------
+
+    async def start(self) -> None:
+        await self.send({"type": "ready", "live": True})
+        self.reply_task = asyncio.create_task(self._greet())
+        self.state.history.append({"role": "assistant", "content": GREETING})
+
+    async def _greet(self) -> None:
+        await self._speak_text(GREETING, metrics=None)
+        await self.send({"type": "reply_done", "turn": 0})
+
+    async def on_audio(self, pcm16: bytes) -> None:
+        if self.audio_t0 is None:
+            self.audio_t0 = self.clock()
+        await self.stt.send_audio(pcm16)
+
+    def on_playback_done(self) -> None:
+        self.state.ai_speaking = False
+
+    async def on_stt_event(self, ev: SttEvent) -> None:
+        s = self.state
+        if s.ended:
+            return
+        if ev.last_word_end_s is not None and self.audio_t0 is not None:
+            s.last_word_wall = self.audio_t0 + ev.last_word_end_s
+
+        if ev.kind in ("interim", "final") and ev.text:
+            if not s.user_turn_open:
+                s.user_turn_open = True
+                await self.send({"type": "user_start"})
+            if s.ai_speaking or (self.reply_task and not self.reply_task.done()):
+                if len(ev.text.split()) >= BARGE_IN_MIN_WORDS:
+                    await self._barge_in()
+            await self.send({"type": "transcript", "final": ev.kind == "final", "text": ev.text})
+
+        if ev.kind == "final" and ev.text:
+            s.user_text.append(ev.text)
+            s.filler_count += ev.filler_count
+
+        if (ev.kind == "final" and ev.speech_final) or ev.kind == "utterance_end":
+            if s.user_text:
+                await self._end_user_turn()
+
+    # ---- turn handling --------------------------------------------------------------------------
+
+    async def _barge_in(self) -> None:
+        if self.reply_task and not self.reply_task.done():
+            self.reply_task.cancel()
+        if self.state.ai_speaking or self.reply_task:
+            self.state.ai_speaking = False
+            await self.send({"type": "interrupt"})
+            log.info("barge-in on turn %d", self.state.turn)
+
+    async def _end_user_turn(self) -> None:
+        s = self.state
+        text = " ".join(s.user_text).strip()
+        s.user_text.clear()
+        s.user_turn_open = False
+        s.turn += 1
+        eot = self.clock()
+        metrics = TurnMetrics(turn=s.turn, eot_ms=_ms(s.last_word_wall, eot) if s.last_word_wall else None)
+        await self.send({"type": "turn_end", "turn": s.turn, "text": text})
+        s.history.append({"role": "user", "content": candidate_message(text)})
+        if self.reply_task and not self.reply_task.done():
+            self.reply_task.cancel()
+        self.reply_task = asyncio.create_task(self._reply(eot, metrics))
+
+    async def _reply(self, eot: float, m: TurnMetrics) -> None:
+        spoken: list[str] = []
+        buf = SentenceBuffer()
+        ended = False
+        try:
+            async for delta in self.llm.stream(self.state.history):
+                if m.llm_first_token_ms is None:
+                    m.llm_first_token_ms = _ms(eot, self.clock())
+                for sentence in buf.push(delta):
+                    clean, hit = strip_end_marker(sentence)
+                    ended = ended or hit
+                    if clean:
+                        await self._speak_sentence(clean, eot, m, spoken)
+                    if ended:
+                        break
+                if ended:
+                    break
+            if not ended:
+                for sentence in buf.flush():
+                    clean, hit = strip_end_marker(sentence)
+                    ended = ended or hit
+                    if clean:
+                        await self._speak_sentence(clean, eot, m, spoken)
+        except asyncio.CancelledError:
+            m.interrupted = True
+            raise
+        except Exception:
+            log.exception("reply failed")
+            await self.send({"type": "error", "message": "The interviewer couldn't reply. Please try again."})
+        finally:
+            # Remember only what was actually said, so an interrupted reply stays truthful in the history.
+            if spoken:
+                self.state.history.append({"role": "assistant", "content": " ".join(spoken)})
+            await self._send_metrics(m)
+        # Not reached when cancelled (barge-in): the browser has already stopped playback.
+        await self.send({"type": "reply_done", "turn": m.turn})
+        if ended:
+            self.state.ended = True
+            await self.send({"type": "end", "filler_count": self.state.filler_count})
+
+    async def _speak_sentence(self, sentence: str, eot: float, m: TurnMetrics, spoken: list[str]) -> None:
+        if m.first_sentence_ms is None:
+            m.first_sentence_ms = _ms(eot, self.clock())
+        await self._speak_text(sentence, metrics=m, eot=eot)
+        spoken.append(sentence)
+        m.sentences += 1
+
+    async def _speak_text(self, text: str, metrics: TurnMetrics | None, eot: float | None = None) -> None:
+        speech = await run_in_threadpool(self.tts.synthesize, text)
+        self.seq += 1
+        self.state.ai_speaking = True
+        await self.send(
+            {
+                "type": "speech",
+                "seq": self.seq,
+                "text": text,
+                "audio_b64": base64.b64encode(speech.wav_bytes).decode("ascii"),
+                "words": speech.timings.words,
+                "wtimes": speech.timings.wtimes,
+                "wdurations": speech.timings.wdurations,
+            }
+        )
+        if metrics and eot is not None and metrics.tts_first_audio_ms is None:
+            now = self.clock()
+            metrics.tts_first_audio_ms = _ms(eot, now)
+            if metrics.eot_ms is not None:
+                metrics.total_ms = metrics.eot_ms + metrics.tts_first_audio_ms
+
+    async def _send_metrics(self, m: TurnMetrics) -> None:
+        data = asdict(m)
+        log.info("turn metrics %s", data)
+        try:
+            await self.send({"type": "metrics", **data})
+        except Exception:
+            pass
+
+    async def close(self) -> None:
+        if self.reply_task and not self.reply_task.done():
+            self.reply_task.cancel()
+        await self.stt.close()

@@ -1,12 +1,17 @@
+import asyncio
 import base64
+import json
 import logging
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .config import settings
+from .llm import GroqLLM
+from .session import InterviewSession
+from .stt import DeepgramStream
 from .tts import TtsProvider, build_provider
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -46,7 +51,7 @@ class TtsResponse(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "tts_provider": settings.tts_provider}
+    return {"status": "ok", "tts_provider": settings.tts_provider, "live": settings.live_enabled}
 
 
 @app.post("/tts", response_model=TtsResponse)
@@ -69,3 +74,81 @@ async def tts(req: TtsRequest) -> TtsResponse:
         provider=speech.provider,
         synth_ms=speech.synth_ms,
     )
+
+
+def make_stt():
+    return DeepgramStream(settings.deepgram_api_key, settings.deepgram_model, settings.endpointing_ms, settings.utterance_end_ms)
+
+
+def make_llm():
+    return GroqLLM(settings.groq_api_key, settings.groq_model, settings.groq_fallback_model)
+
+
+MAX_FRAME_BYTES = 64_000  # ~2 s of 16 kHz PCM16; anything bigger is not a mic frame
+
+
+@app.websocket("/session")
+async def session_ws(ws: WebSocket) -> None:
+    """Live interview. Client sends binary PCM16 mono 16 kHz frames plus JSON control messages
+    ({"type": "playback_done"} | {"type": "stop"}); server sends JSON events (see session.py)."""
+    # Browsers don't apply CORS to WebSockets, so check the Origin ourselves.
+    origin = ws.headers.get("origin")
+    if origin not in settings.cors_origin_list:
+        await ws.close(code=1008)
+        return
+    await ws.accept()
+    if not settings.live_enabled:
+        await ws.send_json({"type": "ready", "live": False})
+        await ws.close()
+        return
+
+    send_lock = asyncio.Lock()
+
+    async def send(msg: dict) -> None:
+        async with send_lock:
+            await ws.send_json(msg)
+
+    stt = make_stt()
+    try:
+        await stt.connect()
+    except Exception:
+        log.exception("deepgram connect failed")
+        await ws.send_json({"type": "ready", "live": False, "reason": "speech recognition unavailable"})
+        await ws.close()
+        return
+
+    session = InterviewSession(send, stt, make_llm(), get_provider())
+
+    async def pump_stt() -> None:
+        async for ev in stt.events():
+            await session.on_stt_event(ev)
+
+    async def pump_client() -> None:
+        while True:
+            msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                return
+            if msg.get("bytes") is not None:
+                if len(msg["bytes"]) <= MAX_FRAME_BYTES:
+                    await session.on_audio(msg["bytes"])
+            elif msg.get("text"):
+                data = json.loads(msg["text"])
+                if data.get("type") == "playback_done":
+                    session.on_playback_done()
+                elif data.get("type") == "stop":
+                    return
+
+    await session.start()
+    tasks = [asyncio.create_task(pump_stt()), asyncio.create_task(pump_client())]
+    try:
+        await asyncio.wait(tasks, timeout=settings.max_session_minutes * 60, return_when=asyncio.FIRST_COMPLETED)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        for t in tasks:
+            t.cancel()
+        await session.close()
+        try:
+            await ws.close()
+        except Exception:
+            pass

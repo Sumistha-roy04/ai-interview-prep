@@ -11,7 +11,7 @@ export default function InterviewRoomPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Behavioral interview · demo</h1>
           <p className="text-sm text-muted-foreground">
-            A scripted 5-question demo of the room. In week 3 Maya starts listening to what you say and replying live.
+            A short voice interview with follow-ups on what you say. If the voice service is offline, a scripted demo plays instead.
           </p>
         </div>
         <InterviewRoom />

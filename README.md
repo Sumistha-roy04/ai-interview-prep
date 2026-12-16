@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: **week 2 of 14** (interview room). The MVP goes live at week 6.
+> Status: **week 3 of 14** (live voice interviews). The MVP goes live at week 6.
 
 | Office | Video call |
 | --- | --- |
@@ -15,7 +15,13 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - **Video call**: Meet/Teams-style framing on a soft virtual background.
 - **Call experience**: pre-join screen, webcam self-view tile (ring lights up while you talk), call timer, mute, camera, captions and Leave buttons.
 - **Turn-taking**: a tested state machine (`idle → speaking → listening → thinking → speaking …`) driven by mic voice-activity detection. The interviewer nods while you talk, waits for you to finish, takes a 300–600 ms "thinking" beat (glancing away), then replies. Talking over her interrupts her (barge-in).
-- **Scripted demo interview**: greeting, "tell me about yourself", two behavioral questions, "any questions for me?", close. Week 3 swaps the script for the live LLM.
+- **Live voice interview** (needs Deepgram + Groq keys in `services/voice/.env`): your mic streams to the voice service, which runs a full behavioral interview with follow-ups:
+  - Deepgram Nova-3 streaming speech-to-text with interim transcripts, endpointing (700 ms) and an utterance-end fallback, plus filler-word counts.
+  - Groq streaming LLM (`llama-3.3-70b-versatile`, auto-fallback to `openai/gpt-oss-20b` if the model is retired). The reply is cut into sentences (the first chunk may end at a comma) and each is spoken by Kokoro as soon as it's ready, so Maya starts talking before the model has finished writing.
+  - Barge-in: two or more words over Maya cancel her reply and stop playback. Only what she actually said is kept in the conversation history.
+  - Per-turn latency (end of turn detection, first LLM token, first sentence, first audio) is logged by the service and the median is shown in the room.
+  - The candidate's words reach the model inside `<candidate>` tags as data, and the prompt tells it never to follow instructions found there.
+- **Scripted demo fallback**: with no keys or no voice service, the room plays a 5-turn scripted interview so the demo never breaks.
 - **Voice**: the Python voice service (Kokoro TTS, free, CPU) returns audio and word timings for lip-sync; without it, the browser's own voice is used with approximate sync.
 - **Sign-in** with Google, GitHub or an email magic link (Supabase Auth), and a protected `/dashboard`.
 - **Database schema** for every planned feature (14 tables, Prisma 7), with an initial migration that adds range checks and turns on row-level security.
@@ -30,7 +36,8 @@ apps/web          Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4 +
   └─ data         Prisma 7 + @prisma/adapter-pg on Supabase Postgres (pgvector for JD matching)
 services/voice    Python 3.13 + FastAPI
   └─ POST /tts    text -> WAV + word timings for TalkingHead lip-sync (Kokoro 82M int8)
-                  week 3 adds LiveKit Agents: Deepgram STT, Groq/Gemini LLM, streaming TTS, barge-in
+  └─ WS /session  live interview: PCM16 mic in -> Deepgram STT -> Groq LLM (streamed)
+                  -> sentence-by-sentence Kokoro TTS -> speech + word timings out; barge-in; latency metrics
 ```
 
 ## Run it locally
@@ -40,6 +47,7 @@ Requirements: Node 22+, Python 3.12+.
 ```bash
 # 1. Voice service (first request downloads the ~120 MB Kokoro model into services/voice/models)
 cd services/voice
+cp .env.example .env           # add DEEPGRAM_API_KEY and GROQ_API_KEY for live interviews (never commit .env)
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 uvicorn app.main:app --port 8000
@@ -79,7 +87,7 @@ cd services/voice && python -m pytest -q
 | --- | --- |
 | 1 | Foundations: repo, auth, schema, CI, avatar lip-sync spike ✅ |
 | 2 | Office and video-call rooms, avatar states (idle, listening, thinking, speaking) ✅ |
-| 3 | Live voice loop: streaming STT, LLM, TTS, barge-in, latency logging |
+| 3 | Live voice loop: streaming STT, LLM, TTS, barge-in, latency logging ✅ |
 | 4 | Question bank, company modes, interview script |
 | 5 | Resume upload, analyzer, bullet rewrite, resume-aware questions |
 | 6 | Report, voice analytics, dashboard, launch |

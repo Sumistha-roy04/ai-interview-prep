@@ -4,3 +4,5 @@ pydantic-settings==2.16.4
 kokoro-onnx==0.6.1
 soundfile==0.14.0
 numpy==2.5.5
+httpx==0.29.0
+websockets==17.4
