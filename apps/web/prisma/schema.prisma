@@ -1,0 +1,290 @@
+// Data model for every feature in the build plan (13 tables + peer rooms).
+// `users.id` matches the Supabase Auth user id (auth.users.id).
+
+generator client {
+  provider = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [vector]
+}
+
+enum RoundType {
+  behavioral
+  coding
+  system_design
+}
+
+enum CompanyMode {
+  google
+  microsoft
+  amazon
+  startup
+  general
+}
+
+enum Persona {
+  normal
+  stress
+}
+
+enum Speaker {
+  ai
+  user
+}
+
+enum SessionStatus {
+  created
+  live
+  ended
+  scored
+  failed
+}
+
+model User {
+  id               String   @id @db.Uuid
+  email            String   @unique
+  name             String?
+  targetRole       String?  @map("target_role")
+  targetCompanies  String[] @map("target_companies")
+  language         String   @default("en")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  resumes          Resume[]
+  jobDescriptions  JobDescription[]
+  sessions         InterviewSession[]
+  studyPlans       StudyPlan[]
+  hostedPeerRooms  PeerRoom[] @relation("PeerHost")
+  joinedPeerRooms  PeerRoom[] @relation("PeerGuest")
+
+  @@map("users")
+}
+
+model Resume {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  fileUrl     String   @map("file_url")
+  parsedText  String?  @map("parsed_text")
+  parsedJson  Json?    @map("parsed_json")
+  atsText     String?  @map("ats_text")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviews     ResumeReview[]
+  jdMatches   JdMatch[]
+  sessions    InterviewSession[]
+
+  @@unique([userId, version])
+  @@index([userId])
+  @@map("resumes")
+}
+
+model ResumeReview {
+  id                String   @id @default(uuid()) @db.Uuid
+  resumeId          String   @map("resume_id") @db.Uuid
+  overallScore      Int      @map("overall_score")
+  sectionScores     Json     @map("section_scores")
+  suggestions       Json
+  rewrittenBullets  Json?    @map("rewritten_bullets")
+  model             String
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  resume            Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId])
+  @@map("resume_reviews")
+}
+
+model JobDescription {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  company    String?
+  title      String?
+  rawText    String   @map("raw_text")
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matches    JdMatch[]
+  sessions   InterviewSession[]
+
+  @@index([userId])
+  @@map("job_descriptions")
+}
+
+model JdMatch {
+  id                 String   @id @default(uuid()) @db.Uuid
+  resumeId           String   @map("resume_id") @db.Uuid
+  jdId               String   @map("jd_id") @db.Uuid
+  fitScore           Int      @map("fit_score")
+  missingSkills      String[] @map("missing_skills")
+  tailoredQuestions  Json     @map("tailored_questions")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  resume             Resume         @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jd                 JobDescription @relation(fields: [jdId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, jdId])
+  @@index([jdId])
+  @@map("jd_matches")
+}
+
+model Question {
+  id           String      @id @default(uuid()) @db.Uuid
+  companyMode  CompanyMode @map("company_mode")
+  roundType    RoundType   @map("round_type")
+  topic        String
+  difficulty   Int         // 1 to 5, enforced by a CHECK constraint in the migration
+  prompt       String
+  rubric       Json
+  modelAnswer  String?     @map("model_answer")
+
+  turns        Turn[]
+
+  @@index([companyMode, roundType, difficulty])
+  @@map("questions")
+}
+
+model InterviewSession {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String?       @map("user_id") @db.Uuid // null for guest demo sessions
+  resumeId      String?       @map("resume_id") @db.Uuid
+  jdId          String?       @map("jd_id") @db.Uuid
+  companyMode   CompanyMode   @default(general) @map("company_mode")
+  roundType     RoundType     @default(behavioral) @map("round_type")
+  persona       Persona       @default(normal)
+  language      String        @default("en")
+  avatarId      String        @map("avatar_id")
+  scene         String        @default("office")
+  status        SessionStatus @default(created)
+  startedAt     DateTime?     @map("started_at") @db.Timestamptz
+  endedAt       DateTime?     @map("ended_at") @db.Timestamptz
+  recordingUrl  String?       @map("recording_url")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  user          User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume        Resume?         @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  jd            JobDescription? @relation(fields: [jdId], references: [id], onDelete: SetNull)
+  turns         Turn[]
+  analytics     SessionAnalytics?
+  report        Report?
+  peerRoom      PeerRoom?
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("interview_sessions")
+}
+
+model Turn {
+  id                     String   @id @default(uuid()) @db.Uuid
+  sessionId              String   @map("session_id") @db.Uuid
+  seq                    Int
+  speaker                Speaker
+  text                   String
+  startMs                Int      @map("start_ms")
+  endMs                  Int      @map("end_ms")
+  questionId             String?  @map("question_id") @db.Uuid
+  codeSnapshot           String?  @map("code_snapshot")
+  whiteboardSnapshotUrl  String?  @map("whiteboard_snapshot_url")
+
+  session                InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question               Question?        @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  score                  TurnScore?
+
+  @@unique([sessionId, seq])
+  @@index([questionId])
+  @@map("turns")
+}
+
+model TurnScore {
+  turnId        String  @id @map("turn_id") @db.Uuid
+  rubricScores  Json    @map("rubric_scores")
+  overall       Int
+  feedback      String
+  modelAnswer   String? @map("model_answer")
+  isWeak        Boolean @default(false) @map("is_weak")
+
+  turn          Turn    @relation(fields: [turnId], references: [id], onDelete: Cascade)
+
+  @@map("turn_scores")
+}
+
+model SessionAnalytics {
+  sessionId          String  @id @map("session_id") @db.Uuid
+  wpm                Float?
+  fillerCount        Int?    @map("filler_count")
+  fillerWords        Json?   @map("filler_words")
+  avgPauseMs         Int?    @map("avg_pause_ms")
+  eyeContactPct      Float?  @map("eye_contact_pct")
+  postureScore       Float?  @map("posture_score")
+  smilePct           Float?  @map("smile_pct")
+  nervousnessScore   Float?  @map("nervousness_score")
+
+  session            InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("session_analytics")
+}
+
+model Report {
+  sessionId            String   @id @map("session_id") @db.Uuid
+  overallScore         Int      @map("overall_score")
+  summary              String
+  strengths            String[]
+  improvements         String[]
+  readinessByCompany   Json?    @map("readiness_by_company")
+  shareSlug            String?  @unique @map("share_slug")
+  isPublic             Boolean  @default(false) @map("is_public")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session              InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model StudyPlan {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  startDate   DateTime    @map("start_date") @db.Date
+  weakTopics  String[]    @map("weak_topics")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks       StudyTask[]
+
+  @@index([userId])
+  @@map("study_plans")
+}
+
+model StudyTask {
+  id      String    @id @default(uuid()) @db.Uuid
+  planId  String    @map("plan_id") @db.Uuid
+  day     Int
+  topic   String
+  task    String
+  done    Boolean   @default(false)
+
+  plan    StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, day])
+  @@map("study_tasks")
+}
+
+model PeerRoom {
+  id           String   @id @default(uuid()) @db.Uuid
+  hostId       String   @map("host_id") @db.Uuid
+  guestId      String?  @map("guest_id") @db.Uuid
+  livekitRoom  String   @unique @map("livekit_room")
+  sessionId    String?  @unique @map("session_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  host         User              @relation("PeerHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guest        User?             @relation("PeerGuest", fields: [guestId], references: [id], onDelete: SetNull)
+  session      InterviewSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([hostId])
+  @@index([guestId])
+  @@map("peer_rooms")
+}
