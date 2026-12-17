@@ -36,7 +36,7 @@ class Speech:
 class TtsProvider(Protocol):
     name: str
 
-    def synthesize(self, text: str) -> Speech: ...
+    def synthesize(self, text: str, voice: str | None = None) -> Speech: ...
 
 
 def to_wav(samples: np.ndarray, sample_rate: int) -> bytes:
@@ -72,7 +72,7 @@ class KokoroProvider:
                 self._kokoro = Kokoro(str(self.model_dir / KOKORO_FILES[0]), str(self.model_dir / KOKORO_FILES[1]))
             return self._kokoro
 
-    def synthesize(self, text: str) -> Speech:
+    def synthesize(self, text: str, voice: str | None = None) -> Speech:
         kokoro = self._ensure_model()
         t0 = time.perf_counter()
         chunks: list[np.ndarray] = []
@@ -80,7 +80,7 @@ class KokoroProvider:
         offset_ms = 0.0
         sample_rate = 24000
         for sentence in split_sentences(text):
-            samples, sample_rate = kokoro.create(sentence, voice=self.voice, speed=1.0, lang="en-us")
+            samples, sample_rate = kokoro.create(sentence, voice=voice or self.voice, speed=1.0, lang="en-us")
             dur_ms = len(samples) / sample_rate * 1000
             timings.extend(estimate_word_timings(sentence, dur_ms), offset_ms)
             chunks.append(samples)

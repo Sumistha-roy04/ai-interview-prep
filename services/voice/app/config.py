@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     groq_fallback_model: str = "openai/gpt-oss-20b"
     max_session_minutes: int = 15
+    interview_minutes: int = 10
 
     @property
     def live_enabled(self) -> bool:

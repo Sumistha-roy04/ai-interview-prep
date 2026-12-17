@@ -12,7 +12,7 @@ from app.tts import Speech, to_wav
 class FakeProvider:
     name = "fake"
 
-    def synthesize(self, text: str) -> Speech:
+    def synthesize(self, text: str, voice: str | None = None) -> Speech:
         sr = 24000
         return Speech(to_wav(np.zeros(sr, dtype=np.float32), sr), sr, estimate_word_timings(text, 1000), self.name, 1)
 
@@ -55,3 +55,9 @@ def test_session_reports_not_live_without_keys(client, monkeypatch):
     monkeypatch.setattr(main.settings, "deepgram_api_key", "")
     with client.websocket_connect("/session", headers={"origin": "http://localhost:3000"}) as ws:
         assert ws.receive_json() == {"type": "ready", "live": False}
+
+
+def test_plan_preview(client):
+    body = client.get("/plan", params={"company": "google", "round": "system_design", "seed": 3}).json()
+    assert body["round"] == "system_design" and len(body["questions"]) == 1
+    assert client.get("/plan", params={"company": "nope"}).status_code == 422

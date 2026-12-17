@@ -19,10 +19,11 @@ export type TurnMetrics = {
   total_ms: number | null;
   sentences: number;
   interrupted: boolean;
+  truncated?: boolean;
 };
 
 export type ServerMessage =
-  | { type: "ready"; live: boolean; reason?: string }
+  | { type: "ready"; live: boolean; reason?: string; interviewer?: string; questions?: string[] }
   | SpeechMessage
   | { type: "reply_done"; turn: number }
   | { type: "user_start" }
@@ -33,8 +34,13 @@ export type ServerMessage =
   | { type: "end"; filler_count: number }
   | { type: "error"; message: string };
 
-export function sessionUrl(httpBase: string): string {
+export function sessionUrl(httpBase: string, config?: { company: string; round: string; difficulty: number }): string {
   const u = new URL("/session", httpBase);
+  if (config) {
+    u.searchParams.set("company", config.company);
+    u.searchParams.set("round", config.round);
+    u.searchParams.set("difficulty", String(config.difficulty));
+  }
   u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
   return u.toString();
 }

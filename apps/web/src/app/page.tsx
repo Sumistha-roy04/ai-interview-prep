@@ -56,8 +56,8 @@ export default function Home() {
         </section>
         <Card className="bg-muted/40">
           <CardContent className="text-sm text-muted-foreground">
-            Early build (week 3 of 14): live voice interviews in the interview room and sign-in work today; question banks and company modes arrive in
-            week 4.
+            Early build (week 4 of 14): live voice interviews with Google, Microsoft, Amazon and startup modes work today; resume analysis arrives in
+            week 5.
           </CardContent>
         </Card>
       </main>

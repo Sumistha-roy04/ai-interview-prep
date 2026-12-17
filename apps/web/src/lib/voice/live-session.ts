@@ -1,4 +1,5 @@
 import { voiceServiceUrl } from "@/lib/env";
+import type { InterviewConfig } from "@/lib/interview/modes";
 import { parseServerMessage, sessionUrl, type ServerMessage } from "./protocol";
 
 /**
@@ -10,7 +11,11 @@ export class LiveSession {
   private worklet: AudioWorkletNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
 
-  constructor(private onMessage: (msg: ServerMessage) => void, private onClose: () => void) {}
+  constructor(
+    private config: InterviewConfig,
+    private onMessage: (msg: ServerMessage) => void,
+    private onClose: () => void,
+  ) {}
 
   /** Resolves true when the server is ready for a live interview, false when it can only do the scripted demo. */
   connect(timeoutMs = 6000): Promise<boolean> {
@@ -24,7 +29,7 @@ export class LiveSession {
       };
       let ws: WebSocket;
       try {
-        ws = new WebSocket(sessionUrl(voiceServiceUrl));
+        ws = new WebSocket(sessionUrl(voiceServiceUrl, this.config));
       } catch {
         return done(false);
       }

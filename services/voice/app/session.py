@@ -20,7 +20,9 @@ from dataclasses import asdict, dataclass, field
 from fastapi.concurrency import run_in_threadpool
 
 from .llm import ChatLLM
-from .prompts import GREETING, INTERVIEWER_SYSTEM, candidate_message
+from .personas import Persona, persona_for
+from .prompts import TIME_UP_NOTE, candidate_message, greeting, interviewer_system
+from .question_bank import InterviewPlan, build_plan
 from .sentences import SentenceBuffer, normalize_for_speech
 from .stt import SttEvent, SttStream
 from .tts import TtsProvider
@@ -30,6 +32,7 @@ Send = Callable[[dict], Awaitable[None]]
 BARGE_IN_MIN_WORDS = 2
 MAX_REPLY_SENTENCES = 3  # a guard against rambling or multi-draft model output
 _META_RE = re.compile(r"\((?:note|n\.b\.|aside)[^)]*\)?", re.IGNORECASE)
+_CANDIDATE_TAG_RE = re.compile(r"</?\s*candidate\b", re.IGNORECASE)
 
 
 @dataclass
@@ -42,6 +45,7 @@ class TurnMetrics:
     total_ms: int | None = None  # last spoken word -> first audio sent (what the candidate feels)
     sentences: int = 0
     interrupted: bool = False
+    truncated: bool = False  # the model started writing the candidate's lines and was cut off
 
 
 @dataclass
@@ -72,13 +76,29 @@ def _ms(a: float, b: float) -> int:
 
 
 class InterviewSession:
-    def __init__(self, send: Send, stt: SttStream, llm: ChatLLM, tts: TtsProvider, clock: Callable[[], float] = time.perf_counter):
+    def __init__(
+        self,
+        send: Send,
+        stt: SttStream,
+        llm: ChatLLM,
+        tts: TtsProvider,
+        clock: Callable[[], float] = time.perf_counter,
+        plan: InterviewPlan | None = None,
+        minutes: int = 10,
+    ):
+        self.plan = plan or build_plan("general", "behavioral", seed=0)
+        self.persona: Persona = persona_for(self.plan.company)
+        self.minutes = minutes
+        self.started_at = clock()
+        self.time_up_sent = False
         self.send = send
         self.stt = stt
         self.llm = llm
         self.tts = tts
         self.clock = clock
-        self.state = SessionState(history=[{"role": "system", "content": INTERVIEWER_SYSTEM}])
+        self.state = SessionState(
+            history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes)}]
+        )
         self.audio_t0: float | None = None  # wall time of the first audio frame, to map Deepgram timestamps
         self.reply_task: asyncio.Task | None = None
         self.seq = 0
@@ -86,12 +106,21 @@ class InterviewSession:
     # ---- inputs ---------------------------------------------------------------------------------
 
     async def start(self) -> None:
-        await self.send({"type": "ready", "live": True})
+        await self.send(
+            {
+                "type": "ready",
+                "live": True,
+                "interviewer": self.persona.name,
+                "company": self.plan.company,
+                "round": self.plan.round_type,
+                "questions": [q.id for q in self.plan.questions],
+            }
+        )
         self.reply_task = asyncio.create_task(self._greet())
-        self.state.history.append({"role": "assistant", "content": GREETING})
+        self.state.history.append({"role": "assistant", "content": greeting(self.persona, self.plan)})
 
     async def _greet(self) -> None:
-        await self._speak_text(GREETING, metrics=None)
+        await self._speak_text(greeting(self.persona, self.plan), metrics=None)
         await self.send({"type": "reply_done", "turn": 0})
 
     async def on_audio(self, pcm16: bytes) -> None:
@@ -151,6 +180,10 @@ class InterviewSession:
             prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
         else:
             s.history.append({"role": "user", "content": candidate_message(text)})
+        # Wrap up one minute before the end, so the close happens inside the time box.
+        if not self.time_up_sent and self.clock() - self.started_at > (self.minutes - 1) * 60:
+            self.time_up_sent = True
+            s.history.append({"role": "system", "content": TIME_UP_NOTE})
         if self.reply_task and not self.reply_task.done():
             self.reply_task.cancel()
         self.reply_task = asyncio.create_task(self._reply(eot, metrics))
@@ -196,8 +229,15 @@ class InterviewSession:
             await self.send({"type": "end", "filler_count": self.state.filler_count})
 
     async def _speak_sentence(self, sentence: str, eot: float, m: TurnMetrics, spoken: list[str]) -> None:
+        if m.truncated or len(spoken) >= MAX_REPLY_SENTENCES:
+            return
+        # Never speak text the model wrote in the candidate's voice (belt and braces with the API stop sequence).
+        tag = _CANDIDATE_TAG_RE.search(sentence)
+        if tag:
+            sentence = sentence[: tag.start()]
+            m.truncated = True
         sentence = _META_RE.sub("", sentence).strip()
-        if not sentence or len(spoken) >= MAX_REPLY_SENTENCES:
+        if not sentence:
             return
         if m.first_sentence_ms is None:
             m.first_sentence_ms = _ms(eot, self.clock())
@@ -207,7 +247,7 @@ class InterviewSession:
 
     async def _speak_text(self, text: str, metrics: TurnMetrics | None, eot: float | None = None) -> None:
         text = normalize_for_speech(text)
-        speech = await run_in_threadpool(self.tts.synthesize, text)
+        speech = await run_in_threadpool(self.tts.synthesize, text, self.persona.voice)
         self.seq += 1
         self.state.ai_speaking = True
         await self.send(

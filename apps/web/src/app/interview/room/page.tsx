@@ -9,9 +9,9 @@ export default function InterviewRoomPage() {
       <SiteHeader />
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-8">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Behavioral interview · demo</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Mock interview</h1>
           <p className="text-sm text-muted-foreground">
-            A short voice interview with follow-ups on what you say. If the voice service is offline, a scripted demo plays instead.
+            Pick a company and round, then talk it through out loud. If the voice service is offline, a scripted demo plays instead.
           </p>
         </div>
         <InterviewRoom />

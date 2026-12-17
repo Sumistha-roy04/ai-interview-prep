@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from .config import settings
 from .llm import GroqLLM
+from .question_bank import build_plan
 from .session import InterviewSession
 from .stt import DeepgramStream
 from .tts import TtsProvider, build_provider
@@ -63,6 +64,16 @@ class TtsResponse(BaseModel):
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "tts_provider": settings.tts_provider, "live": settings.live_enabled}
+
+
+@app.get("/plan")
+def plan_preview(company: str = "general", round: str = "behavioral", difficulty: int = 3, seed: int | None = None) -> dict:
+    """Preview the questions an interview would use (handy for debugging and the README)."""
+    try:
+        plan = build_plan(company, round, difficulty, seed)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return {"company": plan.company, "round": plan.round_type, "questions": [q.__dict__ for q in plan.questions]}
 
 
 @app.post("/tts", response_model=TtsResponse)
@@ -119,6 +130,15 @@ async def session_ws(ws: WebSocket) -> None:
         async with send_lock:
             await ws.send_json(msg)
 
+    q = ws.query_params
+    try:
+        difficulty = int(q.get("difficulty", "3"))
+        plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty)
+    except ValueError as e:
+        await ws.send_json({"type": "error", "message": str(e)})
+        await ws.close(code=1008)
+        return
+
     stt = make_stt()
     try:
         await stt.connect()
@@ -128,7 +148,7 @@ async def session_ws(ws: WebSocket) -> None:
         await ws.close()
         return
 
-    session = InterviewSession(send, stt, make_llm(), get_provider())
+    session = InterviewSession(send, stt, make_llm(), get_provider(), plan=plan, minutes=settings.interview_minutes)
 
     async def pump_stt() -> None:
         async for ev in stt.events():
