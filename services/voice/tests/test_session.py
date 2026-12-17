@@ -2,7 +2,6 @@ import asyncio
 
 import pytest
 
-from app.prompts import GREETING
 from app.session import InterviewSession
 from app.stt import SttEvent
 
@@ -45,7 +44,7 @@ async def test_greets_then_replies_sentence_by_sentence_after_end_of_turn():
     s, sent, stt, llm = make()
     await s.start()
     await settle(s)
-    assert types(sent) == ["ready", "speech", "reply_done"] and sent[1]["text"] == GREETING
+    assert types(sent) == ["ready", "speech", "reply_done"] and sent[1]["text"].startswith("Hi, I'm Maya")
     s.on_playback_done()  # the browser finished playing the greeting
 
     await s.on_audio(b"\0\0" * 160)
@@ -139,3 +138,45 @@ async def test_consecutive_answers_are_merged_into_one_user_message():
     await settle(s)
     users = [m for m in s.state.history if m["role"] == "user"]
     assert users == [{"role": "user", "content": "<candidate>First part. and second part.</candidate>"}]
+
+
+@pytest.mark.asyncio
+async def test_company_mode_sets_persona_voice_and_plan():
+    from app.question_bank import build_plan
+
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    tts = FakeTts()
+    s = InterviewSession(send, FakeStt(), FakeLlm("Ok then."), tts, clock=Clock(), plan=build_plan("amazon", "behavioral", seed=1))
+    await s.start()
+    await settle(s)
+    assert sent[0]["interviewer"] == "Nicole" and len(sent[0]["questions"]) == 3
+    assert tts.voices == ["af_nicole"]
+    assert "Leadership Principle" in s.state.history[0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_time_up_note_is_added_near_the_end():
+    clock = Clock()
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    s = InterviewSession(send, FakeStt(), FakeLlm("Ok."), FakeTts(), clock=clock, minutes=10)
+    clock.t += 9.5 * 60
+    await s.on_stt_event(SttEvent("final", text="Long answer.", speech_final=True))
+    await settle(s)
+    assert any(m["role"] == "system" and "Time check" in m["content"] for m in s.state.history[1:])
+
+
+@pytest.mark.asyncio
+async def test_never_speaks_lines_the_model_writes_for_the_candidate():
+    s, sent, *_ = make(reply="What happened next? <candidate>We shipped it.</candidate> Great, and then?")
+    await s.on_stt_event(SttEvent("final", text="My answer.", speech_final=True))
+    await settle(s)
+    assert [m["text"] for m in sent if m["type"] == "speech"] == ["What happened next?"]
+    assert [m for m in sent if m["type"] == "metrics"][-1]["truncated"] is True

@@ -13,10 +13,12 @@ import { formatDuration } from "@/lib/interview/format";
 import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type VoiceSource } from "./InterviewerAvatar";
 import { SelfView } from "./SelfView";
 import { LiveSession } from "@/lib/voice/live-session";
+import { COMPANY_MODES, DEFAULT_CONFIG, ROUNDS, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
+import { InterviewRecorder, type SaveStatus } from "@/lib/interview/recorder";
 import { medianLatencyMs, type ServerMessage, type TurnMetrics } from "@/lib/voice/protocol";
 
 type Mode = "live" | "scripted";
-type TranscriptLine = { who: "Maya" | "You"; text: string };
+type TranscriptLine = { who: "ai" | "you"; text: string };
 
 const STATE_LABEL: Record<InterviewerState, string> = {
   idle: "Waiting",
@@ -58,6 +60,13 @@ export function InterviewRoom() {
   const replyDoneRef = useRef(true);
   const endAfterPlaybackRef = useRef(false);
   const mayaLineOpenRef = useRef(false);
+  const [config, setConfig] = useState<InterviewConfig>(DEFAULT_CONFIG);
+  const [interviewer, setInterviewer] = useState("Maya");
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("off");
+  const recorderRef = useRef<InterviewRecorder | null>(null);
+  const questionIdsRef = useRef<string[]>([]);
+  const aiReplyRef = useRef<{ text: string; startedAt: number } | null>(null);
+  const userStartRef = useRef<number | null>(null);
 
   // Call timer
   useEffect(() => {
@@ -114,6 +123,10 @@ export function InterviewRoom() {
   useEffect(() => {
     if (machine.state === "ended") {
       avatarRef.current?.stop();
+      const r = recorderRef.current;
+      if (r && aiReplyRef.current) r.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt);
+      aiReplyRef.current = null;
+      r?.end(questionIdsRef.current);
       liveRef.current?.close();
       liveRef.current = null;
       release();
@@ -122,26 +135,36 @@ export function InterviewRoom() {
 
   const onServerMessage = useCallback((msg: ServerMessage) => {
     switch (msg.type) {
+      case "ready":
+        if (msg.interviewer) setInterviewer(msg.interviewer);
+        questionIdsRef.current = msg.questions ?? [];
+        break;
       case "speech":
         replyDoneRef.current = false;
+        aiReplyRef.current = aiReplyRef.current
+          ? { ...aiReplyRef.current, text: `${aiReplyRef.current.text} ${msg.text}` }
+          : { text: msg.text, startedAt: Date.now() };
         setVoice("kokoro");
         avatarRef.current?.enqueue(msg, (s) => setCaption((c) => ({ turn: msg.seq, text: (c.turn === msg.seq ? c.text : "") + s })));
         {
           const merge = mayaLineOpenRef.current;
           mayaLineOpenRef.current = true;
           setTranscript((t) =>
-            merge && t.at(-1)?.who === "Maya"
-              ? [...t.slice(0, -1), { who: "Maya", text: `${t.at(-1)!.text} ${msg.text}` }]
-              : [...t, { who: "Maya", text: msg.text }],
+            merge && t.at(-1)?.who === "ai"
+              ? [...t.slice(0, -1), { who: "ai", text: `${t.at(-1)!.text} ${msg.text}` }]
+              : [...t, { who: "ai", text: msg.text }],
           );
         }
         dispatch({ type: "REPLY_READY" });
         break;
       case "reply_done":
         replyDoneRef.current = true;
+        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt);
+        aiReplyRef.current = null;
         mayaLineOpenRef.current = false; // the next reply starts a new transcript line
         break;
       case "user_start":
+        userStartRef.current = Date.now();
         dispatch({ type: "USER_START" });
         break;
       case "transcript":
@@ -149,11 +172,16 @@ export function InterviewRoom() {
         break;
       case "turn_end":
         setUserCaption("");
-        setTranscript((t) => [...t, { who: "You", text: msg.text }]);
+        setTranscript((t) => [...t, { who: "you", text: msg.text }]);
+        recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now());
+        userStartRef.current = null;
         dispatch({ type: "USER_STOP" });
         break;
       case "interrupt":
         avatarRef.current?.stop();
+        // Save only what the interviewer got to say before being interrupted (best effort: the whole queued reply).
+        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt);
+        aiReplyRef.current = null;
         replyDoneRef.current = true;
         mayaLineOpenRef.current = false;
         break;
@@ -179,7 +207,7 @@ export function InterviewRoom() {
     // Live interview if the voice service has its Deepgram + Groq keys and we have a mic; otherwise the scripted demo.
     let live = false;
     if (stream && ctx) {
-      const session = new LiveSession(onServerMessage, () => {
+      const session = new LiveSession(config, onServerMessage, () => {
         if (liveRef.current) setNotice("Lost the connection to the interviewer.");
       });
       replyDoneRef.current = false;
@@ -187,6 +215,9 @@ export function InterviewRoom() {
       if (live) {
         liveRef.current = session;
         await session.streamMic(ctx, stream);
+        const recorder = new InterviewRecorder(setSaveStatus);
+        recorderRef.current = recorder;
+        void recorder.start(config);
       }
     }
     setMode(live ? "live" : "scripted");
@@ -202,7 +233,7 @@ export function InterviewRoom() {
     setNow(t);
     setJoining(false);
     dispatch({ type: "JOIN" });
-  }, [media, onServerMessage]);
+  }, [media, onServerMessage, config]);
 
   const leave = useCallback(() => dispatch({ type: "END" }), []);
 
@@ -233,7 +264,7 @@ export function InterviewRoom() {
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3">
           <div className="flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 text-xs text-white backdrop-blur">
             <span className={cn("size-2 rounded-full", STATE_DOT[machine.state], machine.state === "speaking" && "animate-pulse")} />
-            <span className="font-medium">Maya · Interviewer</span>
+            <span className="font-medium">{machine.state === "idle" ? interviewerFor(config.company) : interviewer} · Interviewer</span>
             <span className="text-white/70">{STATE_LABEL[machine.state]}</span>
           </div>
           {inCall && (
@@ -279,18 +310,15 @@ export function InterviewRoom() {
         )}
         {avatarReady && machine.state === "idle" && (
           <div className="absolute inset-0 grid place-items-center bg-black/35 backdrop-blur-[2px]">
-            <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl bg-background/95 p-6 text-center shadow-xl">
-              <div className="text-lg font-semibold">Ready to join?</div>
-              <p className="text-sm text-muted-foreground">
-                A short behavioral interview by voice. Answer out loud; Maya waits until you finish and follows up on
-                what you say. Headphones work best.
-              </p>
+            <div className="flex w-full max-w-md flex-col items-center gap-3 rounded-xl bg-background/95 p-5 text-center shadow-xl">
+              <div className="text-lg font-semibold">Set up your interview</div>
+              <InterviewSetup config={config} onChange={setConfig} disabled={joining} />
               <Button size="lg" onClick={join} disabled={joining}>
                 {joining ? "Connecting…" : "Join interview"}
               </Button>
               <p className="text-xs text-muted-foreground">
-                Your camera stays on this device. Your voice is sent to the speech service only while you&apos;re in the
-                call. Nothing is recorded.
+                Answer out loud; {interviewerFor(config.company)} waits until you finish. Headphones work best. Your
+                camera stays on this device; only the text transcript is saved, and only when saving is set up.
               </p>
             </div>
           </div>
@@ -301,7 +329,7 @@ export function InterviewRoom() {
               <div className="text-lg font-semibold">Thanks for interviewing</div>
               <p className="text-sm text-muted-foreground">
                 The interview lasted {formatDuration(elapsed)}
-                {median !== null && <>; Maya replied in {(median / 1000).toFixed(1)} s on average</>}. Scored reports
+                {median !== null && <>; {interviewer} replied in {(median / 1000).toFixed(1)} s on average</>}. Scored reports
                 arrive in week 6 of the build.
               </p>
               <Link href="/" className={buttonVariants({ variant: "outline" })}>
@@ -349,9 +377,20 @@ export function InterviewRoom() {
             {voice === "kokoro" ? "Voice: Kokoro (voice service)" : "Voice: browser, approximate lip-sync"}
           </Badge>
         )}
+        {mode === "live" && (
+          <Badge variant="outline">
+            {saveStatus === "off"
+              ? "Transcript not saved (database not set up)"
+              : saveStatus === "error"
+                ? "Saving failed, retrying"
+                : saveStatus === "saving"
+                  ? "Saving…"
+                  : "Transcript saved"}
+          </Badge>
+        )}
         {notice && <Badge variant="outline">{notice}</Badge>}
         {media.status === "denied" && (
-          <Badge variant="outline">Camera and mic blocked: Maya can&apos;t hear you, so use the Leave button to finish.</Badge>
+          <Badge variant="outline">Camera and mic blocked: {interviewer} can&apos;t hear you, so use the Leave button to finish.</Badge>
         )}
       </div>
       {mode === "live" && transcript.length > 0 && (
@@ -360,7 +399,9 @@ export function InterviewRoom() {
           <ol className="mt-2 flex max-h-64 flex-col gap-1.5 overflow-y-auto">
             {transcript.map((l, i) => (
               <li key={i}>
-                <span className={cn("font-medium", l.who === "Maya" ? "text-sky-600" : "text-emerald-600")}>{l.who}:</span>{" "}
+                <span className={cn("font-medium", l.who === "ai" ? "text-sky-600" : "text-emerald-600")}>
+                  {l.who === "ai" ? interviewer : "You"}:
+                </span>{" "}
                 {l.text}
               </li>
             ))}
@@ -395,5 +436,75 @@ function ControlButton({
     >
       {children}
     </button>
+  );
+}
+
+function InterviewSetup({
+  config,
+  onChange,
+  disabled,
+}: {
+  config: InterviewConfig;
+  onChange: (c: InterviewConfig) => void;
+  disabled: boolean;
+}) {
+  const company = COMPANY_MODES.find((c) => c.id === config.company)!;
+  const round = ROUNDS.find((r) => r.id === config.round)!;
+  return (
+    <div className="flex w-full flex-col gap-3 text-left">
+      <fieldset className="flex flex-col gap-1.5" disabled={disabled}>
+        <legend className="mb-1 text-xs font-medium text-muted-foreground">Company</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {COMPANY_MODES.map((c) => (
+            <Button
+              key={c.id}
+              type="button"
+              size="sm"
+              variant={config.company === c.id ? "default" : "outline"}
+              aria-pressed={config.company === c.id}
+              onClick={() => onChange({ ...config, company: c.id })}
+            >
+              {c.label}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {company.interviewer}: {company.blurb}
+        </p>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Round
+          <select
+            className="h-9 rounded-md border bg-background px-2 text-sm text-foreground"
+            value={config.round}
+            disabled={disabled}
+            onChange={(e) => onChange({ ...config, round: e.target.value as InterviewConfig["round"] })}
+          >
+            {ROUNDS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Difficulty
+          <select
+            className="h-9 rounded-md border bg-background px-2 text-sm text-foreground"
+            value={config.difficulty}
+            disabled={disabled}
+            onChange={(e) => onChange({ ...config, difficulty: Number(e.target.value) })}
+          >
+            {[1, 2, 3, 4, 5].map((d) => (
+              <option key={d} value={d}>
+                {["", "Warm-up", "Easy", "Medium", "Hard", "Very hard"][d]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="text-xs text-muted-foreground">{round.blurb}. About 10 minutes.</p>
+    </div>
   );
 }

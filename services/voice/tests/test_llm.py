@@ -22,6 +22,7 @@ async def test_streams_deltas_and_falls_back_when_model_is_retired():
         if body["model"] == "old":
             return httpx.Response(404, json={"error": {"message": "The model `old` does not exist"}})
         assert body["reasoning_effort"] == "low"
+        assert "<candidate" in body["stop"]
         return httpx.Response(200, content=sse("Hello", " there."))
 
     llm = GroqLLM("k", "old", "openai/gpt-oss-20b", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))

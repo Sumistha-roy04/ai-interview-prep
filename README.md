@@ -2,11 +2,13 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: **week 3 of 14** (live voice interviews). The MVP goes live at week 6.
+> Status: **week 4 of 14** (question bank, company modes, saved transcripts). The MVP goes live at week 6.
 
 | Office | Video call |
 | --- | --- |
 | ![Office room](docs/week2-office.png) | ![Video-call room](docs/week2-video-call.png) |
+
+![Interview setup](docs/week4-setup.png)
 
 ## What works today
 
@@ -21,6 +23,10 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - Barge-in: two or more words over Maya cancel her reply and stop playback. Only what she actually said is kept in the conversation history.
   - Per-turn latency (end of turn detection, first LLM token, first sentence, first audio) is logged by the service and the median is shown in the room.
   - The candidate's words reach the model inside `<candidate>` tags as data, and the prompt tells it never to follow instructions found there.
+- **Question bank**: 153 hand-written questions in `services/voice/app/data/questions.json` (92 behavioral incl. all 16 Amazon Leadership Principles, 37 coding talk-throughs, 24 system design), each tagged with company modes, topic, difficulty 1–5 and follow-ups. `npm run db:seed` loads it into Postgres.
+- **Company modes**: Google (Maya), Microsoft (Sarah), Amazon bar raiser (Nicole, Leadership Principles only), startup (Jess) and general, each with its own style and Kokoro voice. Pick company, round (behavioral, coding talk-through, system design) and difficulty on the setup screen.
+- **Interview plan**: the voice service picks questions near the chosen difficulty, one per topic, easiest first, and gives the interviewer the plan, follow-ups and a rubric. A time check one minute before the end moves it to "any questions for me?" and the close. `GET /plan?company=amazon&round=behavioral` previews a plan.
+- **Saved transcripts**: with `DATABASE_URL` and `INTERVIEW_TOKEN_SECRET` set, each interview is stored (`POST /api/interviews`, then turns and end). Writes need an HMAC token issued for that session, re-sent turns are ignored, and ended interviews can't be changed. Signed-in users own their sessions; guests can still practise. Without a database the room works and just doesn't save.
 - **Scripted demo fallback**: with no keys or no voice service, the room plays a 5-turn scripted interview so the demo never breaks.
 - **Voice**: the Python voice service (Kokoro TTS, free, CPU) returns audio and word timings for lip-sync; without it, the browser's own voice is used with approximate sync.
 - **Sign-in** with Google, GitHub or an email magic link (Supabase Auth), and a protected `/dashboard`.
@@ -66,7 +72,7 @@ Open http://localhost:3000/interview/room, press **Join interview** and allow th
 1. Create a free project at supabase.com.
 2. Copy the project URL and publishable key (Project Settings > API) into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 3. Copy the pooled connection string (port 6543) into `DATABASE_URL` and the direct one (port 5432) into `DIRECT_URL`.
-4. Run `npm run db:migrate` in `apps/web` to create the tables.
+4. Set `INTERVIEW_TOKEN_SECRET` to a random 32+ character string, then run `npm run db:migrate` and `npm run db:seed` in `apps/web` to create the tables and load the question bank.
 5. Under Authentication > URL Configuration add `http://localhost:3000/auth/callback` (and your Vercel URL later) as redirect URLs. Enable the Google and GitHub providers under Authentication > Providers.
 
 ## Tests
@@ -88,7 +94,7 @@ cd services/voice && python -m pytest -q
 | 1 | Foundations: repo, auth, schema, CI, avatar lip-sync spike ✅ |
 | 2 | Office and video-call rooms, avatar states (idle, listening, thinking, speaking) ✅ |
 | 3 | Live voice loop: streaming STT, LLM, TTS, barge-in, latency logging ✅ |
-| 4 | Question bank, company modes, interview script |
+| 4 | Question bank, company modes, interview script, saved transcripts ✅ |
 | 5 | Resume upload, analyzer, bullet rewrite, resume-aware questions |
 | 6 | Report, voice analytics, dashboard, launch |
 | 7–14 | Coding round, body language, stress mode, replay, JD match, ATS, study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |

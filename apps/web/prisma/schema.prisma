@@ -134,18 +134,20 @@ model JdMatch {
 }
 
 model Question {
-  id           String      @id @default(uuid()) @db.Uuid
-  companyMode  CompanyMode @map("company_mode")
-  roundType    RoundType   @map("round_type")
+  id           String        @id @default(uuid()) @db.Uuid
+  bankId       String        @unique @map("bank_id") // stable id from services/voice/app/data/questions.json
+  companies    CompanyMode[]
+  roundType    RoundType     @map("round_type")
   topic        String
-  difficulty   Int         // 1 to 5, enforced by a CHECK constraint in the migration
+  difficulty   Int           // 1 to 5, enforced by a CHECK constraint in the migration
   prompt       String
+  followUps    String[]      @map("follow_ups")
   rubric       Json
-  modelAnswer  String?     @map("model_answer")
+  modelAnswer  String?       @map("model_answer")
 
   turns        Turn[]
 
-  @@index([companyMode, roundType, difficulty])
+  @@index([roundType, difficulty])
   @@map("questions")
 }
 
@@ -157,6 +159,8 @@ model InterviewSession {
   companyMode   CompanyMode   @default(general) @map("company_mode")
   roundType     RoundType     @default(behavioral) @map("round_type")
   persona       Persona       @default(normal)
+  difficulty    Int           @default(3)
+  questionIds   String[]      @map("question_ids") // bank ids, in the order they were planned
   language      String        @default("en")
   avatarId      String        @map("avatar_id")
   scene         String        @default("office")

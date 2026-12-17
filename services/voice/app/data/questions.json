@@ -1,0 +1,2271 @@
+{
+ "version": 1,
+ "questions": [
+  {
+   "id": "be-project-1",
+   "round_type": "behavioral",
+   "topic": "project",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a project you're proud of. What was your role, and what was the hardest part?",
+   "follow_ups": [
+    "What would you do differently if you started it again?",
+    "How did you measure whether it worked?"
+   ]
+  },
+  {
+   "id": "be-project-2",
+   "round_type": "behavioral",
+   "topic": "project",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Walk me through the most technically complex thing you've built. Why was it hard?",
+   "follow_ups": [
+    "Which design decision are you least sure about now?"
+   ]
+  },
+  {
+   "id": "be-project-3",
+   "round_type": "behavioral",
+   "topic": "project",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a project where you had to learn a new technology quickly. How did you get up to speed?",
+   "follow_ups": [
+    "What did you get wrong early on?"
+   ]
+  },
+  {
+   "id": "be-project-4",
+   "round_type": "behavioral",
+   "topic": "project",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you improved the performance or reliability of something. How did you know it needed fixing?",
+   "follow_ups": [
+    "What numbers did you use before and after?"
+   ]
+  },
+  {
+   "id": "be-conflict-1",
+   "round_type": "behavioral",
+   "topic": "conflict",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you disagreed with a teammate. How did you handle it, and what was the outcome?",
+   "follow_ups": [
+    "Looking back, was there something you could have done earlier?"
+   ]
+  },
+  {
+   "id": "be-conflict-2",
+   "round_type": "behavioral",
+   "topic": "conflict",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you strongly disagreed with your manager or a senior person. What did you do?",
+   "follow_ups": [
+    "Did you end up committing to their decision? How?"
+   ]
+  },
+  {
+   "id": "be-conflict-3",
+   "round_type": "behavioral",
+   "topic": "conflict",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to work with someone who was difficult to work with.",
+   "follow_ups": [
+    "What did you learn about how they saw the situation?"
+   ]
+  },
+  {
+   "id": "be-conflict-4",
+   "round_type": "behavioral",
+   "topic": "conflict",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a code review or design review where you and someone else disagreed. How was it resolved?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-failure-1",
+   "round_type": "behavioral",
+   "topic": "failure",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you failed or made a mistake. What happened, and what did you learn?",
+   "follow_ups": [
+    "What did you change in how you work afterwards?"
+   ]
+  },
+  {
+   "id": "be-failure-2",
+   "round_type": "behavioral",
+   "topic": "failure",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time something you shipped broke in production, or nearly did.",
+   "follow_ups": [
+    "How did you communicate it to the people affected?"
+   ]
+  },
+  {
+   "id": "be-failure-3",
+   "round_type": "behavioral",
+   "topic": "failure",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you missed a deadline. What led to it and how did you handle it?",
+   "follow_ups": [
+    "When did you first know you would miss it?"
+   ]
+  },
+  {
+   "id": "be-failure-4",
+   "round_type": "behavioral",
+   "topic": "failure",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a decision you made that turned out to be wrong. How did you find out?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-leadership-1",
+   "round_type": "behavioral",
+   "topic": "leadership",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you led a group without having formal authority.",
+   "follow_ups": [
+    "How did you get people to follow your plan?"
+   ]
+  },
+  {
+   "id": "be-leadership-2",
+   "round_type": "behavioral",
+   "topic": "leadership",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you helped a teammate grow or get unstuck.",
+   "follow_ups": [
+    "How did you know it helped?"
+   ]
+  },
+  {
+   "id": "be-leadership-3",
+   "round_type": "behavioral",
+   "topic": "leadership",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to rally a team after a setback.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-leadership-4",
+   "round_type": "behavioral",
+   "topic": "leadership",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you had to make an unpopular decision. How did you handle the pushback?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ambiguity-1",
+   "round_type": "behavioral",
+   "topic": "ambiguity",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to make progress on a problem with very unclear requirements.",
+   "follow_ups": [
+    "What assumptions did you make, and how did you check them?"
+   ]
+  },
+  {
+   "id": "be-ambiguity-2",
+   "round_type": "behavioral",
+   "topic": "ambiguity",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time the goal of a project changed halfway through. How did you adapt?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ambiguity-3",
+   "round_type": "behavioral",
+   "topic": "ambiguity",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to make an important decision without enough data.",
+   "follow_ups": [
+    "What would have changed your mind?"
+   ]
+  },
+  {
+   "id": "be-prioritization-1",
+   "round_type": "behavioral",
+   "topic": "prioritization",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had too many things to do and not enough time. How did you decide what to drop?",
+   "follow_ups": [
+    "How did you tell people about what you dropped?"
+   ]
+  },
+  {
+   "id": "be-prioritization-2",
+   "round_type": "behavioral",
+   "topic": "prioritization",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you had to balance doing something quickly against doing it well.",
+   "follow_ups": [
+    "Did you go back and fix the shortcut?"
+   ]
+  },
+  {
+   "id": "be-prioritization-3",
+   "round_type": "behavioral",
+   "topic": "prioritization",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you pushed back on a request because it wasn't the right priority.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-feedback-1",
+   "round_type": "behavioral",
+   "topic": "feedback",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you received critical feedback. How did you respond?",
+   "follow_ups": [
+    "What did you change as a result?"
+   ]
+  },
+  {
+   "id": "be-feedback-2",
+   "round_type": "behavioral",
+   "topic": "feedback",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you had to give difficult feedback to a peer.",
+   "follow_ups": [
+    "How did they take it?"
+   ]
+  },
+  {
+   "id": "be-feedback-3",
+   "round_type": "behavioral",
+   "topic": "feedback",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time a user or customer told you something you built wasn't working for them.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-learning-1",
+   "round_type": "behavioral",
+   "topic": "learning",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's something you've taught yourself recently, and how did you go about it?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-learning-2",
+   "round_type": "behavioral",
+   "topic": "learning",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you were outside your comfort zone at work or school.",
+   "follow_ups": [
+    "What helped you most?"
+   ]
+  },
+  {
+   "id": "be-learning-3",
+   "round_type": "behavioral",
+   "topic": "learning",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you went deep into a topic to solve a problem nobody else could figure out.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-teamwork-1",
+   "round_type": "behavioral",
+   "topic": "teamwork",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you worked with people from a different team or discipline to get something done.",
+   "follow_ups": [
+    "What was the biggest communication challenge?"
+   ]
+  },
+  {
+   "id": "be-teamwork-2",
+   "round_type": "behavioral",
+   "topic": "teamwork",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe your role in the best team you've been part of. What made it work?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-teamwork-3",
+   "round_type": "behavioral",
+   "topic": "teamwork",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time a teammate wasn't pulling their weight. What did you do?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-teamwork-4",
+   "round_type": "behavioral",
+   "topic": "teamwork",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you helped someone even though it wasn't your job.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-customer-1",
+   "round_type": "behavioral",
+   "topic": "customer",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you went out of your way for a user or customer.",
+   "follow_ups": [
+    "How did you know it mattered to them?"
+   ]
+  },
+  {
+   "id": "be-customer-2",
+   "round_type": "behavioral",
+   "topic": "customer",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you had to balance what a customer asked for with what they actually needed.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-communication-1",
+   "round_type": "behavioral",
+   "topic": "communication",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to explain something technical to a non-technical audience.",
+   "follow_ups": [
+    "How did you check they understood?"
+   ]
+  },
+  {
+   "id": "be-communication-2",
+   "round_type": "behavioral",
+   "topic": "communication",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time a misunderstanding caused a problem on a project. How was it resolved?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-integrity-1",
+   "round_type": "behavioral",
+   "topic": "integrity",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you noticed something wrong that nobody else was addressing. What did you do?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-integrity-2",
+   "round_type": "behavioral",
+   "topic": "integrity",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you were asked to do something you weren't comfortable with.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-motivation-1",
+   "round_type": "behavioral",
+   "topic": "motivation",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Why are you interested in this role, and what kind of problems do you want to work on?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-motivation-2",
+   "round_type": "behavioral",
+   "topic": "motivation",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What are you looking for in your next team?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-innovation-1",
+   "round_type": "behavioral",
+   "topic": "innovation",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about an idea of yours that changed how your team worked.",
+   "follow_ups": [
+    "How did you convince others to try it?"
+   ]
+  },
+  {
+   "id": "be-data-1",
+   "round_type": "behavioral",
+   "topic": "data",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you used data to make or change a decision.",
+   "follow_ups": [
+    "What did the data not tell you?"
+   ]
+  },
+  {
+   "id": "be-googleyness-1",
+   "round_type": "behavioral",
+   "topic": "googleyness",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Tell me about a time you made a team more inclusive or helped someone feel they belonged.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-googleyness-2",
+   "round_type": "behavioral",
+   "topic": "googleyness",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Describe a time you did the right thing for users even though it cost your team time or credit.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-googleyness-3",
+   "round_type": "behavioral",
+   "topic": "googleyness",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Tell me about a time you challenged the status quo. What was the result?",
+   "follow_ups": [
+    "How did you handle people who liked the old way?"
+   ]
+  },
+  {
+   "id": "be-googleyness-4",
+   "round_type": "behavioral",
+   "topic": "googleyness",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to collaborate with someone whose working style was very different from yours.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ambiguity-4",
+   "round_type": "behavioral",
+   "topic": "ambiguity",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Tell me about the most ambiguous problem you've worked on. How did you break it down?",
+   "follow_ups": [
+    "How did you decide when you'd done enough?"
+   ]
+  },
+  {
+   "id": "be-leadership-5",
+   "round_type": "behavioral",
+   "topic": "leadership",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Describe a time you had to influence a technical direction across several people or teams.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-data-2",
+   "round_type": "behavioral",
+   "topic": "data",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Tell me about a time an experiment or metric surprised you. What did you do next?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-learning-4",
+   "round_type": "behavioral",
+   "topic": "learning",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "general"
+   ],
+   "prompt": "Tell me about a time you were wrong about something technical and changed your mind.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-growth-mindset-1",
+   "round_type": "behavioral",
+   "topic": "growth_mindset",
+   "difficulty": 2,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Tell me about a time you learned the most from a failure.",
+   "follow_ups": [
+    "How did that change how you approach similar work?"
+   ]
+  },
+  {
+   "id": "be-growth-mindset-2",
+   "round_type": "behavioral",
+   "topic": "growth_mindset",
+   "difficulty": 2,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Describe a skill you were bad at and deliberately got better at.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-growth-mindset-3",
+   "round_type": "behavioral",
+   "topic": "growth_mindset",
+   "difficulty": 3,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Tell me about a time feedback changed your mind about something you believed strongly.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-collaboration-1",
+   "round_type": "behavioral",
+   "topic": "collaboration",
+   "difficulty": 2,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Tell me about a time you built on someone else's work or idea instead of starting from scratch.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-collaboration-2",
+   "round_type": "behavioral",
+   "topic": "collaboration",
+   "difficulty": 3,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Describe a time you had to get alignment between groups with competing goals.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-customer-3",
+   "round_type": "behavioral",
+   "topic": "customer",
+   "difficulty": 3,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Tell me about a time you designed something with accessibility or a diverse set of users in mind.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-customer-4",
+   "round_type": "behavioral",
+   "topic": "customer",
+   "difficulty": 2,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Describe a time you used customer feedback to change a product or feature.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ownership-1",
+   "round_type": "behavioral",
+   "topic": "ownership",
+   "difficulty": 3,
+   "companies": [
+    "microsoft",
+    "general"
+   ],
+   "prompt": "Tell me about a project you drove from idea to delivery. What would have happened if you hadn't?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-customer-obsession-1",
+   "round_type": "behavioral",
+   "topic": "customer_obsession",
+   "difficulty": 2,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you went above and beyond for a customer.",
+   "follow_ups": [
+    "How did you measure the impact on them?"
+   ]
+  },
+  {
+   "id": "be-customer-obsession-2",
+   "round_type": "behavioral",
+   "topic": "customer_obsession",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you had to say no to a customer request. How did you handle it?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ownership-2",
+   "round_type": "behavioral",
+   "topic": "ownership",
+   "difficulty": 2,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you took on something significant outside your area of responsibility.",
+   "follow_ups": [
+    "Why did you decide it was yours to fix?"
+   ]
+  },
+  {
+   "id": "be-ownership-3",
+   "round_type": "behavioral",
+   "topic": "ownership",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you made a short-term sacrifice for a long-term result.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-invent-and-simplify-1",
+   "round_type": "behavioral",
+   "topic": "invent_and_simplify",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you found a simple solution to a complex problem.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-invent-and-simplify-2",
+   "round_type": "behavioral",
+   "topic": "invent_and_simplify",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe something you invented or a process you simplified. What was the result?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-are-right-a-lot-1",
+   "round_type": "behavioral",
+   "topic": "are_right_a_lot",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you made a decision with incomplete data that turned out right. How did you decide?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-are-right-a-lot-2",
+   "round_type": "behavioral",
+   "topic": "are_right_a_lot",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you were wrong. How did you realise it and what did you do?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-learn-and-be-curious-1",
+   "round_type": "behavioral",
+   "topic": "learn_and_be_curious",
+   "difficulty": 2,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about something you learned recently on your own initiative and how you applied it.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-hire-and-develop-1",
+   "round_type": "behavioral",
+   "topic": "hire_and_develop",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you mentored or coached someone. What changed for them?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-insist-on-highest-standards-1",
+   "round_type": "behavioral",
+   "topic": "insist_on_highest_standards",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you refused to compromise on quality. What was the trade-off?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-insist-on-highest-standards-2",
+   "round_type": "behavioral",
+   "topic": "insist_on_highest_standards",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you raised the bar for your team's work.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-think-big-1",
+   "round_type": "behavioral",
+   "topic": "think_big",
+   "difficulty": 4,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you proposed a bold idea that went beyond what was asked.",
+   "follow_ups": [
+    "How did you get buy-in?"
+   ]
+  },
+  {
+   "id": "be-bias-for-action-1",
+   "round_type": "behavioral",
+   "topic": "bias_for_action",
+   "difficulty": 2,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you had to act quickly without all the information.",
+   "follow_ups": [
+    "What was the risk, and how did you limit it?"
+   ]
+  },
+  {
+   "id": "be-bias-for-action-2",
+   "round_type": "behavioral",
+   "topic": "bias_for_action",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a calculated risk you took. What happened?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-frugality-1",
+   "round_type": "behavioral",
+   "topic": "frugality",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you achieved a goal with fewer resources than you wanted.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-earn-trust-1",
+   "round_type": "behavioral",
+   "topic": "earn_trust",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you had to earn the trust of a skeptical colleague or stakeholder.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-earn-trust-2",
+   "round_type": "behavioral",
+   "topic": "earn_trust",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you admitted a mistake to your team or a customer.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-dive-deep-1",
+   "round_type": "behavioral",
+   "topic": "dive_deep",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you dug into the details to find the root cause of a problem.",
+   "follow_ups": [
+    "What data or tools did you use?"
+   ]
+  },
+  {
+   "id": "be-dive-deep-2",
+   "round_type": "behavioral",
+   "topic": "dive_deep",
+   "difficulty": 4,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time the metrics looked fine but you sensed something was wrong.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-backbone-1",
+   "round_type": "behavioral",
+   "topic": "backbone",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you disagreed with a decision but committed to it anyway.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-backbone-2",
+   "round_type": "behavioral",
+   "topic": "backbone",
+   "difficulty": 4,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you challenged a senior person's decision with data. What happened?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-deliver-results-1",
+   "round_type": "behavioral",
+   "topic": "deliver_results",
+   "difficulty": 2,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about the most important result you delivered in the last year.",
+   "follow_ups": [
+    "What obstacles nearly stopped you?"
+   ]
+  },
+  {
+   "id": "be-deliver-results-2",
+   "round_type": "behavioral",
+   "topic": "deliver_results",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Describe a time you delivered under a very tight deadline. What did you cut?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-best-employer-1",
+   "round_type": "behavioral",
+   "topic": "best_employer",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you made your team's working environment better.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-broad-responsibility-1",
+   "round_type": "behavioral",
+   "topic": "broad_responsibility",
+   "difficulty": 3,
+   "companies": [
+    "amazon"
+   ],
+   "prompt": "Tell me about a time you considered the wider impact of your work on people outside your team or company.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ownership-4",
+   "round_type": "behavioral",
+   "topic": "ownership",
+   "difficulty": 2,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you wore many hats to get something shipped.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-speed-1",
+   "round_type": "behavioral",
+   "topic": "speed",
+   "difficulty": 3,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you shipped something fast and iterated on it based on feedback.",
+   "follow_ups": [
+    "What did the first version get wrong?"
+   ]
+  },
+  {
+   "id": "be-speed-2",
+   "round_type": "behavioral",
+   "topic": "speed",
+   "difficulty": 3,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to choose between perfect and shipped. What did you pick?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ambiguity-5",
+   "round_type": "behavioral",
+   "topic": "ambiguity",
+   "difficulty": 3,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to figure out what to build with almost no direction.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-ownership-5",
+   "round_type": "behavioral",
+   "topic": "ownership",
+   "difficulty": 3,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you owned a metric or outcome end to end.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-customer-5",
+   "round_type": "behavioral",
+   "topic": "customer",
+   "difficulty": 2,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you talked directly to users to decide what to build next.",
+   "follow_ups": []
+  },
+  {
+   "id": "be-resilience-1",
+   "round_type": "behavioral",
+   "topic": "resilience",
+   "difficulty": 3,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time a project you cared about was cancelled or pivoted. How did you handle it?",
+   "follow_ups": []
+  },
+  {
+   "id": "be-frugality-2",
+   "round_type": "behavioral",
+   "topic": "frugality",
+   "difficulty": 2,
+   "companies": [
+    "startup",
+    "general"
+   ],
+   "prompt": "Describe a time you built something useful with very limited time or money.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-arrays-hashing-1",
+   "round_type": "coding",
+   "topic": "arrays_hashing",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Given an array of integers and a target, return the indices of two numbers that add up to the target.",
+   "follow_ups": [
+    "Can you do it in one pass?",
+    "What if the array is sorted?"
+   ]
+  },
+  {
+   "id": "co-arrays-hashing-2",
+   "round_type": "coding",
+   "topic": "arrays_hashing",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Group a list of words into sets of anagrams.",
+   "follow_ups": [
+    "What's the time complexity of your key choice?"
+   ]
+  },
+  {
+   "id": "co-arrays-hashing-3",
+   "round_type": "coding",
+   "topic": "arrays_hashing",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the length of the longest run of consecutive integers in an unsorted array, in linear time.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-arrays-hashing-4",
+   "round_type": "coding",
+   "topic": "arrays_hashing",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Return the k most frequent elements in an array.",
+   "follow_ups": [
+    "Can you beat n log n?"
+   ]
+  },
+  {
+   "id": "co-arrays-hashing-5",
+   "round_type": "coding",
+   "topic": "arrays_hashing",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Compute an array where each element is the product of all other elements, without using division.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-two-pointers-1",
+   "round_type": "coding",
+   "topic": "two_pointers",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Check whether a string is a palindrome, ignoring non-alphanumeric characters and case.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-two-pointers-2",
+   "round_type": "coding",
+   "topic": "two_pointers",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Given heights of vertical lines, find two that hold the most water together.",
+   "follow_ups": [
+    "Why is moving the shorter line safe?"
+   ]
+  },
+  {
+   "id": "co-two-pointers-3",
+   "round_type": "coding",
+   "topic": "two_pointers",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find all unique triplets in an array that sum to zero.",
+   "follow_ups": [
+    "How do you avoid duplicates?"
+   ]
+  },
+  {
+   "id": "co-sliding-window-1",
+   "round_type": "coding",
+   "topic": "sliding_window",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the length of the longest substring without repeating characters.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-sliding-window-2",
+   "round_type": "coding",
+   "topic": "sliding_window",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the smallest substring of s that contains every character of t.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-sliding-window-3",
+   "round_type": "coding",
+   "topic": "sliding_window",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Given stock prices by day, find the maximum profit from one buy and one sell.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-stack-1",
+   "round_type": "coding",
+   "topic": "stack",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Check whether a string of brackets is balanced.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-stack-2",
+   "round_type": "coding",
+   "topic": "stack",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a stack that returns its minimum element in constant time.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-stack-3",
+   "round_type": "coding",
+   "topic": "stack",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "For each day's temperature, find how many days until a warmer one.",
+   "follow_ups": [
+    "Why does a monotonic stack work here?"
+   ]
+  },
+  {
+   "id": "co-binary-search-1",
+   "round_type": "coding",
+   "topic": "binary_search",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Search for a target in a rotated sorted array in logarithmic time.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-binary-search-2",
+   "round_type": "coding",
+   "topic": "binary_search",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the minimum eating speed so all piles of bananas are finished within h hours.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-linked-list-1",
+   "round_type": "coding",
+   "topic": "linked_list",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Reverse a singly linked list.",
+   "follow_ups": [
+    "Can you do it recursively too?"
+   ]
+  },
+  {
+   "id": "co-linked-list-2",
+   "round_type": "coding",
+   "topic": "linked_list",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Detect whether a linked list has a cycle, and find where it starts.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-linked-list-3",
+   "round_type": "coding",
+   "topic": "linked_list",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design an LRU cache with constant-time get and put.",
+   "follow_ups": [
+    "Which data structures, and why both?"
+   ]
+  },
+  {
+   "id": "co-trees-1",
+   "round_type": "coding",
+   "topic": "trees",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the maximum depth of a binary tree.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-trees-2",
+   "round_type": "coding",
+   "topic": "trees",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Check whether a binary tree is a valid binary search tree.",
+   "follow_ups": [
+    "What edge cases break a naive check?"
+   ]
+  },
+  {
+   "id": "co-trees-3",
+   "round_type": "coding",
+   "topic": "trees",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the lowest common ancestor of two nodes in a binary search tree.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-trees-4",
+   "round_type": "coding",
+   "topic": "trees",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Serialize and deserialize a binary tree.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-trees-5",
+   "round_type": "coding",
+   "topic": "trees",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Return the level-order traversal of a binary tree.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-heap-1",
+   "round_type": "coding",
+   "topic": "heap",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the kth largest element in an array.",
+   "follow_ups": [
+    "Heap or quickselect, and why?"
+   ]
+  },
+  {
+   "id": "co-heap-2",
+   "round_type": "coding",
+   "topic": "heap",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Merge k sorted linked lists.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-heap-3",
+   "round_type": "coding",
+   "topic": "heap",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a structure that returns the running median of a stream of numbers.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-graphs-1",
+   "round_type": "coding",
+   "topic": "graphs",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Count the number of islands in a grid of land and water.",
+   "follow_ups": [
+    "BFS or DFS, and what about very large grids?"
+   ]
+  },
+  {
+   "id": "co-graphs-2",
+   "round_type": "coding",
+   "topic": "graphs",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Given course prerequisites, decide whether all courses can be finished.",
+   "follow_ups": [
+    "How would you return a valid order?"
+   ]
+  },
+  {
+   "id": "co-graphs-3",
+   "round_type": "coding",
+   "topic": "graphs",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Clone an undirected graph.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-graphs-4",
+   "round_type": "coding",
+   "topic": "graphs",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the shortest transformation sequence from one word to another, changing one letter at a time.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-intervals-1",
+   "round_type": "coding",
+   "topic": "intervals",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Merge all overlapping intervals.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-intervals-2",
+   "round_type": "coding",
+   "topic": "intervals",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the minimum number of meeting rooms needed for a list of meetings.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-dynamic-programming-1",
+   "round_type": "coding",
+   "topic": "dynamic_programming",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Count the ways to climb n stairs taking one or two steps at a time.",
+   "follow_ups": []
+  },
+  {
+   "id": "co-dynamic-programming-2",
+   "round_type": "coding",
+   "topic": "dynamic_programming",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the fewest coins needed to make an amount from given denominations.",
+   "follow_ups": [
+    "How would you list the coins used?"
+   ]
+  },
+  {
+   "id": "co-dynamic-programming-3",
+   "round_type": "coding",
+   "topic": "dynamic_programming",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Find the length of the longest increasing subsequence.",
+   "follow_ups": [
+    "Can you get n log n?"
+   ]
+  },
+  {
+   "id": "co-dynamic-programming-4",
+   "round_type": "coding",
+   "topic": "dynamic_programming",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Given a string and a dictionary, decide whether the string can be split into dictionary words.",
+   "follow_ups": []
+  },
+  {
+   "id": "sy-url-shortener-1",
+   "round_type": "system_design",
+   "topic": "url_shortener",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a URL shortening service like a link shortener.",
+   "follow_ups": [
+    "How do you generate short codes without collisions?",
+    "How do you handle a link that goes viral?"
+   ]
+  },
+  {
+   "id": "sy-rate-limiter-1",
+   "round_type": "system_design",
+   "topic": "rate_limiter",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a rate limiter for a public API.",
+   "follow_ups": [
+    "Where does it run, and how do multiple servers share counts?"
+   ]
+  },
+  {
+   "id": "sy-chat-1",
+   "round_type": "system_design",
+   "topic": "chat",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a real-time chat system with one-to-one and group messages.",
+   "follow_ups": [
+    "How do you deliver messages to users who are offline?"
+   ]
+  },
+  {
+   "id": "sy-news-feed-1",
+   "round_type": "system_design",
+   "topic": "news_feed",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a social media news feed.",
+   "follow_ups": [
+    "Fan-out on write or on read, and when would you switch?"
+   ]
+  },
+  {
+   "id": "sy-notifications-1",
+   "round_type": "system_design",
+   "topic": "notifications",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a notification system that sends push, email and SMS.",
+   "follow_ups": [
+    "How do you avoid sending duplicates?"
+   ]
+  },
+  {
+   "id": "sy-file-storage-1",
+   "round_type": "system_design",
+   "topic": "file_storage",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a file storage and sync service.",
+   "follow_ups": [
+    "How do you sync only the parts of a file that changed?"
+   ]
+  },
+  {
+   "id": "sy-ride-sharing-1",
+   "round_type": "system_design",
+   "topic": "ride_sharing",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design the matching system for a ride-sharing app.",
+   "follow_ups": [
+    "How do you find nearby drivers quickly?"
+   ]
+  },
+  {
+   "id": "sy-autocomplete-1",
+   "round_type": "system_design",
+   "topic": "autocomplete",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design search autocomplete for a large website.",
+   "follow_ups": [
+    "How do suggestions get updated with trending searches?"
+   ]
+  },
+  {
+   "id": "sy-web-crawler-1",
+   "round_type": "system_design",
+   "topic": "web_crawler",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a web crawler that indexes billions of pages.",
+   "follow_ups": [
+    "How do you stay polite to the sites you crawl?"
+   ]
+  },
+  {
+   "id": "sy-video-streaming-1",
+   "round_type": "system_design",
+   "topic": "video_streaming",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a video streaming platform.",
+   "follow_ups": [
+    "How does adaptive bitrate work end to end?"
+   ]
+  },
+  {
+   "id": "sy-payments-1",
+   "round_type": "system_design",
+   "topic": "payments",
+   "difficulty": 5,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a payment processing system.",
+   "follow_ups": [
+    "How do you guarantee a customer is never charged twice?"
+   ]
+  },
+  {
+   "id": "sy-distributed-cache-1",
+   "round_type": "system_design",
+   "topic": "distributed_cache",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a distributed cache.",
+   "follow_ups": [
+    "What happens when a cache node dies?"
+   ]
+  },
+  {
+   "id": "sy-leaderboard-1",
+   "round_type": "system_design",
+   "topic": "leaderboard",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a real-time leaderboard for an online game.",
+   "follow_ups": [
+    "How do you show a player their rank among millions?"
+   ]
+  },
+  {
+   "id": "sy-ticket-booking-1",
+   "round_type": "system_design",
+   "topic": "ticket_booking",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a ticket booking system for concerts.",
+   "follow_ups": [
+    "How do you stop two people buying the same seat?"
+   ]
+  },
+  {
+   "id": "sy-metrics-1",
+   "round_type": "system_design",
+   "topic": "metrics",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a metrics and monitoring system.",
+   "follow_ups": [
+    "How do you store high-volume time series cheaply?"
+   ]
+  },
+  {
+   "id": "sy-pastebin-1",
+   "round_type": "system_design",
+   "topic": "pastebin",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a service for sharing text snippets.",
+   "follow_ups": [
+    "How do you expire old snippets?"
+   ]
+  },
+  {
+   "id": "sy-key-value-store-1",
+   "round_type": "system_design",
+   "topic": "key_value_store",
+   "difficulty": 5,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a distributed key-value store.",
+   "follow_ups": [
+    "How do you handle conflicting writes?"
+   ]
+  },
+  {
+   "id": "sy-job-scheduler-1",
+   "round_type": "system_design",
+   "topic": "job_scheduler",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a distributed job scheduler.",
+   "follow_ups": [
+    "How do you make sure a job runs exactly once?"
+   ]
+  },
+  {
+   "id": "sy-search-1",
+   "round_type": "system_design",
+   "topic": "search",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design full-text search for an online store.",
+   "follow_ups": [
+    "How do you keep the index in sync with the product database?"
+   ]
+  },
+  {
+   "id": "sy-collaborative-editing-1",
+   "round_type": "system_design",
+   "topic": "collaborative_editing",
+   "difficulty": 5,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a collaborative document editor.",
+   "follow_ups": [
+    "How do you merge two people's edits to the same line?"
+   ]
+  },
+  {
+   "id": "sy-photo-sharing-1",
+   "round_type": "system_design",
+   "topic": "photo_sharing",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a photo sharing app.",
+   "follow_ups": [
+    "How do you serve images fast around the world?"
+   ]
+  },
+  {
+   "id": "sy-api-gateway-1",
+   "round_type": "system_design",
+   "topic": "api_gateway",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design an API gateway for a set of microservices.",
+   "follow_ups": [
+    "What belongs in the gateway and what doesn't?"
+   ]
+  },
+  {
+   "id": "sy-interview-platform-1",
+   "round_type": "system_design",
+   "topic": "interview_platform",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design a mock interview platform with live voice and AI feedback.",
+   "follow_ups": [
+    "Where does latency come from, and how would you cut it?"
+   ]
+  },
+  {
+   "id": "sy-food-delivery-1",
+   "round_type": "system_design",
+   "topic": "food_delivery",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Design order tracking for a food delivery app.",
+   "follow_ups": [
+    "How do you push location updates to the customer?"
+   ]
+  }
+ ]
+}

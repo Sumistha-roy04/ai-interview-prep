@@ -10,7 +10,11 @@ from app.tts import Speech, to_wav
 class FakeTts:
     name = "fake"
 
-    def synthesize(self, text: str) -> Speech:
+    def __init__(self):
+        self.voices = []
+
+    def synthesize(self, text: str, voice: str | None = None) -> Speech:
+        self.voices.append(voice)
         sr = 24000
         return Speech(to_wav(np.zeros(sr // 10, dtype=np.float32), sr), sr, estimate_word_timings(text, 100), self.name, 1)
 

@@ -25,7 +25,15 @@ class GroqLLM:
         self.client = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
 
     def _body(self, model: str, messages: list[dict]) -> dict:
-        body = {"model": model, "messages": messages, "stream": True, "temperature": 0.6, "max_tokens": 220}
+        body = {
+            "model": model,
+            "messages": messages,
+            "stream": True,
+            "temperature": 0.6,
+            "max_tokens": 220,
+            # Some models start writing the candidate's next turn themselves; cut them off there.
+            "stop": ["<candidate", "</candidate"],
+        }
         if model.startswith("openai/gpt-oss"):
             body["reasoning_effort"] = "low"  # keep hidden reasoning short; latency matters more here
         return body
