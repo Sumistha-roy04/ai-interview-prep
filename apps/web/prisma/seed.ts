@@ -4,6 +4,7 @@
  *   npm run db:seed
  */
 import { readFileSync } from "node:fs";
+import { config } from "dotenv";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type CompanyMode, type RoundType } from "../src/generated/prisma/client";
@@ -17,6 +18,8 @@ type BankQuestion = {
   prompt: string;
   follow_ups: string[];
 };
+
+config({ path: [path.resolve(__dirname, "../.env.local"), path.resolve(__dirname, "../.env")], quiet: true });
 
 const BANK = path.resolve(__dirname, "../../../services/voice/app/data/questions.json");
 
