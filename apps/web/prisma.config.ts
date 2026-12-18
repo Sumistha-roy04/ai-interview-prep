@@ -1,4 +1,7 @@
-import "dotenv/config";
+import { config } from "dotenv";
+
+// Next.js reads .env.local, so the Prisma CLI should too (first file wins for each variable).
+config({ path: [".env.local", ".env"], quiet: true });
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({
