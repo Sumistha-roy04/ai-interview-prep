@@ -10,7 +10,10 @@ export function LoginForm() {
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState<string | null>(params.get("error") ? "Sign-in failed, try again." : null);
+  const reason = params.get("reason");
+  const [message, setMessage] = useState<string | null>(
+    params.get("error") ? `Sign-in failed${reason ? `: ${reason}` : ""}. Try again.` : null,
+  );
   const supabase = createClient();
 
   if (!supabase) {
