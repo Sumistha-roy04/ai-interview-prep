@@ -22,16 +22,17 @@ export function LoginForm() {
     );
   }
 
-  const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  // Built on click, not during render: this client component is also rendered on the server, where there is no window.
+  const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   const oauth = async (provider: "google" | "github") => {
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
     if (error) setMessage(error.message);
   };
 
   const magicLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } });
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
     setMessage(error ? error.message : "Check your inbox for a sign-in link.");
   };
 
