@@ -10,6 +10,9 @@ export function LoginForm() {
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [busy, setBusy] = useState(false);
   const reason = params.get("reason");
   const [message, setMessage] = useState<string | null>(
     params.get("error") ? `Sign-in failed${reason ? `: ${reason}` : ""}. Try again.` : null,
@@ -33,28 +36,70 @@ export function LoginForm() {
     if (error) setMessage(error.message);
   };
 
-  const magicLink = async (e: React.FormEvent) => {
+  // Email + password needs no email link, so it works in any browser and isn't hit by email rate limits.
+  const passwordAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
-    setMessage(error ? error.message : "Check your inbox for a sign-in link.");
+    setBusy(true);
+    setMessage(null);
+    if (mode === "signup") {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: redirectTo() },
+      });
+      setBusy(false);
+      if (error) return setMessage(error.message);
+      if (!data.session) {
+        return setMessage("Account created. Supabase wants you to confirm your email first, then sign in here.");
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setBusy(false);
+      if (error) return setMessage(error.message);
+    }
+    // Full reload so server components pick up the new session cookie.
+    window.location.assign(next);
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <Button variant="outline" onClick={() => oauth("google")}>Continue with Google</Button>
-      <Button variant="outline" onClick={() => oauth("github")}>Continue with GitHub</Button>
-      <div className="text-center text-xs text-muted-foreground">or</div>
-      <form onSubmit={magicLink} className="flex flex-col gap-2">
+      <form onSubmit={passwordAuth} className="flex flex-col gap-2">
         <input
           type="email"
           required
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           className="h-9 rounded-md border bg-background px-3 text-sm"
         />
-        <Button type="submit">Email me a link</Button>
+        <input
+          type="password"
+          required
+          minLength={6}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password (6+ characters)"
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+        />
+        <Button type="submit" disabled={busy}>
+          {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+        </Button>
       </form>
+      <button
+        type="button"
+        onClick={() => {
+          setMode(mode === "signup" ? "signin" : "signup");
+          setMessage(null);
+        }}
+        className="text-center text-sm text-muted-foreground underline"
+      >
+        {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
+      </button>
+      <div className="text-center text-xs text-muted-foreground">or</div>
+      <Button variant="outline" onClick={() => oauth("google")}>Continue with Google</Button>
+      <Button variant="outline" onClick={() => oauth("github")}>Continue with GitHub</Button>
       {message && <p className="text-sm text-muted-foreground">{message}</p>}
     </div>
   );
