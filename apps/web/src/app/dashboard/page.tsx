@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,8 @@ async function signOut() {
 }
 
 async function Greeting() {
+  // Per-request: the Supabase client reads the clock (token expiry), which can't run while prerendering.
+  await connection();
   const supabase = await createClient();
   if (!supabase) {
     return <CardDescription>Supabase isn&apos;t configured yet, so there&apos;s no account to show.</CardDescription>;
