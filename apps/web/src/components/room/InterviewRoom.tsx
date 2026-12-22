@@ -18,6 +18,7 @@ import { TranscriptPanel, type TranscriptLine } from "./TranscriptPanel";
 import { avatarUrlFor } from "./interviewer-cast";
 import { LiveSession } from "@/lib/voice/live-session";
 import { COMPANY_MODES, DEFAULT_CONFIG, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
+import { requestResumePlan } from "@/lib/resume/client";
 import { InterviewRecorder, type SaveStatus } from "@/lib/interview/recorder";
 import { medianLatencyMs, type ServerMessage, type TurnMetrics } from "@/lib/voice/protocol";
 
@@ -238,13 +239,27 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
 
     // Live interview if the voice service has its Deepgram + Groq keys and we have a mic; otherwise the scripted demo.
     let live = false;
+    const resume = config.resume;
+    let planId: string | undefined;
+    if (resume) {
+      // Questions from a resume are handed to the voice service first; the scripted demo can't stand in for them.
+      const problem = !stream ? "Allow the microphone to start this interview." : null;
+      const plan = problem ? { error: problem } : await requestResumePlan(resume.id, resume.questionIds, config);
+      if ("error" in plan) {
+        setNotice(plan.error);
+        setJoining(false);
+        release();
+        return;
+      }
+      planId = plan.planId;
+    }
     if (stream && ctx) {
       // Ready before the connection is: the greeting can arrive while the mic is still being set up.
       const recorder = new InterviewRecorder(setSaveStatus);
       recorderRef.current = recorder;
       const session = new LiveSession(config, onServerMessage, () => {
         if (liveRef.current) setNotice("Lost the connection to the interviewer.");
-      });
+      }, planId);
       replyDoneRef.current = false;
       live = await session.connect();
       if (live) {
@@ -256,6 +271,13 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         recorderRef.current = null;
       }
     }
+    if (resume && !live) {
+      setNotice("The live interviewer isn't available right now, so this interview can't start. Try again in a minute.");
+      setJoining(false);
+      release();
+      return;
+    }
+    setNotice(null);
     setMode(live ? "live" : "scripted");
     if (stream) {
       avatarRef.current?.listenTo(stream, (active) => {
@@ -269,7 +291,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     setNow(t);
     setJoining(false);
     dispatch({ type: "JOIN" });
-  }, [media, onServerMessage, config]);
+  }, [media, release, onServerMessage, config]);
 
   const leave = useCallback(() => {
     avatarRef.current?.stop(); // now, because the end screen replaces the avatar

@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { parseConfig } from "@/lib/interview/modes";
-import { savingEnabled, sessionToken } from "@/lib/interview/persistence";
+import { isUuid, savingEnabled, sessionToken } from "@/lib/interview/persistence";
 import { createClient } from "@/lib/supabase/server";
 
 /** Starts a saved interview. Signed-in users own it; guests get an unowned session they can still write with the token. */
@@ -18,9 +18,21 @@ export async function POST(request: Request) {
     userId = user.id;
   }
 
+  let resumeId: string | null = null;
+  if (config.resume) {
+    // Only the resume's owner can start an interview from it.
+    const resume =
+      userId && isUuid(config.resume.id)
+        ? await db.resume.findFirst({ where: { id: config.resume.id, userId }, select: { id: true } })
+        : null;
+    if (!resume) return Response.json({ error: "resume not found" }, { status: 404 });
+    resumeId = resume.id;
+  }
+
   const session = await db.interviewSession.create({
     data: {
       userId,
+      resumeId,
       companyMode: config.company,
       roundType: config.round,
       difficulty: config.difficulty,

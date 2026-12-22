@@ -20,7 +20,9 @@ export const ROUNDS = [
 export const TECHNICAL_ROUNDS: readonly RoundType[] = ["technical", "coding", "system_design"];
 
 export type CompanyMode = (typeof COMPANY_MODES)[number]["id"];
-export type RoundType = (typeof ROUNDS)[number]["id"];
+/** A resume interview isn't in ROUNDS: it needs questions from an uploaded resume, so it starts from /resume. */
+export const RESUME_ROUND = { id: "resume", label: "Resume", blurb: "Your own projects, experience and skills" } as const;
+export type RoundType = (typeof ROUNDS)[number]["id"] | typeof RESUME_ROUND.id;
 
 export type InterviewConfig = {
   company: CompanyMode;
@@ -34,8 +36,12 @@ export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "beha
 export function isCompanyMode(v: unknown): v is CompanyMode {
   return COMPANY_MODES.some((c) => c.id === v);
 }
+/** Rounds planned from the question bank; not "resume". */
 export function isRoundType(v: unknown): v is RoundType {
   return ROUNDS.some((r) => r.id === v);
+}
+export function roundLabel(round: RoundType): string {
+  return [...ROUNDS, RESUME_ROUND].find((r) => r.id === round)?.label ?? round;
 }
 
 /** Setup choices from a link like /interview/room?round=coding&company=google&difficulty=3; bad values are ignored. */
@@ -54,8 +60,14 @@ export function parseConfig(v: unknown): InterviewConfig | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   const difficulty = o.difficulty === undefined ? 3 : o.difficulty;
-  if (!isCompanyMode(o.company) || !isRoundType(o.round)) return null;
+  if (!isCompanyMode(o.company)) return null;
   if (typeof difficulty !== "number" || !Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) return null;
+  if (o.round === RESUME_ROUND.id) {
+    const resumeId = (o.resume as { id?: unknown } | undefined)?.id;
+    if (typeof resumeId !== "string" || !resumeId) return null;
+    return { company: o.company, round: o.round, difficulty, resume: { id: resumeId, fileName: "", questionIds: [] } };
+  }
+  if (!isRoundType(o.round)) return null;
   return { company: o.company, round: o.round, difficulty };
 }
 

@@ -56,6 +56,12 @@ RUBRICS = {
         "Balances people, quality and delivery with clear reasoning",
         "Uses a real example and reflects on the outcome",
     ],
+    "resume": [
+        "Backs up the resume line with specifics only someone who did it would know",
+        "Clear about their own part, saying I rather than we",
+        "Explains how it worked and why it was chosen over an alternative",
+        "Numbers with where they came from, and honest limits",
+    ],
     "system_design": [
         "Clarifies functional and non-functional requirements and scale",
         "Sensible high-level design and data model",
@@ -87,6 +93,7 @@ class InterviewPlan:
     # Plans built elsewhere (such as from a resume) can turn that off and only vary follow-up depth.
     adaptive: bool = True
     pool: list[Question] = field(default_factory=list, repr=False)
+    background: str = ""  # what the interviewer knows about the candidate, from their resume
 
     @property
     def rubric(self) -> list[str]:

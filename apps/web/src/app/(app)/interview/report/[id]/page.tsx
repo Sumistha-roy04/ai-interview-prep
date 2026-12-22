@@ -7,7 +7,7 @@ import { SavedReportLoader } from "@/components/report/ReportLoader";
 import { buttonVariants } from "@/components/ui/button";
 import { Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { getDb } from "@/lib/db";
-import { COMPANY_MODES, ROUNDS } from "@/lib/interview/modes";
+import { COMPANY_MODES, roundLabel } from "@/lib/interview/modes";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
 import { loadReport } from "@/lib/report/store";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +38,7 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
   });
   if (!session) notFound();
 
-  const round = ROUNDS.find((r) => r.id === session.roundType)?.label ?? session.roundType;
+  const round = roundLabel(session.roundType);
   const company = COMPANY_MODES.find((c) => c.id === session.companyMode)?.label ?? session.companyMode;
   const report = await loadReport(id);
   return (

@@ -28,6 +28,7 @@ export class LiveSession {
     private config: InterviewConfig,
     private onMessage: (msg: ServerMessage) => void,
     private onClose: () => void,
+    private planId?: string,
   ) {}
 
   /** Resolves true when the server is ready for a live interview, false when it can only do the scripted demo. */
@@ -42,7 +43,7 @@ export class LiveSession {
       };
       let ws: WebSocket;
       try {
-        ws = new WebSocket(sessionUrl(voiceServiceUrl, this.config));
+        ws = new WebSocket(sessionUrl(voiceServiceUrl, this.config, this.planId));
       } catch {
         return done(false);
       }

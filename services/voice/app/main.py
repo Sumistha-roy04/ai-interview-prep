@@ -15,7 +15,9 @@ from .config import settings
 from .evaluation import EvaluateRequest, evaluate
 from .llm import GroqLLM
 from .llm_json import QuotaExhausted
+from .plans import plans
 from .question_bank import build_plan
+from .resume import router as resume_router
 from .service_auth import require_service
 from .session import InterviewSession
 from .stt import DeepgramStream
@@ -41,6 +43,8 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+
+app.include_router(resume_router)
 
 _provider: TtsProvider | None = None
 
@@ -169,8 +173,14 @@ async def session_ws(ws: WebSocket) -> None:
 
     q = ws.query_params
     try:
-        difficulty = int(q.get("difficulty", "3"))
-        plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty)
+        if plan_id := q.get("plan"):
+            # Made ahead of time by the web server (see resume.py).
+            plan = plans.get(plan_id)
+            if plan is None:
+                raise ValueError("This interview link has expired. Start it again from your resume.")
+        else:
+            difficulty = int(q.get("difficulty", "3"))
+            plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty)
     except ValueError as e:
         await ws.send_json({"type": "error", "message": str(e)})
         await ws.close(code=1008)

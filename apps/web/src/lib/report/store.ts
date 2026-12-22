@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
+import { getResumeQuestions } from "@/lib/resume/questions";
 import { evaluateInterview, type EvaluationResult } from "./evaluate";
 import { criterionScores, fillerWords, strings, type InterviewReport } from "./types";
 
@@ -132,7 +133,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
       roundType: true,
       difficulty: true,
       questionIds: true,
-      turns: { orderBy: { seq: "asc" }, include: { question: { select: { bankId: true } } } },
+      turns: { orderBy: { seq: "asc" }, include: { question: { select: { bankId: true } }, resumeQuestion: { select: { bankId: true } } } },
     },
   });
   if (!session || session.status !== "ended") return null;
@@ -142,13 +143,14 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
     round: session.roundType,
     difficulty: session.difficulty,
     questionIds: session.questionIds,
+    questionContext: session.roundType === "resume" ? await getResumeQuestions(sessionId) : [],
     turns: session.turns.map((t) => ({
       seq: t.seq,
       speaker: t.speaker,
       text: t.text,
       startMs: t.startMs,
       endMs: t.endMs,
-      questionBankId: t.question?.bankId,
+      questionBankId: t.resumeQuestion?.bankId ?? t.question?.bankId,
     })),
   });
   if (result.ok && result.evaluation.scored) {

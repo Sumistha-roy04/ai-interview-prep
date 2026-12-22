@@ -1,5 +1,6 @@
 import "server-only";
 import type { TurnInput } from "@/lib/interview/persistence";
+import type { ResumeQuestionContext } from "@/lib/resume/questions";
 import { voiceService } from "@/lib/voice/service";
 import { parseEvaluation, type Evaluation } from "./types";
 
@@ -9,6 +10,8 @@ export type EvaluationInput = {
   difficulty: number;
   questionIds: string[];
   turns: TurnInput[];
+  /** Questions that aren't in the bank, such as those written from a resume. */
+  questionContext?: ResumeQuestionContext[];
 };
 
 export type EvaluationResult =
@@ -24,6 +27,7 @@ export async function evaluateInterview(input: EvaluationInput): Promise<Evaluat
       round: input.round,
       difficulty: input.difficulty,
       question_ids: input.questionIds.slice(0, 10),
+      question_context: input.questionContext ?? [],
       turns: input.turns.map((t) => ({
         seq: t.seq,
         speaker: t.speaker,

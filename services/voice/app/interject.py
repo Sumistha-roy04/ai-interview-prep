@@ -48,6 +48,11 @@ WHEN = {
         "talking hypothetically instead of about a real time it happened, or describing the team at length with "
         "nothing about their own part."
     ),
+    "resume": (
+        "Cut in only if they're answering about a different project, reciting the resume line without explaining "
+        "it, describing the team at length with nothing about their own part, or stating something technically "
+        "wrong about a tool they say they used. Don't cut in just because an answer is still short on detail."
+    ),
 }
 
 

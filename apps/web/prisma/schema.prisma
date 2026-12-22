@@ -19,6 +19,7 @@ enum RoundType {
   technical
   hr
   managerial
+  resume
 }
 
 enum CompanyMode {
@@ -69,7 +70,8 @@ model User {
 model Resume {
   id          String   @id @default(uuid()) @db.Uuid
   userId      String   @map("user_id") @db.Uuid
-  fileUrl     String   @map("file_url")
+  fileName    String   @default("resume") @map("file_name")
+  fileUrl     String?  @map("file_url") // unused: files are in resume_files
   parsedText  String?  @map("parsed_text")
   parsedJson  Json?    @map("parsed_json")
   atsText     String?  @map("ats_text")
@@ -77,6 +79,8 @@ model Resume {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  file        ResumeFile?
+  questions   ResumeQuestion[]
   reviews     ResumeReview[]
   jdMatches   JdMatch[]
   sessions    InterviewSession[]
@@ -84,6 +88,40 @@ model Resume {
   @@unique([userId, version])
   @@index([userId])
   @@map("resumes")
+}
+
+/// The uploaded file, apart from `resumes` so listing resumes never loads it.
+model ResumeFile {
+  resumeId  String @id @map("resume_id") @db.Uuid
+  mimeType  String @map("mime_type")
+  data      Bytes
+
+  resume    Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("resume_files")
+}
+
+/// A question written from one resume. Private to its owner, so it isn't in the shared `questions` table.
+model ResumeQuestion {
+  id            String   @id @default(uuid()) @db.Uuid
+  bankId        String   @unique @map("bank_id") // "rs-" and random hex; used where bank questions use their bank id
+  resumeId      String   @map("resume_id") @db.Uuid
+  kind          String   // project, skill, experience or education
+  topic         String
+  difficulty    Int      // 1 to 5
+  prompt        String
+  claim         String   // the resume line it tests
+  concern       String?  // why that line looks vague or unsupported
+  verify        String[]
+  strongAnswer  String[] @map("strong_answer")
+  followUps     String[] @map("follow_ups")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  resume        Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  turns         Turn[]
+
+  @@index([resumeId])
+  @@map("resume_questions")
 }
 
 model ResumeReview {
@@ -194,15 +232,18 @@ model Turn {
   startMs                Int      @map("start_ms")
   endMs                  Int      @map("end_ms")
   questionId             String?  @map("question_id") @db.Uuid
+  resumeQuestionId       String?  @map("resume_question_id") @db.Uuid
   codeSnapshot           String?  @map("code_snapshot")
   whiteboardSnapshotUrl  String?  @map("whiteboard_snapshot_url")
 
   session                InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   question               Question?        @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  resumeQuestion         ResumeQuestion?  @relation(fields: [resumeQuestionId], references: [id], onDelete: SetNull)
   score                  TurnScore?
 
   @@unique([sessionId, seq])
   @@index([questionId])
+  @@index([resumeQuestionId])
   @@map("turns")
 }
 
