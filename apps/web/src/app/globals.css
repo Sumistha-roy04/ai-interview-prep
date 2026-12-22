@@ -2,43 +2,77 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Colours come from the interview room: teal wall, lamp amber, print clay.
+ * Amber is the only action colour. good / warn / bad are for scores and always sit beside a number or word.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: #f0f5f4;
+  --foreground: #0e2529;
+  --card: #ffffff;
+  --card-foreground: #0e2529;
+  --primary: #f5b041;
+  --primary-foreground: #211603;
+  --secondary: #e0eae8;
+  --secondary-foreground: #0e2529;
+  --muted: #e6eeec;
+  --muted-foreground: #4b6468;
+  --accent: #dfeae8;
+  --accent-foreground: #0e2529;
+  --destructive: #bc4327;
+  --border: #d3dfdd;
+  --input: #7d9694;
+  --ring: #00857a;
+  --link: #006b62;
+  --good: #0b7a55;
+  --warn: #945700;
+  --bad: #bc4327;
+  --warn-fill: #cf7f10; /* bars and rings: brighter than the text amber */
+  --chart-1: #008a7c;
+  --chart-2: #c97a12;
+  --chart-3: #5b6bd6;
+  --chart-4: #c24f6a;
+  --chart-grid: #dde7e5;
+  --sidebar: #12383d;
+  --sidebar-foreground: #f3efe6;
+  --sidebar-muted: #a5bfc0;
+  --sidebar-accent: #1d4a50;
+  --sidebar-border: #24525899;
+  --elevate: 0 1px 2px rgb(14 37 41 / 0.05), 0 8px 24px -12px rgb(14 37 41 / 0.14);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0b1b1e;
+  --foreground: #f3efe6;
+  --card: #12262a;
+  --card-foreground: #f3efe6;
+  --secondary: #1d363b;
+  --secondary-foreground: #f3efe6;
+  --muted: #182f34;
+  --muted-foreground: #a3b8b9;
+  --accent: #1d383d;
+  --accent-foreground: #f3efe6;
+  --destructive: #c24a2d;
+  --border: #223c41;
+  --input: #5d7f85;
+  --ring: #f5b041;
+  --link: #f5b041;
+  --good: #4cc79a;
+  --warn: #f2b04c;
+  --bad: #f0846a;
+  --warn-fill: #f2b04c;
+  --chart-1: #1f9e94;
+  --chart-2: #c98524;
+  --chart-3: #7484e6;
+  --chart-4: #d4637c;
+  --chart-grid: #1f383d;
+  --sidebar: #0f2226;
+  --sidebar-accent: #1b373c;
+  --sidebar-border: #223c41;
+  --elevate: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -58,19 +92,124 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --color-link: var(--link);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-warn-fill: var(--warn-fill);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-grid: var(--chart-grid);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --shadow-elevate: var(--elevate);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 0.3s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring/60;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Bars, rings and lines draw themselves in once, on first paint. */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ring-in {
+  from {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
+@keyframes voice {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Children of .stagger arrive one after another. */
+.stagger > * {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger > :nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+
+/* Cross-fade when switching between light and dark. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
