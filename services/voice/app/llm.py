@@ -33,10 +33,21 @@ class ChatLLM(Protocol):
 
 
 class GroqLLM:
-    def __init__(self, api_key: str, model: str, fallback_model: str | None = None, client: httpx.AsyncClient | None = None):
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        fallback_model: str | list[str] | None = None,
+        client: httpx.AsyncClient | None = None,
+        max_tokens: int = 320,
+        temperature: float = 0.6,
+    ):
         self.api_key = api_key
+        self.max_tokens = max_tokens
+        self.temperature = temperature
         self.model = model
-        self.fallback_model = fallback_model
+        # One fallback or a chain of them; on the free tier each model has its own small quota.
+        self.fallbacks = [fallback_model] if isinstance(fallback_model, str) else list(fallback_model or [])
         self.client = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
         # A model whose limit is used up for a while (say, its daily quota) is skipped until then,
         # so each reply doesn't pay for a request that is sure to fail.
@@ -47,17 +58,19 @@ class GroqLLM:
             "model": model,
             "messages": messages,
             "stream": True,
-            "temperature": 0.6,
-            "max_tokens": 320,
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
             # Some models start writing the candidate's next turn themselves; cut them off there.
             "stop": ["<candidate", "</candidate"],
         }
         if model.startswith("openai/gpt-oss"):
             body["reasoning_effort"] = "low"  # keep hidden reasoning short; latency matters more here
+        elif model.startswith("qwen/"):
+            body["reasoning_effort"] = "none"  # no thinking out loud
         return body
 
     async def stream(self, messages: list[dict]) -> AsyncIterator[str]:
-        models = [self.model] + ([self.fallback_model] if self.fallback_model else [])
+        models = [self.model] + [m for m in self.fallbacks if m != self.model]
         now = time.monotonic()
         models = [m for m in models if self.skip_until.get(m, 0) <= now] or models[-1:]
         waited = False

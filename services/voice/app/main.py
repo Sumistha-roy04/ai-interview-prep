@@ -107,7 +107,16 @@ def make_stt():
 
 
 def make_llm():
-    return GroqLLM(settings.groq_api_key, settings.groq_model, settings.groq_fallback_model)
+    fallbacks = [m for m in (settings.groq_fallback_model, settings.groq_spare_model) if m]
+    return GroqLLM(settings.groq_api_key, settings.groq_model, fallbacks)
+
+
+def make_judge():
+    """The fast model that decides, mid-answer, whether to cut in. Off with INTERJECTIONS_ENABLED=false."""
+    if not settings.interjections_enabled:
+        return None
+    model = settings.groq_spare_model or settings.groq_fallback_model
+    return GroqLLM(settings.groq_api_key, model, None, max_tokens=220, temperature=0.2)
 
 
 MAX_FRAME_BYTES = 64_000  # ~2 s of 16 kHz PCM16; anything bigger is not a mic frame
@@ -152,7 +161,9 @@ async def session_ws(ws: WebSocket) -> None:
         await ws.close()
         return
 
-    session = InterviewSession(send, stt, make_llm(), get_provider(), plan=plan, minutes=settings.interview_minutes)
+    session = InterviewSession(
+        send, stt, make_llm(), get_provider(), plan=plan, minutes=settings.interview_minutes, judge=make_judge()
+    )
 
     sid = uuid.uuid4().hex[:8]
     started = time.monotonic()

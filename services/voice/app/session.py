@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 
 from fastapi.concurrency import run_in_threadpool
 
+from .interject import InterjectState, judge_prompt, long_answer_line, parse_verdict, LONG_ANSWER_S
 from .llm import ChatLLM
 from .personas import Persona, persona_for
 from .pacing import Pacer, strip_tags
@@ -48,6 +49,7 @@ class TurnMetrics:
     sentences: int = 0
     interrupted: bool = False
     truncated: bool = False  # the model started writing the candidate's lines and was cut off
+    interjection: bool = False  # the interviewer cut in while the candidate was still talking
 
 
 @dataclass
@@ -60,6 +62,7 @@ class SessionState:
     last_word_wall: float | None = None
     ended: bool = False
     filler_count: int = 0
+    turn_started_at: float = 0.0
 
 
 _END_RE = re.compile(r"<\s*/?\s*END\s*>?", re.IGNORECASE)
@@ -73,6 +76,7 @@ def strip_end_marker(sentence: str) -> tuple[str, bool]:
     return sentence[: m.start()].strip(), True
 
 
+INTERJECT_SUPPRESS_S = 1.5  # people take a moment to stop talking when interrupted
 ECHO_OVERLAP = 0.8  # share of transcript words that must match the interviewer's recent speech
 ECHO_WINDOW_S = 2.5  # how long after playback ends an echo can still arrive
 _WORD_RE = re.compile(r"[a-z0-9']+")
@@ -103,6 +107,7 @@ class InterviewSession:
         clock: Callable[[], float] = time.perf_counter,
         plan: InterviewPlan | None = None,
         minutes: int = 10,
+        judge: ChatLLM | None = None,
     ):
         self.plan = plan or build_plan("general", "behavioral", seed=0)
         self.persona: Persona = persona_for(self.plan.company)
@@ -122,6 +127,11 @@ class InterviewSession:
         self.audio_t0: float | None = None  # wall time of the first audio frame, to map Deepgram timestamps
         self.reply_task: asyncio.Task | None = None
         self.seq = 0
+        # Mid-answer interjections: a fast model watches the answer while the candidate is still talking.
+        self.judge = judge
+        self.interject = InterjectState()
+        self.check_task: asyncio.Task | None = None
+        self.suppress_until = 0.0  # right after cutting in, the candidate's trailing words are dropped
 
     # ---- inputs ---------------------------------------------------------------------------------
 
@@ -160,6 +170,8 @@ class InterviewSession:
             # A new Deepgram stream counts time from zero again.
             self.audio_t0 = None
             return
+        if ev.kind in ("interim", "final") and self.clock() < self.suppress_until:
+            return
         if ev.kind in ("interim", "final") and ev.text and self._is_echo(ev.text):
             # The interviewer's own voice coming back through the candidate's speakers: not a reply, not a barge-in.
             log.info("ignored echo: %r", ev.text)
@@ -170,6 +182,8 @@ class InterviewSession:
         if ev.kind in ("interim", "final") and ev.text:
             if not s.user_turn_open:
                 s.user_turn_open = True
+                s.turn_started_at = self.clock()
+                self.interject.reset_turn()
                 await self.send({"type": "user_start"})
             if s.ai_speaking or (self.reply_task and not self.reply_task.done()):
                 if len(ev.text.split()) >= BARGE_IN_MIN_WORDS:
@@ -179,6 +193,8 @@ class InterviewSession:
         if ev.kind == "final" and ev.text:
             s.user_text.append(ev.text)
             s.filler_count += ev.filler_count
+            if not ev.speech_final:
+                await self._maybe_interject()
 
         if (ev.kind == "final" and ev.speech_final) or ev.kind == "utterance_end":
             if s.user_text:
@@ -193,6 +209,90 @@ class InterviewSession:
             return bool(words) and self.state.ai_speaking and words[0] in self.recent_ai_words
         hits = sum(1 for w in words if w in self.recent_ai_words)
         return hits / len(words) >= ECHO_OVERLAP
+
+    # ---- mid-answer interjections ----------------------------------------------------------------
+
+    def _replying(self) -> bool:
+        return self.state.ai_speaking or bool(self.reply_task and not self.reply_task.done())
+
+    async def _maybe_interject(self) -> None:
+        s, ij = self.state, self.interject
+        if self.judge is None or not s.user_turn_open or self._replying():
+            return
+        now, phase = self.clock(), self.pacer.phase
+        if not phase.startswith("Q") or phase == "QA":
+            return
+        if now - s.turn_started_at > LONG_ANSWER_S and ij.may_interject(now, phase):
+            await self._interject(long_answer_line(self.plan.round_type), "long answer")
+            return
+        words = len(" ".join(s.user_text).split())
+        if ij.may_check(now, words, phase):
+            ij.checking, ij.last_check_at, ij.words_at_check = True, now, words
+            self.check_task = asyncio.create_task(self._check(s.turn, " ".join(s.user_text)))
+
+    async def _check(self, turn: int, partial: str) -> None:
+        q = self.pacer.question_index
+        question = self.plan.questions[q - 1] if q and q <= len(self.plan.questions) else None
+        recent = [m for m in self.state.history if m["role"] != "system"][-6:]
+        messages = (
+            [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name)}]
+            + recent
+            + [{"role": "user", "content": candidate_message(partial + " ...")}]
+        )
+        try:
+            text = ""
+            async with asyncio.timeout(5):
+                async for delta in self.judge.stream(messages):
+                    text += delta
+            verdict = parse_verdict(text)
+        except Exception as e:  # a missed interjection is harmless; never let it break the interview
+            log.info("interjection check skipped: %r", e)
+            return
+        finally:
+            self.interject.checking = False
+        s = self.state
+        still_talking = s.user_turn_open and s.turn == turn and not self._replying()
+        if verdict.interrupt and still_talking and self.interject.may_interject(self.clock(), self.pacer.phase):
+            await self._interject(verdict.say, "judge")
+
+    async def _interject(self, say: str, why: str) -> None:
+        """Cut in: close the candidate's turn where it is and speak, like any reply."""
+        s = self.state
+        text = " ".join(s.user_text).strip()
+        s.user_text.clear()
+        s.user_turn_open = False
+        s.turn += 1
+        now = self.clock()
+        self.interject.interjected(now, self.pacer.phase)
+        self.suppress_until = now + INTERJECT_SUPPRESS_S
+        log.info("interjection on turn %d (%s): %s", s.turn, why, say)
+        await self.send({"type": "turn_end", "turn": s.turn, "text": text, "cut_in": True})
+        self._add_user_text(text)
+        m = TurnMetrics(turn=s.turn, interjection=True)
+        self.reply_task = asyncio.create_task(self._speak_interjection(say, now, m))
+
+    async def _speak_interjection(self, say: str, t0: float, m: TurnMetrics) -> None:
+        spoken: list[str] = []
+        try:
+            await self._speak_sentence(say, t0, m, spoken, [])
+        except asyncio.CancelledError:
+            m.interrupted = True
+            raise
+        finally:
+            if spoken:
+                self.state.history.append({"role": "assistant", "content": "(cutting in) " + " ".join(spoken)})
+                self.pacer.replied()
+            await self._send_metrics(m)
+        await self.send({"type": "reply_done", "turn": m.turn})
+
+    def _add_user_text(self, text: str) -> None:
+        s = self.state
+        prev = s.history[-1]
+        if prev["role"] == "user":
+            # The candidate kept talking after an interrupted or empty reply: keep it as one answer.
+            prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
+        else:
+            s.history.append({"role": "user", "content": candidate_message(text)})
 
     # ---- turn handling --------------------------------------------------------------------------
 
@@ -213,12 +313,9 @@ class InterviewSession:
         eot = self.clock()
         metrics = TurnMetrics(turn=s.turn, eot_ms=_ms(s.last_word_wall, eot) if s.last_word_wall else None)
         await self.send({"type": "turn_end", "turn": s.turn, "text": text})
-        prev = s.history[-1]
-        if prev["role"] == "user":
-            # The candidate kept talking after an interrupted or empty reply: keep it as one answer.
-            prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
-        else:
-            s.history.append({"role": "user", "content": candidate_message(text)})
+        self._add_user_text(text)
+        if self.check_task and not self.check_task.done():
+            self.check_task.cancel()  # the answer is complete; the normal reply takes over
         if self.reply_task and not self.reply_task.done():
             self.reply_task.cancel()
         self.reply_task = asyncio.create_task(self._reply(eot, metrics))
@@ -314,6 +411,7 @@ class InterviewSession:
                 "words": speech.timings.words,
                 "wtimes": speech.timings.wtimes,
                 "wdurations": speech.timings.wdurations,
+                **({"interjection": True} if metrics and metrics.interjection else {}),
             }
         )
         if metrics and eot is not None and metrics.tts_first_audio_ms is None:
@@ -331,6 +429,7 @@ class InterviewSession:
             pass
 
     async def close(self) -> None:
-        if self.reply_task and not self.reply_task.done():
-            self.reply_task.cancel()
+        for task in (self.reply_task, self.check_task):
+            if task and not task.done():
+                task.cancel()
         await self.stt.close()

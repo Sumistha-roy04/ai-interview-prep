@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from app.question_bank import build_plan
 from app.session import InterviewSession
 from app.stt import SttEvent
 
@@ -227,3 +228,82 @@ async def test_ignores_the_interviewers_own_voice_echoing_back():
     await s.on_stt_event(SttEvent("final", text="Sure, I built a budgeting app for students.", speech_final=True))
     await settle(s)
     assert "turn_end" in types(sent)
+
+
+class JudgeLlm:
+    def __init__(self, verdict):
+        self.verdict = verdict
+        self.calls = []
+
+    async def stream(self, messages):
+        self.calls.append(messages)
+        yield self.verdict
+
+
+def coding_session(judge, clock):
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    s = InterviewSession(send, FakeStt(), FakeLlm("Okay."), FakeTts(), clock=clock,
+                         plan=build_plan("google", "coding", seed=1), judge=judge)
+    s.pacer.mark("Q1", clock())
+    return s, sent
+
+
+LONG = "so my plan is to sort the array first and then for every element I scan all the other elements " \
+       "to find a match which I think gives us linear time overall because sorting is basically free here"
+
+
+@pytest.mark.asyncio
+async def test_cuts_in_mid_answer_when_the_candidate_is_off_track():
+    clock = Clock()
+    judge = JudgeLlm('{"interrupt": true, "say": "Sorry to jump in, is sorting really free here?"}')
+    s, sent = coding_session(judge, clock)
+    await s.on_stt_event(SttEvent("final", text=LONG, speech_final=False))
+    await s.check_task
+    await settle(s)
+    turn_end = next(m for m in sent if m["type"] == "turn_end")
+    assert turn_end["cut_in"] is True and turn_end["text"] == LONG
+    speech = [m for m in sent if m["type"] == "speech"]
+    assert speech[0]["text"] == "Sorry to jump in, is sorting really free here?" and speech[0]["interjection"] is True
+    assert sent[-1]["type"] == "reply_done"
+    assert s.state.history[-1]["content"].startswith("(cutting in)")
+    # The candidate's trailing words right after the cut-in are dropped; later speech is a new turn.
+    await s.on_stt_event(SttEvent("final", text="free here", speech_final=False))
+    assert s.state.user_text == []
+    clock.t += 2
+    s.on_playback_done()
+    await s.on_stt_event(SttEvent("final", text="Right, sorting is n log n.", speech_final=True))
+    await settle(s)
+    assert sent[-1]["type"] == "reply_done" and s.state.turn == 2
+
+
+@pytest.mark.asyncio
+async def test_stays_quiet_when_the_judge_says_no_and_checks_are_rate_limited():
+    clock = Clock()
+    judge = JudgeLlm('{"interrupt": false}')
+    s, sent = coding_session(judge, clock)
+    await s.on_stt_event(SttEvent("final", text=LONG, speech_final=False))
+    await s.check_task
+    await s.on_stt_event(SttEvent("final", text=LONG, speech_final=False))  # too soon for another check
+    assert len(judge.calls) == 1 and "turn_end" not in types(sent)
+    clock.t += 16
+    await s.on_stt_event(SttEvent("final", text=LONG, speech_final=False))
+    await s.check_task
+    assert len(judge.calls) == 2 and "turn_end" not in types(sent)
+
+
+@pytest.mark.asyncio
+async def test_no_checks_during_warm_up():
+    clock = Clock()
+    judge = JudgeLlm('{"interrupt": true, "say": "Stop."}')
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    s = InterviewSession(send, FakeStt(), FakeLlm("Okay."), FakeTts(), clock=clock, judge=judge)
+    await s.on_stt_event(SttEvent("final", text=LONG, speech_final=False))
+    assert judge.calls == [] and s.check_task is None

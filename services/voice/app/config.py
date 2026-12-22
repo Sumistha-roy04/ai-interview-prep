@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     groq_fallback_model: str = "openai/gpt-oss-20b"
+    # Tried after the fallback when both are rate limited, and used for mid-answer interjection checks so they
+    # don't eat into the quota the interviewer's replies need. Empty to disable.
+    groq_spare_model: str = "qwen/qwen3.8-27b"
+    # The interviewer may cut in mid-answer when the candidate is clearly off track (uses the fallback model).
+    interjections_enabled: bool = True
     max_session_minutes: int = 15
     interview_minutes: int = 10
 

@@ -26,5 +26,6 @@ describe("voice protocol", () => {
     expect(medianLatencyMs([])).toBeNull();
     expect(medianLatencyMs([m(1200), m(900), m(5000, true), m(1500)])).toBe(1200);
     expect(medianLatencyMs([m(1000), m(null, false, 800)])).toBe(900);
+    expect(medianLatencyMs([m(1000), { ...m(null, false, 300), interjection: true }])).toBe(1000);
   });
 });

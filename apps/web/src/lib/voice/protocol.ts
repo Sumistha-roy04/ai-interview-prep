@@ -7,6 +7,8 @@ export type SpeechMessage = {
   words: string[];
   wtimes: number[];
   wdurations: number[];
+  /** True when the interviewer is cutting in while the candidate is still talking. */
+  interjection?: boolean;
 };
 
 export type TurnMetrics = {
@@ -20,6 +22,7 @@ export type TurnMetrics = {
   sentences: number;
   interrupted: boolean;
   truncated?: boolean;
+  interjection?: boolean;
 };
 
 export type ServerMessage =
@@ -28,7 +31,8 @@ export type ServerMessage =
   | { type: "reply_done"; turn: number }
   | { type: "user_start" }
   | { type: "transcript"; final: boolean; text: string }
-  | { type: "turn_end"; turn: number; text: string }
+  /** `cut_in`: the turn ended because the interviewer interrupted, not because the candidate finished. */
+  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean }
   | { type: "interrupt" }
   | TurnMetrics
   | { type: "end"; filler_count: number }
@@ -55,10 +59,10 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
   }
 }
 
-/** Median of the "you stopped talking -> Maya starts talking" latency, ignoring interrupted turns. */
+/** Median of the "you stopped talking -> Maya starts talking" latency, ignoring interrupted turns and cut-ins. */
 export function medianLatencyMs(metrics: TurnMetrics[]): number | null {
   const v = metrics
-    .filter((m) => !m.interrupted)
+    .filter((m) => !m.interrupted && !m.interjection)
     .map((m) => m.total_ms ?? m.tts_first_audio_ms)
     .filter((x): x is number => typeof x === "number")
     .sort((a, b) => a - b);
