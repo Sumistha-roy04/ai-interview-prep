@@ -78,6 +78,8 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("off");
   const recorderRef = useRef<InterviewRecorder | null>(null);
   const questionIdsRef = useRef<string[]>([]);
+  const [recorder, setRecorder] = useState<InterviewRecorder | null>(null); // same object, for the end screen
+  const unfinishedRef = useRef({ done: "", latest: "" }); // what the candidate has said since their last full turn
   const aiReplyRef = useRef<{ text: string; startedAt: number } | null>(null);
   const userStartRef = useRef<number | null>(null);
 
@@ -139,6 +141,13 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
       const r = recorderRef.current;
       if (r && aiReplyRef.current) r.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
       aiReplyRef.current = null;
+      // Leaving mid-answer: keep the unfinished answer, so the analysis covers it too.
+      const { done, latest } = unfinishedRef.current;
+      const unfinished = `${done} ${latest}`.trim();
+      unfinishedRef.current = { done: "", latest: "" };
+      if (r && unfinished.split(/\s+/).length >= 3) {
+        r.add("user", unfinished, userStartRef.current ?? Date.now(), aiQuestionRef.current);
+      }
       r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current);
       liveRef.current?.close();
       liveRef.current = null;
@@ -187,9 +196,13 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         break;
       case "transcript":
         setUserCaption(msg.text);
+        unfinishedRef.current = msg.final
+          ? { done: `${unfinishedRef.current.done} ${msg.text}`, latest: "" }
+          : { ...unfinishedRef.current, latest: msg.text };
         break;
       case "turn_end":
         setUserCaption("");
+        unfinishedRef.current = { done: "", latest: "" };
         setTranscript((t) => [...t, { who: "you", text: msg.text, cutIn: msg.cut_in }]);
         recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id);
         userStartRef.current = null;
@@ -226,6 +239,9 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     // Live interview if the voice service has its Deepgram + Groq keys and we have a mic; otherwise the scripted demo.
     let live = false;
     if (stream && ctx) {
+      // Ready before the connection is: the greeting can arrive while the mic is still being set up.
+      const recorder = new InterviewRecorder(setSaveStatus);
+      recorderRef.current = recorder;
       const session = new LiveSession(config, onServerMessage, () => {
         if (liveRef.current) setNotice("Lost the connection to the interviewer.");
       });
@@ -233,10 +249,11 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
       live = await session.connect();
       if (live) {
         liveRef.current = session;
-        await session.streamMic(stream);
-        const recorder = new InterviewRecorder(setSaveStatus);
-        recorderRef.current = recorder;
         void recorder.start(config);
+        setRecorder(recorder);
+        await session.streamMic(stream);
+      } else {
+        recorderRef.current = null;
       }
     }
     setMode(live ? "live" : "scripted");
@@ -282,7 +299,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const youCaption = mode === "live" && machine.state !== "speaking" ? userCaption : "";
 
   if (machine.state === "ended") {
-    return <EndScreen interviewer={interviewer} elapsed={elapsed} onRestart={onRestart} />;
+    return <EndScreen interviewer={interviewer} elapsed={elapsed} recorder={recorder} onRestart={onRestart} />;
   }
 
   return (

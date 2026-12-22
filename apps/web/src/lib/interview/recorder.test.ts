@@ -43,4 +43,57 @@ describe("InterviewRecorder", () => {
     expect(calls.at(-1)!.url).toBe("/api/interviews/abc/end");
     expect(r.status).toBe("saved");
   });
+
+  const report = {
+    scored: true,
+    overall: 60,
+    answers: [{ seqs: [2], overall: 60 }],
+  };
+
+  it("keeps turns that arrive before the session exists, and scores the saved transcript after the end", async () => {
+    const calls: { url: string; body: string }[] = [];
+    let open!: () => void;
+    const created = new Promise<void>((resolve) => (open = resolve));
+    const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url, body: String(init.body ?? "") });
+      if (url === "/api/interviews") {
+        await created;
+        return json(201, { id: "abc", token: "tok" });
+      }
+      return json(200, url.endsWith("/report") ? report : {});
+    });
+    const r = new InterviewRecorder(undefined, fetchImpl as unknown as typeof fetch);
+    void r.start(cfg);
+    r.add("ai", "Hi, I'm Maya", Date.now());
+    const [first, second] = [r.evaluate(), r.evaluate()];
+    void r.end(["be-project-1"]);
+    open();
+    expect((await first).scored).toBe(true);
+    expect(await second).toBe(await first);
+    expect(calls.map((c) => c.url)).toEqual([
+      "/api/interviews",
+      "/api/interviews/abc/turns",
+      "/api/interviews/abc/end",
+      "/api/interviews/abc/report",
+    ]);
+  });
+
+  it("sends the transcript itself when the interview isn't saved, and can retry after a spent quota", async () => {
+    let quota = true;
+    const bodies: string[] = [];
+    const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
+      if (url === "/api/interviews") return json(503);
+      expect(url).toBe("/api/report");
+      bodies.push(String(init.body));
+      return quota ? json(429, { error: "quota", retryAfterS: 600 }) : json(200, report);
+    });
+    const r = new InterviewRecorder(undefined, fetchImpl as unknown as typeof fetch);
+    await r.start(cfg);
+    r.add("user", "My answer", Date.now(), "be-project-1");
+    await r.end(["be-project-1"]);
+    await expect(r.evaluate()).rejects.toMatchObject({ kind: "quota", retryAfterS: 600 });
+    quota = false;
+    expect((await r.evaluate()).scored).toBe(true);
+    expect(JSON.parse(bodies[1])).toMatchObject({ config: cfg, questionIds: ["be-project-1"], turns: [{ seq: 1, text: "My answer" }] });
+  });
 });

@@ -208,14 +208,18 @@ model Turn {
 
 model TurnScore {
   turnId        String  @id @map("turn_id") @db.Uuid
-  rubricScores  Json    @map("rubric_scores")
-  overall       Int
+  rubricScores  Json    @map("rubric_scores") // the seven criteria in lib/report/types.ts, 0-100 or null
+  overall       Int     // 0-100
   feedback      String
+  question      String? // what the interviewer asked
+  topic         String? // the bank question's topic, or a short one from the evaluation
+  details       Json?   // good, missing, mistakes, follow_ups, suggestions (string lists) and answer
   modelAnswer   String? @map("model_answer")
   isWeak        Boolean @default(false) @map("is_weak")
 
   turn          Turn    @relation(fields: [turnId], references: [id], onDelete: Cascade)
 
+  @@index([topic])
   @@map("turn_scores")
 }
 
@@ -238,6 +242,11 @@ model SessionAnalytics {
 model Report {
   sessionId            String   @id @map("session_id") @db.Uuid
   overallScore         Int      @map("overall_score")
+  accuracy             Int?
+  confidence           Int?
+  communication        Int?
+  relevance            Int?
+  unscoredAnswers      Int      @default(0) @map("unscored_answers")
   summary              String
   strengths            String[]
   improvements         String[]

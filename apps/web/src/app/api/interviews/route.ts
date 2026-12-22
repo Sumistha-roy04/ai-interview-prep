@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     select: { id: true },
   });
   return Response.json(
-    { saving: true, id: session.id, token: sessionToken(session.id, process.env.INTERVIEW_TOKEN_SECRET!) },
+    { saving: true, owned: userId !== null, id: session.id, token: sessionToken(session.id, process.env.INTERVIEW_TOKEN_SECRET!) },
     { status: 201 },
   );
 }

@@ -36,6 +36,12 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
 - **Type or talk**: answer out loud, or type an answer in the box under the room; typed answers are whole turns. The timer counts down the interview's time and turns red in the last minute. Links like `/interview/room?round=coding&company=google&difficulty=3` preselect the setup.
 - **Realistic interviewer**: each round follows the structure real interviewers use. There's a short warm-up, then the main questions, then time for your questions, then a goodbye. Behavioral rounds push for one real situation, your own part ("I", not "we"), numbers and what you learned. Coding rounds expect clarifying questions, brute force, then a better approach, complexity and testing, with hints given in steps when you're stuck. In system design you drive: requirements, scale, components, deep dives and trade-offs. Every coding and system design question has private notes (`services/voice/app/data/interviewer_notes.json`) with the example, answers to clarifying questions, graded hints, the expected solution, scale numbers and deep-dive areas. A pacer watches the clock like a real interviewer: it keeps the interviewer on a question, moves on when time is up, and wraps up on time. The interviewer stays neutral, won't give answers or say how you're doing, and stays in role if you ask it to ignore its instructions.
 - **Saved transcripts**: with `DATABASE_URL` and `INTERVIEW_TOKEN_SECRET` set, each interview is stored (`POST /api/interviews`, then turns and end). Writes need an HMAC token issued for that session, re-sent turns are ignored, and ended interviews can't be changed. Signed-in users own their sessions; guests can still practise. Without a database the room works and just doesn't save.
+- **Analysis after every interview**: when the interview ends, the report takes over the page.
+  - Every answer is scored out of 10 on technical correctness, conceptual understanding, relevance, clarity, communication, completeness and practical examples, with what was good, what was missing, mistakes, a stronger sample answer, likely follow-ups and what to do differently.
+  - The interview gets an overall score, accuracy, confidence, communication and relevance, a summary, and the first thing to fix. Pace and filler words are measured from the transcript.
+  - The model judges each criterion; the totals are computed in code (`services/voice/app/evaluation.py`). Length earns nothing, and a wrong or off-topic answer is capped however well it was delivered. Warm-up talk and your own questions at the end aren't scored.
+  - One model request covers up to five answers, two cover a whole interview. If the daily quota is used up, the transcript is kept and the analysis can be run again later.
+  - Reports are stored in `reports`, `turn_scores` and `session_analytics`, and reopen at `/interview/report/<id>` for the signed-in owner. Without a database they're shown but not kept.
 - **Scripted demo fallback**: with no keys or no voice service, the room plays a 5-turn scripted interview so the demo never breaks.
 - **Voice**: the Python voice service (Kokoro TTS, free, CPU) returns audio and word timings for lip-sync; without it, the browser's own voice is used with approximate sync.
 - **Sign-in** with Google, GitHub or an email magic link (Supabase Auth), and a protected `/dashboard`.
@@ -94,7 +100,7 @@ cd services/voice && python -m pytest -q
 ## Deploy
 
 - **Web:** import the repo on Vercel, set the root directory to `apps/web`, and add the env vars from `.env.example`.
-- **Voice service:** deploy `services/voice` with its Dockerfile to Railway, Render or Fly.io, then set `CORS_ORIGINS` to your Vercel URL and `NEXT_PUBLIC_VOICE_SERVICE_URL` on Vercel to the service URL.
+- **Voice service:** deploy `services/voice` with its Dockerfile to Railway, Render or Fly.io, then set `CORS_ORIGINS` to your Vercel URL and `NEXT_PUBLIC_VOICE_SERVICE_URL` on Vercel to the service URL. Set `SERVICE_SECRET` to the same random string on both, so only your web app can request an analysis.
 
 ## Roadmap
 
