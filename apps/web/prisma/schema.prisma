@@ -40,6 +40,13 @@ enum Speaker {
   user
 }
 
+enum DriveStatus {
+  interested
+  applied
+  shortlisted
+  closed
+}
+
 enum SessionStatus {
   created
   live
@@ -61,6 +68,8 @@ model User {
   jobDescriptions  JobDescription[]
   sessions         InterviewSession[]
   studyPlans       StudyPlan[]
+  placementDrives  PlacementDrive[]
+  taskCompletions  TaskCompletion[]
   hostedPeerRooms  PeerRoom[] @relation("PeerHost")
   joinedPeerRooms  PeerRoom[] @relation("PeerGuest")
 
@@ -327,6 +336,36 @@ model StudyTask {
 
   @@index([planId, day])
   @@map("study_tasks")
+}
+
+/// A campus drive or job the student is tracking. Entered by the student or saved from a live opening.
+model PlacementDrive {
+  id         String      @id @default(uuid()) @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  company    String
+  role       String
+  keyDate    DateTime?   @map("key_date") @db.Date // next deadline, test or interview
+  url        String?
+  status     DriveStatus @default(interested)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, keyDate])
+  @@map("placement_drives")
+}
+
+/// A daily task the student ticked by hand. Tasks themselves are worked out from activity, not stored.
+model TaskCompletion {
+  userId       String   @map("user_id") @db.Uuid
+  day          DateTime @db.Date // in the student's time zone
+  taskKey      String   @map("task_key")
+  completedAt  DateTime @default(now()) @map("completed_at") @db.Timestamptz
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day, taskKey])
+  @@map("task_completions")
 }
 
 model PeerRoom {
