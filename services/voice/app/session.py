@@ -73,6 +73,15 @@ def strip_end_marker(sentence: str) -> tuple[str, bool]:
     return sentence[: m.start()].strip(), True
 
 
+ECHO_OVERLAP = 0.8  # share of transcript words that must match the interviewer's recent speech
+ECHO_WINDOW_S = 2.5  # how long after playback ends an echo can still arrive
+_WORD_RE = re.compile(r"[a-z0-9']+")
+
+
+def _words(text: str) -> list[str]:
+    return _WORD_RE.findall(text.lower())
+
+
 _GOODBYE_RE = re.compile(r"\b(bye|goodbye|take care|thank(s| you)|have a (good|great|nice))\b", re.IGNORECASE)
 
 
@@ -108,6 +117,8 @@ class InterviewSession:
         self.state = SessionState(
             history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes)}]
         )
+        self.recent_ai_words: set[str] = set()  # what the interviewer said lately, to spot speaker echo
+        self.recent_ai_at = 0.0
         self.audio_t0: float | None = None  # wall time of the first audio frame, to map Deepgram timestamps
         self.reply_task: asyncio.Task | None = None
         self.seq = 0
@@ -139,10 +150,19 @@ class InterviewSession:
 
     def on_playback_done(self) -> None:
         self.state.ai_speaking = False
+        self.recent_ai_at = self.clock()  # echo can trail the end of playback a little
 
     async def on_stt_event(self, ev: SttEvent) -> None:
         s = self.state
         if s.ended:
+            return
+        if ev.kind == "reconnected":
+            # A new Deepgram stream counts time from zero again.
+            self.audio_t0 = None
+            return
+        if ev.kind in ("interim", "final") and ev.text and self._is_echo(ev.text):
+            # The interviewer's own voice coming back through the candidate's speakers: not a reply, not a barge-in.
+            log.info("ignored echo: %r", ev.text)
             return
         if ev.last_word_end_s is not None and self.audio_t0 is not None:
             s.last_word_wall = self.audio_t0 + ev.last_word_end_s
@@ -163,6 +183,16 @@ class InterviewSession:
         if (ev.kind == "final" and ev.speech_final) or ev.kind == "utterance_end":
             if s.user_text:
                 await self._end_user_turn()
+
+    def _is_echo(self, text: str) -> bool:
+        """True when a transcript is mostly words the interviewer is saying (or just said) out loud."""
+        if not self.recent_ai_words or self.clock() - self.recent_ai_at > ECHO_WINDOW_S:
+            return False
+        words = _words(text)
+        if len(words) < 2:
+            return bool(words) and self.state.ai_speaking and words[0] in self.recent_ai_words
+        hits = sum(1 for w in words if w in self.recent_ai_words)
+        return hits / len(words) >= ECHO_OVERLAP
 
     # ---- turn handling --------------------------------------------------------------------------
 
@@ -268,6 +298,10 @@ class InterviewSession:
 
     async def _speak_text(self, text: str, metrics: TurnMetrics | None, eot: float | None = None) -> None:
         text = normalize_for_speech(text)
+        if metrics is None or not metrics.sentences:
+            self.recent_ai_words = set()  # a new reply: forget the previous one
+        self.recent_ai_words |= set(_words(text))
+        self.recent_ai_at = self.clock() + 60  # stays valid while it plays; playback_done sets the real end
         speech = await run_in_threadpool(self.tts.synthesize, text, self.persona.voice)
         self.seq += 1
         self.state.ai_speaking = True

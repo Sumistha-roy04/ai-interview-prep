@@ -63,3 +63,29 @@ async def test_waits_briefly_when_every_model_is_rate_limited():
     llm = GroqLLM("k", "big", "small", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     assert [d async for d in llm.stream([])] == ["Okay."]
     assert calls == ["big", "small", "small"]
+
+
+def test_reads_groq_retry_hints():
+    from app.llm import _retry_after_s
+
+    assert _retry_after_s("Please try again in 5.6s. Need") == 5.6
+    assert _retry_after_s("try again in 982.5ms") == 0.9825
+    assert _retry_after_s("Please try again in 14m24s. Need more tokens?") == 864
+    assert _retry_after_s("no hint") is None
+
+
+@pytest.mark.asyncio
+async def test_skips_a_model_whose_daily_limit_is_used_up():
+    calls = []
+
+    def handler(req: httpx.Request):
+        model = json.loads(req.content)["model"]
+        calls.append(model)
+        if model == "big":
+            return httpx.Response(429, text="requests per day (RPD): Limit 100. Please try again in 14m24s.")
+        return httpx.Response(200, content=sse("Okay."))
+
+    llm = GroqLLM("k", "big", "small", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    assert [d async for d in llm.stream([])] == ["Okay."]
+    assert [d async for d in llm.stream([])] == ["Okay."]
+    assert calls == ["big", "small", "small"]

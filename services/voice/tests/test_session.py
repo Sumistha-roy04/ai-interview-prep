@@ -211,3 +211,19 @@ async def test_adds_a_goodbye_when_the_model_ends_abruptly():
     spoken = [m["text"] for m in sent if m["type"] == "speech"]
     assert spoken == ["We use Kafka and Flink for that.", "Thanks so much for your time today. You'll get your feedback shortly. Take care!"]
     assert sent[-1]["type"] == "end"
+
+
+@pytest.mark.asyncio
+async def test_ignores_the_interviewers_own_voice_echoing_back():
+    s, sent, *_ = make(reply="Tell me about a project you're proud of.", delay=0.0)
+    await s.on_stt_event(SttEvent("final", text="I'm a student.", speech_final=True))
+    await settle(s)
+    sent.clear()
+    # Playback is still going: the mic picks up the speakers.
+    await s.on_stt_event(SttEvent("interim", text="a project you're proud"))
+    await s.on_stt_event(SttEvent("final", text="tell me about a project you're proud of", speech_final=True))
+    assert "interrupt" not in types(sent) and "turn_end" not in types(sent)
+    # The candidate's real answer still gets through.
+    await s.on_stt_event(SttEvent("final", text="Sure, I built a budgeting app for students.", speech_final=True))
+    await settle(s)
+    assert "turn_end" in types(sent)

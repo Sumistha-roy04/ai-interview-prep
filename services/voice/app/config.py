@@ -15,8 +15,9 @@ class Settings(BaseSettings):
     deepgram_api_key: str = ""
     deepgram_model: str = "nova-3"
     # Pause (ms) that ends a phrase, and the gap (ms) after the last word that ends the turn.
-    endpointing_ms: int = 700
-    utterance_end_ms: int = 1000
+    # 1 s rather than 0.7 s: people pause mid-answer, and every false end of turn costs an LLM request.
+    endpointing_ms: int = 1000
+    utterance_end_ms: int = 1200
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     groq_fallback_model: str = "openai/gpt-oss-20b"

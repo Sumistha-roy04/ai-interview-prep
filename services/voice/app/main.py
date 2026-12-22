@@ -2,6 +2,8 @@ import asyncio
 import base64
 import json
 import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -152,34 +154,67 @@ async def session_ws(ws: WebSocket) -> None:
 
     session = InterviewSession(send, stt, make_llm(), get_provider(), plan=plan, minutes=settings.interview_minutes)
 
-    async def pump_stt() -> None:
+    sid = uuid.uuid4().hex[:8]
+    started = time.monotonic()
+    last_audio = [time.monotonic()]
+    log.info("session %s opened: %s %s difficulty %s", sid, plan.company, plan.round_type, plan.difficulty)
+
+    async def pump_stt() -> str:
         async for ev in stt.events():
             await session.on_stt_event(ev)
+        try:
+            await send({"type": "error", "message": "Speech recognition disconnected. Please rejoin the interview."})
+        except Exception:
+            pass
+        return "speech recognition stream ended"
 
-    async def pump_client() -> None:
+    async def watch_audio() -> str:
+        # Not a reason to end the session, but the first thing to check when an interview "freezes".
+        warned = False
+        while True:
+            await asyncio.sleep(5)
+            silent = time.monotonic() - last_audio[0]
+            if silent > 15 and not warned:
+                log.warning("session %s: no audio from the browser for %.0f s", sid, silent)
+                warned = True
+            elif silent < 5:
+                warned = False
+
+    async def pump_client() -> str:
         while True:
             msg = await ws.receive()
             if msg["type"] == "websocket.disconnect":
-                return
+                return f"browser disconnected ({msg.get('code')})"
             if msg.get("bytes") is not None:
                 if len(msg["bytes"]) <= MAX_FRAME_BYTES:
+                    last_audio[0] = time.monotonic()
                     await session.on_audio(msg["bytes"])
             elif msg.get("text"):
                 data = json.loads(msg["text"])
                 if data.get("type") == "playback_done":
                     session.on_playback_done()
                 elif data.get("type") == "stop":
-                    return
+                    return "candidate left"
 
     await session.start()
-    tasks = [asyncio.create_task(pump_stt()), asyncio.create_task(pump_client())]
+    tasks = [asyncio.create_task(pump_stt()), asyncio.create_task(pump_client()), asyncio.create_task(watch_audio())]
+    reason = "time limit reached"
     try:
-        await asyncio.wait(tasks, timeout=settings.max_session_minutes * 60, return_when=asyncio.FIRST_COMPLETED)
+        done, _ = await asyncio.wait(
+            tasks, timeout=settings.max_session_minutes * 60, return_when=asyncio.FIRST_COMPLETED
+        )
+        for t in done:
+            if t.exception() is not None:
+                reason = f"error: {t.exception()!r}"
+                log.error("session %s task failed", sid, exc_info=t.exception())
+            else:
+                reason = t.result()
     except WebSocketDisconnect:
-        pass
+        reason = "browser disconnected"
     finally:
         for t in tasks:
             t.cancel()
+        log.info("session %s closed after %.0f s, %d turns: %s", sid, time.monotonic() - started, session.state.turn, reason)
         await session.close()
         try:
             await ws.close()

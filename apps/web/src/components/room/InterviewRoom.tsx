@@ -214,7 +214,7 @@ export function InterviewRoom() {
       live = await session.connect();
       if (live) {
         liveRef.current = session;
-        await session.streamMic(ctx, stream);
+        await session.streamMic(stream);
         const recorder = new InterviewRecorder(setSaveStatus);
         recorderRef.current = recorder;
         void recorder.start(config);

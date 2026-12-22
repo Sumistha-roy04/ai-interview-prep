@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class SttEvent:
-    kind: str  # "interim" | "final" | "speech_started" | "utterance_end"
+    kind: str  # "interim" | "final" | "speech_started" | "utterance_end" | "reconnected"
     text: str = ""
     speech_final: bool = False
     last_word_end_s: float | None = None
@@ -54,7 +54,15 @@ def parse_message(msg: dict) -> SttEvent | None:
 
 
 class DeepgramStream:
-    def __init__(self, api_key: str, model: str, endpointing_ms: int, utterance_end_ms: int):
+    """One Deepgram stream per interview, reconnected transparently if Deepgram or the network drops it.
+
+    After a reconnect Deepgram's timestamps start again from zero, so a `reconnected` event tells the
+    session to re-anchor its clock.
+    """
+
+    MAX_RECONNECTS = 5
+
+    def __init__(self, api_key: str, model: str, endpointing_ms: int, utterance_end_ms: int, connector=None):
         self.api_key = api_key
         self.params = {
             "model": model,
@@ -71,34 +79,77 @@ class DeepgramStream:
         }
         self.ws = None
         self._keepalive: asyncio.Task | None = None
+        self._closing = False
+        self._connector = connector or self._open
+        self.reconnects = 0
+
+    async def _open(self):
+        url = "wss://api.deepgram.com/v1/listen?" + urlencode(self.params)
+        return await websockets.connect(url, additional_headers={"Authorization": f"Token {self.api_key}"})
 
     async def connect(self) -> None:
-        url = "wss://api.deepgram.com/v1/listen?" + urlencode(self.params)
-        self.ws = await websockets.connect(url, additional_headers={"Authorization": f"Token {self.api_key}"})
-        self._keepalive = asyncio.create_task(self._keep_alive())
+        self.ws = await self._connector()
+        if self._keepalive:
+            self._keepalive.cancel()
+        self._keepalive = asyncio.create_task(self._keep_alive(self.ws))
 
-    async def _keep_alive(self) -> None:
+    async def _keep_alive(self, ws) -> None:
         # Deepgram closes idle streams after ~10 s without audio (e.g. while the mic is muted).
-        while True:
-            await asyncio.sleep(5)
-            await self.ws.send(json.dumps({"type": "KeepAlive"}))
+        try:
+            while True:
+                await asyncio.sleep(5)
+                await ws.send(json.dumps({"type": "KeepAlive"}))
+        except websockets.ConnectionClosed:
+            pass
 
     async def send_audio(self, pcm16: bytes) -> None:
-        await self.ws.send(pcm16)
+        ws = self.ws
+        if ws is None:
+            return
+        try:
+            await ws.send(pcm16)
+        except websockets.ConnectionClosed:
+            pass  # events() notices the drop and reconnects; a few dropped frames are fine
 
     async def events(self) -> AsyncIterator[SttEvent]:
-        async for raw in self.ws:
-            if isinstance(raw, bytes):
+        while True:
+            ws = self.ws
+            reason = "stream ended"
+            try:
+                async for raw in ws:
+                    if isinstance(raw, bytes):
+                        continue
+                    msg = json.loads(raw)
+                    if msg.get("type") == "Error":
+                        log.warning("deepgram error message: %s", msg)
+                    ev = parse_message(msg)
+                    if ev:
+                        yield ev
+            except websockets.ConnectionClosed as e:
+                reason = f"closed {e.rcvd.code if e.rcvd else '?'} {e.rcvd.reason if e.rcvd else ''}".strip()
+            if self._closing:
+                return
+            if self.reconnects >= self.MAX_RECONNECTS:
+                log.error("deepgram stream lost (%s); giving up after %d reconnects", reason, self.reconnects)
+                return
+            self.reconnects += 1
+            log.warning("deepgram stream lost (%s); reconnecting (%d)", reason, self.reconnects)
+            try:
+                await self.connect()
+            except Exception:
+                log.exception("deepgram reconnect failed")
+                await asyncio.sleep(1)
                 continue
-            ev = parse_message(json.loads(raw))
-            if ev:
-                yield ev
+            yield SttEvent("reconnected")
 
     async def close(self) -> None:
+        self._closing = True
         if self._keepalive:
             self._keepalive.cancel()
         if self.ws:
             try:
                 await self.ws.send(json.dumps({"type": "CloseStream"}))
+            except websockets.ConnectionClosed:
+                pass
             finally:
                 await self.ws.close()
