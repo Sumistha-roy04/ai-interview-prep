@@ -16,6 +16,9 @@ enum RoundType {
   behavioral
   coding
   system_design
+  technical
+  hr
+  managerial
 }
 
 enum CompanyMode {

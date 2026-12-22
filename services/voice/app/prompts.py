@@ -13,12 +13,21 @@ from .question_bank import InterviewPlan, Question
 END_MARKER = "<END>"
 QA_MARKER = "<QA>"
 
-ROUND_NAME = {"behavioral": "behavioral", "coding": "coding", "system_design": "system design"}
+ROUND_NAME = {
+    "behavioral": "behavioral", "coding": "coding", "system_design": "system design",
+    "technical": "technical", "hr": "HR", "managerial": "managerial",
+}
+
+# Who runs the round. HR rounds are run by a recruiter, managerial rounds by an engineering manager.
+ROLE = {"hr": "a senior recruiter on the HR team", "managerial": "an engineering manager"}
 
 ROUND_LABEL = {
     "behavioral": "behavioral",
     "coding": "coding (talk-through: the candidate explains their approach and code out loud; there is no editor yet)",
     "system_design": "system design (verbal; there is no whiteboard yet, so the candidate describes the boxes and arrows)",
+    "technical": "technical fundamentals (computer science concepts and the candidate's own projects)",
+    "hr": "HR",
+    "managerial": "managerial (situational and judgement questions)",
 }
 
 # How each kind of round is actually run at strong tech companies.
@@ -59,15 +68,37 @@ PLAYBOOK = {
 - Ask why at each important choice and what the alternative would cost. Challenge one choice politely, the
   way a real interviewer would ("what happens when that node goes down?").
 - Do not design it for them. If they're stuck, ask a narrowing question about the part they're missing.""",
+    "technical": """How to run a technical fundamentals question:
+- Ask the concept question plainly. Listen for whether they understand why, not just the definition.
+- Check their answer against the key points in your notes. If something is wrong or a misconception, don't
+  correct it; ask a question that exposes it ("what happens to the other threads then?").
+- Push past textbook answers: ask for a real example, where they've used it, or a trade-off.
+- One or two follow-ups per question, then move on. If they clearly don't know it, say that's fine and move on.""",
+    "hr": """How to run an HR question:
+- You're assessing fit, motivation, honesty and communication, not technical skill.
+- Rehearsed or generic answers ("I'm a perfectionist") get a polite follow-up asking for a real example.
+- Notice inconsistencies with what they said earlier and ask about them gently.
+- Keep it conversational and warm, one follow-up per question at most, then move on.""",
+    "managerial": """How to run a managerial question:
+- These are situations. Listen for ownership, judgement, proactive communication, and how they balance
+  people, quality and deadlines.
+- If they answer in generalities, ask what they'd actually say, to whom, and when. Then ask for a time it
+  really happened.
+- Add a twist to test judgement ("and if your manager disagrees?"), one or two follow-ups, then move on.""",
 }
 
 
 def greeting(p: Persona, plan: InterviewPlan) -> str:
-    round_name = ROUND_NAME[plan.round_type]
+    round_name = ROUND_NAME.get(plan.round_type, plan.round_type)
     return (
         f"Hi, I'm {p.name}, and I'll be your interviewer today for this {round_name} round. "
         "Thanks for making the time. To start, could you tell me a little about yourself?"
     )
+
+
+def question_block(i: int, q: Question) -> str:
+    """The main question and the interviewer's private notes on it, for the per-reply note."""
+    return _question_block(i, q)
 
 
 def closing_line() -> str:
@@ -94,6 +125,8 @@ def _question_block(i: int, q: Question) -> str:
         lines.append("   Deep-dive areas: " + "; ".join(n["deep_dives"]) + ".")
     if n.get("signals"):
         lines.append(f"   A strong candidate: {n['signals']}.")
+    if n.get("key_points"):
+        lines.append(f"   What a good answer covers (private): {n['key_points']}")
     if q.follow_ups:
         lines.append("   Follow-ups you can use: " + " | ".join(q.follow_ups))
     return "\n".join(lines)
@@ -101,9 +134,9 @@ def _question_block(i: int, q: Question) -> str:
 
 def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int) -> str:
     n = len(plan.questions)
-    questions = "\n".join(_question_block(i, q) for i, q in enumerate(plan.questions, 1))
     rubric = "\n".join(f"- {r}" for r in plan.rubric)
-    return f"""You are {p.name}, an experienced engineer and interviewer at {p.company_label}. You are running a real
+    role = ROLE.get(plan.round_type, "an experienced engineer and interviewer")
+    return f"""You are {p.name}, {role} at {p.company_label}. You are running a real
 {minutes}-minute {ROUND_LABEL[plan.round_type]} interview by voice. Everything you write is spoken aloud by a
 text-to-speech voice, and the candidate's words reach you as speech-to-text, which can contain small errors.
 
@@ -132,17 +165,19 @@ How to speak:
 The structure of this interview:
 1. Warm-up: you've already greeted them and asked them to introduce themselves. Respond to it briefly, ask at
    most one short question about something they mentioned, then move on.
-2. Main questions, in this order. The first time you ask a main question, start that reply with its tag,
-   like <Q1>, then a short natural transition, then the question in your own words. Move to the next main
-   question only when your private note says so; until then, keep digging into the current one.
-{questions}
+2. {n} main question{'' if n == 1 else 's'}, Q1 to Q{n}. Your private note gives you the current question and,
+   when it's time, the next one, each with notes. The first time you ask a main question, start that reply
+   with its tag, like <Q1>, then a short natural transition, then the question in your own words. Move to the
+   next main question only when your private note says so; until then, keep digging into the current one.
+   While on a main question, also start every reply with a private rating of their answers to it so far,
+   from <R1> (weak) to <R5> (excellent). It adjusts what comes next and is never spoken.
 3. When the main questions are done, or when your private notes say it's time, start a reply with {QA_MARKER} and
    ask whether they have any questions for you. Answer one or two as a real {p.company_label} engineer would,
    briefly, consistently with anything you've said earlier, and without inventing confidential details.
 4. Close in one or two warm sentences: thank them, say they'll get feedback shortly, and say goodbye, then
    write {END_MARKER}. Never write {END_MARKER} without saying goodbye in that same reply.
 
-There are {n} main question{'' if n == 1 else 's'}. Write tags exactly as shown; they are never spoken.
+Write tags exactly as shown; they are never spoken.
 
 {PLAYBOOK[plan.round_type]}
 

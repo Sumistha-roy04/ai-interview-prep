@@ -8,10 +8,16 @@ export const COMPANY_MODES = [
 ] as const;
 
 export const ROUNDS = [
-  { id: "behavioral", label: "Behavioral", blurb: "3 questions with follow-ups" },
-  { id: "coding", label: "Coding (talk-through)", blurb: "2 problems, explain your approach out loud" },
+  { id: "behavioral", label: "Behavioral", blurb: "3 real-situation questions with follow-ups" },
+  { id: "technical", label: "Technical (CS fundamentals)", blurb: "4 questions on OOP, DBMS, OS, networks and your projects" },
+  { id: "coding", label: "Coding (talk-through)", blurb: "1 problem in depth, explain your approach out loud" },
   { id: "system_design", label: "System design", blurb: "1 design problem, in depth" },
+  { id: "hr", label: "HR", blurb: "4 questions on you, your motivation and fit" },
+  { id: "managerial", label: "Managerial", blurb: "3 situations that test judgement and ownership" },
 ] as const;
+
+/** Rounds that test technical skill, as opposed to communication, judgement and fit. */
+export const TECHNICAL_ROUNDS: readonly RoundType[] = ["technical", "coding", "system_design"];
 
 export type CompanyMode = (typeof COMPANY_MODES)[number]["id"];
 export type RoundType = (typeof ROUNDS)[number]["id"];
@@ -24,6 +30,18 @@ export function isCompanyMode(v: unknown): v is CompanyMode {
 }
 export function isRoundType(v: unknown): v is RoundType {
   return ROUNDS.some((r) => r.id === v);
+}
+
+/** Setup choices from a link like /interview/room?round=coding&company=google&difficulty=3; bad values are ignored. */
+export function configFromSearchParams(params: URLSearchParams, base: InterviewConfig = DEFAULT_CONFIG): InterviewConfig {
+  const company = params.get("company");
+  const round = params.get("round");
+  const difficulty = Number(params.get("difficulty"));
+  return {
+    company: isCompanyMode(company) ? company : base.company,
+    round: isRoundType(round) ? round : base.round,
+    difficulty: Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5 ? difficulty : base.difficulty,
+  };
 }
 
 export function parseConfig(v: unknown): InterviewConfig | null {

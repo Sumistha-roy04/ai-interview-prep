@@ -23,8 +23,8 @@ from .interject import InterjectState, judge_prompt, long_answer_line, parse_ver
 from .llm import ChatLLM
 from .personas import Persona, persona_for
 from .pacing import Pacer, strip_tags
-from .prompts import candidate_message, closing_line, greeting, interviewer_system
-from .question_bank import InterviewPlan, build_plan
+from .prompts import candidate_message, closing_line, greeting, interviewer_system, question_block
+from .question_bank import InterviewPlan, adapt_next, build_plan
 from .sentences import SentenceBuffer, normalize_for_speech
 from .stt import SttEvent, SttStream
 from .tts import TtsProvider
@@ -132,6 +132,8 @@ class InterviewSession:
         self.interject = InterjectState()
         self.check_task: asyncio.Task | None = None
         self.suppress_until = 0.0  # right after cutting in, the candidate's trailing words are dropped
+        self.ratings: dict[int, int] = {}  # main question number -> the interviewer's latest private rating
+        self.difficulties: dict[int, int] = {}
 
     # ---- inputs ---------------------------------------------------------------------------------
 
@@ -144,6 +146,7 @@ class InterviewSession:
                 "company": self.plan.company,
                 "round": self.plan.round_type,
                 "questions": [q.id for q in self.plan.questions],
+                "minutes": self.minutes,
             }
         )
         self.reply_task = asyncio.create_task(self._greet())
@@ -157,6 +160,21 @@ class InterviewSession:
         if self.audio_t0 is None:
             self.audio_t0 = self.clock()
         await self.stt.send_audio(pcm16)
+
+    async def on_text_answer(self, text: str) -> None:
+        """A typed answer: a whole turn at once, without speech recognition."""
+        text = text.strip()[:4000]
+        s = self.state
+        if not text or s.ended:
+            return
+        if self._replying():
+            await self._barge_in()
+        s.user_text = [text]
+        s.last_word_wall = None
+        if not s.user_turn_open:
+            s.user_turn_open = True
+            await self.send({"type": "user_start"})
+        await self._end_user_turn()
 
     def on_playback_done(self) -> None:
         self.state.ai_speaking = False
@@ -199,6 +217,31 @@ class InterviewSession:
         if (ev.kind == "final" and ev.speech_final) or ev.kind == "utterance_end":
             if s.user_text:
                 await self._end_user_turn()
+
+    def current_question_id(self) -> str | None:
+        i = self.pacer.question_index
+        return self.plan.questions[i - 1].id if i and i <= len(self.plan.questions) else None
+
+    def _private_note(self) -> str:
+        """Pacing, plus the current question's notes and, when it's time to move on, the next question's."""
+        note = self.pacer.note(self.clock())
+        current = self.pacer.question_index or 0
+        parts = [note]
+        rating = self.ratings.get(current)
+        if current and rating is not None:
+            if rating >= 4:
+                parts.append("They're doing well on this one: make your next follow-up harder.")
+            elif rating <= 2:
+                parts.append("They're struggling: simplify your next question, or give the next hint as a question.")
+        if current:
+            parts.append("Current question and your notes:\n" + question_block(current, self.plan.questions[current - 1]))
+        nxt = current + 1
+        if nxt <= len(self.plan.questions) and f"<Q{nxt}>" in note:
+            changed = adapt_next(self.plan, current, rating)
+            if changed:
+                log.info("adaptive: Q%d is now %s (difficulty %d)", nxt, changed.id, changed.difficulty)
+            parts.append("Next question and your notes:\n" + question_block(nxt, self.plan.questions[nxt - 1]))
+        return "\n\n".join(parts)
 
     def _is_echo(self, text: str) -> bool:
         """True when a transcript is mostly words the interviewer is saying (or just said) out loud."""
@@ -266,7 +309,7 @@ class InterviewSession:
         self.interject.interjected(now, self.pacer.phase)
         self.suppress_until = now + INTERJECT_SUPPRESS_S
         log.info("interjection on turn %d (%s): %s", s.turn, why, say)
-        await self.send({"type": "turn_end", "turn": s.turn, "text": text, "cut_in": True})
+        await self.send({"type": "turn_end", "turn": s.turn, "text": text, "cut_in": True, "question_id": self.current_question_id()})
         self._add_user_text(text)
         m = TurnMetrics(turn=s.turn, interjection=True)
         self.reply_task = asyncio.create_task(self._speak_interjection(say, now, m))
@@ -312,7 +355,7 @@ class InterviewSession:
         s.turn += 1
         eot = self.clock()
         metrics = TurnMetrics(turn=s.turn, eot_ms=_ms(s.last_word_wall, eot) if s.last_word_wall else None)
-        await self.send({"type": "turn_end", "turn": s.turn, "text": text})
+        await self.send({"type": "turn_end", "turn": s.turn, "text": text, "question_id": self.current_question_id()})
         self._add_user_text(text)
         if self.check_task and not self.check_task.done():
             self.check_task.cancel()  # the answer is complete; the normal reply takes over
@@ -326,7 +369,7 @@ class InterviewSession:
         buf = SentenceBuffer()
         ended = False
         # The pacing note goes with this request only; it isn't kept in the history.
-        messages = self.state.history + [{"role": "system", "content": self.pacer.note(self.clock())}]
+        messages = self.state.history + [{"role": "system", "content": self._private_note()}]
         try:
             async for delta in self.llm.stream(messages):
                 if m.llm_first_token_ms is None:
@@ -367,13 +410,27 @@ class InterviewSession:
         await self.send({"type": "reply_done", "turn": m.turn})
         if ended:
             self.state.ended = True
-            await self.send({"type": "end", "filler_count": self.state.filler_count})
+            await self.send({"type": "end", "filler_count": self.state.filler_count, "ratings": self.rating_report()})
+
+    def rating_report(self) -> list[dict]:
+        """The interviewer's private 1-5 rating per main question, for the report after the interview."""
+        return [
+            {"question_id": self.plan.questions[i - 1].id, "rating": r, "difficulty": self.difficulties.get(i)}
+            for i, r in sorted(self.ratings.items())
+            if i <= len(self.plan.questions)
+        ]
 
     async def _speak_sentence(
         self, sentence: str, eot: float, m: TurnMetrics, spoken: list[str], tags: list[str]
     ) -> None:
         sentence, found = strip_tags(sentence)
         for tag in found:
+            if tag.startswith("R"):
+                i = self.pacer.question_index
+                if i:
+                    self.ratings[i] = int(tag[1:])
+                    self.difficulties[i] = self.plan.questions[i - 1].difficulty
+                continue
             tags.append(tag)
             self.pacer.mark(tag, self.clock())
         cap = MAX_QUESTION_SENTENCES if any(t != "QA" for t in tags) else MAX_REPLY_SENTENCES
@@ -405,6 +462,7 @@ class InterviewSession:
         await self.send(
             {
                 "type": "speech",
+                "question_id": self.current_question_id(),
                 "seq": self.seq,
                 "text": text,
                 "audio_b64": base64.b64encode(speech.wav_bytes).decode("ascii"),

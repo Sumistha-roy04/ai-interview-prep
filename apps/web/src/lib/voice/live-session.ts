@@ -141,6 +141,12 @@ export class LiveSession {
     this.onMessage({ type: "error", message: `${problem} Check it's connected and allowed, then rejoin.` });
   }
 
+  /** A typed answer, as an alternative to speaking. The server treats it as one whole turn. */
+  sendText(text: string) {
+    const trimmed = text.trim();
+    if (trimmed) this.sendJson({ type: "text_answer", text: trimmed.slice(0, 4000) });
+  }
+
   playbackDone() {
     this.sendJson({ type: "playback_done" });
   }

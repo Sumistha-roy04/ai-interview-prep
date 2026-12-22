@@ -15,8 +15,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/interviews/
   if (!session) return Response.json({ error: "not found" }, { status: 404 });
   if (session.status !== "live") return Response.json({ error: "interview already ended" }, { status: 409 });
 
+  // Link each turn to its bank question (turns.question_id), so reports can group answers by topic.
+  const bankIds = [...new Set(turns.flatMap((t) => (t.questionBankId ? [t.questionBankId] : [])))];
+  const questions = bankIds.length
+    ? await db.question.findMany({ where: { bankId: { in: bankIds } }, select: { id: true, bankId: true } })
+    : [];
+  const byBankId = new Map(questions.map((q) => [q.bankId, q.id]));
   const { count } = await db.turn.createMany({
-    data: turns.map((t) => ({ sessionId: id, ...t })),
+    data: turns.map(({ questionBankId, ...t }) => ({
+      sessionId: id,
+      ...t,
+      questionId: questionBankId ? (byBankId.get(questionBankId) ?? null) : null,
+    })),
     skipDuplicates: true,
   });
   return Response.json({ saved: count });

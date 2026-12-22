@@ -36,7 +36,7 @@ const STATE_DOT: Record<InterviewerState, string> = {
   ended: "bg-neutral-500",
 };
 
-export function InterviewRoom() {
+export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfig?: InterviewConfig } = {}) {
   const avatarRef = useRef<InterviewerAvatarHandle>(null);
   const [machine, dispatch] = useReducer(interviewReducer, initialMachine);
   const media = useLocalMedia();
@@ -60,7 +60,11 @@ export function InterviewRoom() {
   const replyDoneRef = useRef(true);
   const endAfterPlaybackRef = useRef(false);
   const mayaLineOpenRef = useRef(false);
-  const [config, setConfig] = useState<InterviewConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<InterviewConfig>(initialConfig);
+  const [totalMinutes, setTotalMinutes] = useState<number | null>(null);
+  const [typed, setTyped] = useState("");
+  const askedIdsRef = useRef<string[]>([]); // main questions actually asked (adaptive plans can swap them)
+  const aiQuestionRef = useRef<string | null>(null);
   const [interviewer, setInterviewer] = useState("Maya");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("off");
   const recorderRef = useRef<InterviewRecorder | null>(null);
@@ -124,9 +128,9 @@ export function InterviewRoom() {
     if (machine.state === "ended") {
       avatarRef.current?.stop();
       const r = recorderRef.current;
-      if (r && aiReplyRef.current) r.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt);
+      if (r && aiReplyRef.current) r.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
       aiReplyRef.current = null;
-      r?.end(questionIdsRef.current);
+      r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current);
       liveRef.current?.close();
       liveRef.current = null;
       release();
@@ -138,9 +142,14 @@ export function InterviewRoom() {
       case "ready":
         if (msg.interviewer) setInterviewer(msg.interviewer);
         questionIdsRef.current = msg.questions ?? [];
+        if (msg.minutes) setTotalMinutes(msg.minutes);
         break;
       case "speech":
         replyDoneRef.current = false;
+        if (msg.question_id) {
+          aiQuestionRef.current = msg.question_id;
+          if (!askedIdsRef.current.includes(msg.question_id)) askedIdsRef.current.push(msg.question_id);
+        }
         aiReplyRef.current = aiReplyRef.current
           ? { ...aiReplyRef.current, text: `${aiReplyRef.current.text} ${msg.text}` }
           : { text: msg.text, startedAt: Date.now() };
@@ -159,7 +168,7 @@ export function InterviewRoom() {
         break;
       case "reply_done":
         replyDoneRef.current = true;
-        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt);
+        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
         aiReplyRef.current = null;
         mayaLineOpenRef.current = false; // the next reply starts a new transcript line
         break;
@@ -173,14 +182,14 @@ export function InterviewRoom() {
       case "turn_end":
         setUserCaption("");
         setTranscript((t) => [...t, { who: "you", text: msg.text }]);
-        recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now());
+        recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id);
         userStartRef.current = null;
         dispatch({ type: "USER_STOP" });
         break;
       case "interrupt":
         avatarRef.current?.stop();
         // Save only what the interviewer got to say before being interrupted (best effort: the whole queued reply).
-        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt);
+        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
         aiReplyRef.current = null;
         replyDoneRef.current = true;
         mayaLineOpenRef.current = false;
@@ -237,8 +246,19 @@ export function InterviewRoom() {
 
   const leave = useCallback(() => dispatch({ type: "END" }), []);
 
+  /** Typed answers (live mode): the alternative to speaking, sent as one whole turn. */
+  const sendTextAnswer = useCallback((text: string) => {
+    const session = liveRef.current;
+    if (!session || !text.trim()) return false;
+    userStartRef.current = Date.now();
+    session.sendText(text);
+    return true;
+  }, []);
+
   const inCall = machine.state !== "idle";
   const elapsed = startedAt ? now - startedAt : 0;
+  const totalMs = totalMinutes ? totalMinutes * 60_000 : null;
+  const remainingMs = totalMs !== null ? Math.max(0, totalMs - elapsed) : null;
   const median = medianLatencyMs(metrics);
 
   return (
@@ -268,8 +288,14 @@ export function InterviewRoom() {
             <span className="text-white/70">{STATE_LABEL[machine.state]}</span>
           </div>
           {inCall && (
-            <div className="rounded-full bg-black/45 px-3 py-1 font-mono text-xs text-white backdrop-blur" aria-label="Call timer">
-              {formatDuration(elapsed)}
+            <div
+              className={cn(
+                "rounded-full bg-black/45 px-3 py-1 font-mono text-xs text-white backdrop-blur",
+                remainingMs !== null && remainingMs < 60_000 && machine.state !== "ended" && "bg-red-600/80",
+              )}
+              aria-label={remainingMs !== null ? "Time left" : "Call timer"}
+            >
+              {remainingMs !== null ? `${formatDuration(remainingMs)} left` : formatDuration(elapsed)}
             </div>
           )}
         </div>
@@ -357,6 +383,28 @@ export function InterviewRoom() {
           </div>
         )}
       </div>
+
+      {mode === "live" && inCall && machine.state !== "ended" && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (sendTextAnswer(typed)) setTyped("");
+          }}
+        >
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder="Prefer typing? Write your answer and press Enter"
+            aria-label="Type your answer"
+            className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
+            maxLength={4000}
+          />
+          <Button type="submit" size="sm" disabled={!typed.trim()}>
+            Send
+          </Button>
+        </form>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted-foreground">Room:</span>

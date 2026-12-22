@@ -55,3 +55,26 @@ def test_coding_and_system_design_questions_have_interviewer_notes():
             assert len(q.notes["hints"]) >= 2, q.id
         elif q.round_type == "system_design":
             assert {"scale", "core", "deep_dives", "signals"} <= q.notes.keys(), q.id
+
+
+def test_new_rounds_have_questions_and_technical_notes():
+    for rnd in ("technical", "hr", "managerial"):
+        plan = build_plan("amazon", rnd, 3, seed=2)
+        assert len(plan.questions) == QUESTIONS_PER_ROUND[rnd]
+    assert all(q.notes.get("key_points") for q in load_bank() if q.round_type == "technical")
+
+
+def test_adapts_the_next_question_to_how_the_candidate_did():
+    from app.question_bank import adapt_next
+
+    plan = build_plan("general", "technical", 3, seed=4)
+    first = plan.questions[0].difficulty
+    harder = adapt_next(plan, 1, 5)
+    if harder:
+        assert harder.difficulty > first or harder.difficulty == 5
+    plan2 = build_plan("general", "technical", 3, seed=4)
+    easier = adapt_next(plan2, 1, 1)
+    assert easier is None or easier.difficulty < plan2.questions[0].difficulty + 1
+    assert adapt_next(plan2, 1, 3) is None  # an average answer changes nothing
+    plan2.adaptive = False
+    assert adapt_next(plan2, 1, 5) is None

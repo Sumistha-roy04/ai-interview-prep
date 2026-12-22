@@ -9,14 +9,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-TAG_RE = re.compile(r"[<\[]\s*(Q\s*\d+|QA)\s*[>\]]", re.IGNORECASE)
+TAG_RE = re.compile(r"[<\[]\s*(Q\s*\d+|QA|R\s*[1-5])\s*[>\]]", re.IGNORECASE)
 
 WARMUP_REPLIES = 2  # acknowledge the intro, at most one question about it, then the first main question
 QA_REPLIES = 2  # answer one or two of the candidate's questions, then close
 
 
 def strip_tags(text: str) -> tuple[str, list[str]]:
-    """Remove progress tags. Returns (clean text, tags found, normalised like "Q2" or "QA")."""
+    """Remove progress and rating tags. Returns (clean text, tags found, normalised like "Q2", "QA" or "R4")."""
     tags = [re.sub(r"\s+", "", m.group(1)).upper() for m in TAG_RE.finditer(text)]
     return re.sub(r"\s{2,}", " ", TAG_RE.sub("", text)).strip(), tags
 
@@ -61,7 +61,7 @@ class Pacer:
         return int(self.phase[1:]) if self.phase.startswith("Q") and self.phase != "QA" else None
 
     def mark(self, tag: str, now: float) -> None:
-        if tag == self.phase:
+        if tag == self.phase or tag.startswith("R"):
             return
         if tag.startswith("Q") and tag != "QA" and not 1 <= int(tag[1:]) <= self.n_questions:
             return

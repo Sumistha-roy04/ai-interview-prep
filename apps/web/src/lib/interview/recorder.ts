@@ -1,7 +1,14 @@
 import type { InterviewConfig } from "./modes";
 
 export type SaveStatus = "off" | "saving" | "saved" | "error";
-type PendingTurn = { seq: number; speaker: "ai" | "user"; text: string; startMs: number; endMs: number };
+type PendingTurn = {
+  seq: number;
+  speaker: "ai" | "user";
+  text: string;
+  startMs: number;
+  endMs: number;
+  questionBankId?: string;
+};
 
 /**
  * Saves the transcript of one interview through /api/interviews. If saving isn't configured
@@ -42,11 +49,21 @@ export class InterviewRecorder {
     }
   }
 
-  /** Records one turn. `startedAt` is a Date.now() timestamp; it is stored relative to the interview start. */
-  add(speaker: "ai" | "user", text: string, startedAt: number, endedAt = Date.now()) {
+  /**
+   * Records one turn. `startedAt` is a Date.now() timestamp; it is stored relative to the interview start.
+   * `questionBankId` is the main question the turn belongs to, as the voice service reports it.
+   */
+  add(speaker: "ai" | "user", text: string, startedAt: number, questionBankId?: string | null, endedAt = Date.now()) {
     if (!this.id || !text.trim()) return;
     const startMs = Math.max(0, startedAt - this.t0);
-    this.queue.push({ seq: ++this.seq, speaker, text: text.slice(0, 4000), startMs, endMs: Math.max(startMs, endedAt - this.t0) });
+    this.queue.push({
+      seq: ++this.seq,
+      speaker,
+      text: text.slice(0, 4000),
+      startMs,
+      endMs: Math.max(startMs, endedAt - this.t0),
+      ...(questionBankId ? { questionBankId } : {}),
+    });
     this.flush();
   }
 

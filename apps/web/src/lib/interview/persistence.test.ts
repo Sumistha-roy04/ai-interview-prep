@@ -50,3 +50,12 @@ describe("parseConfig", () => {
     (v) => expect(parseConfig(v)).toBeNull(),
   );
 });
+
+describe("turn question ids", () => {
+  it("keeps valid bank ids and rejects malformed ones", () => {
+    const base = { seq: 1, speaker: "user", text: "hi", startMs: 0, endMs: 10 };
+    expect(parseTurns({ turns: [{ ...base, questionBankId: "te-os-3" }] })?.[0].questionBankId).toBe("te-os-3");
+    expect(parseTurns({ turns: [{ ...base, questionBankId: null }] })?.[0].questionBankId).toBeUndefined();
+    expect(parseTurns({ turns: [{ ...base, questionBankId: "DROP TABLE" }] })).toBeNull();
+  });
+});

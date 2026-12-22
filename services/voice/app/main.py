@@ -204,6 +204,8 @@ async def session_ws(ws: WebSocket) -> None:
                 data = json.loads(msg["text"])
                 if data.get("type") == "playback_done":
                     session.on_playback_done()
+                elif data.get("type") == "text_answer" and isinstance(data.get("text"), str):
+                    await session.on_text_answer(data["text"])
                 elif data.get("type") == "stop":
                     return "candidate left"
 

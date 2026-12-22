@@ -307,3 +307,40 @@ async def test_no_checks_during_warm_up():
     s = InterviewSession(send, FakeStt(), FakeLlm("Okay."), FakeTts(), clock=clock, judge=judge)
     await s.on_stt_event(SttEvent("final", text=LONG, speech_final=False))
     assert judge.calls == [] and s.check_task is None
+
+
+@pytest.mark.asyncio
+async def test_rating_tags_are_private_and_reported_at_the_end():
+    clock = Clock()
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    plan = build_plan("general", "technical", 3, seed=1)
+    s = InterviewSession(send, FakeStt(), FakeLlm("<R4> <Q1> Okay. What is a deadlock?"), FakeTts(), clock=clock, plan=plan)
+    await s.on_stt_event(SttEvent("final", text="I'm a student.", speech_final=True))
+    await settle(s)
+    spoken = [m["text"] for m in sent if m["type"] == "speech"]
+    assert spoken == ["Okay.", "What is a deadlock?"]
+    assert sent[-3]["question_id"] == plan.questions[0].id  # the speech carries the question it's about
+    s.llm = FakeLlm("<R2> Can you give an example? <END>")
+    await s.on_stt_event(SttEvent("final", text="It's when threads wait.", speech_final=True))
+    await settle(s)
+    turn_end = [m for m in sent if m["type"] == "turn_end"][-1]
+    assert turn_end["question_id"] == plan.questions[0].id
+    end = sent[-1]
+    assert end["type"] == "end" and end["ratings"] == [
+        {"question_id": plan.questions[0].id, "rating": 2, "difficulty": plan.questions[0].difficulty}]
+    # The next reply's private note carried the current question's notes.
+    assert "What a good answer covers" in s.llm.calls[0][-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_typed_answers_are_whole_turns():
+    s, sent, *_ = make()
+    await s.on_text_answer("  I built a chat app with WebSockets.  ")
+    await settle(s)
+    t = types(sent)
+    assert t[:2] == ["user_start", "turn_end"] and "speech" in t
+    assert s.state.history[1]["content"] == "<candidate>I built a chat app with WebSockets.</candidate>"

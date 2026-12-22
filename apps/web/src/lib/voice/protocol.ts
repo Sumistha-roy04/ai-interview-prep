@@ -9,6 +9,8 @@ export type SpeechMessage = {
   wdurations: number[];
   /** True when the interviewer is cutting in while the candidate is still talking. */
   interjection?: boolean;
+  /** Bank id of the main question this belongs to; null in the warm-up and the candidate's questions. */
+  question_id?: string | null;
 };
 
 export type TurnMetrics = {
@@ -25,17 +27,20 @@ export type TurnMetrics = {
   interjection?: boolean;
 };
 
+export type QuestionRating = { question_id: string; rating: number; difficulty: number | null };
+
 export type ServerMessage =
-  | { type: "ready"; live: boolean; reason?: string; interviewer?: string; questions?: string[] }
+  | { type: "ready"; live: boolean; reason?: string; interviewer?: string; questions?: string[]; minutes?: number }
   | SpeechMessage
   | { type: "reply_done"; turn: number }
   | { type: "user_start" }
   | { type: "transcript"; final: boolean; text: string }
   /** `cut_in`: the turn ended because the interviewer interrupted, not because the candidate finished. */
-  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean }
+  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean; question_id?: string | null }
   | { type: "interrupt" }
   | TurnMetrics
-  | { type: "end"; filler_count: number }
+  /** `ratings`: the interviewer's private 1-5 rating of each main question, for the report. */
+  | { type: "end"; filler_count: number; ratings?: QuestionRating[] }
   | { type: "error"; message: string };
 
 export function sessionUrl(httpBase: string, config?: { company: string; round: string; difficulty: number }): string {

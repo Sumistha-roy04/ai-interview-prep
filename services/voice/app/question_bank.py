@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 COMPANIES = ("google", "microsoft", "amazon", "startup", "general")
-ROUNDS = ("behavioral", "coding", "system_design")
+ROUNDS = ("behavioral", "coding", "system_design", "technical", "hr", "managerial")
 BANK_PATH = Path(__file__).parent / "data" / "questions.json"
 # Private notes the interviewer uses for coding and system design: example, constraints to give when asked,
 # graded hints, the expected solution, scale numbers and deep-dive areas. Never read out verbatim.
@@ -17,7 +17,12 @@ NOTES_PATH = Path(__file__).parent / "data" / "interviewer_notes.json"
 
 # How many main questions per round. In a 10-minute round, one coding problem done properly (clarify,
 # brute force, optimise, complexity, test) is closer to a real interview than two rushed ones.
-QUESTIONS_PER_ROUND = {"behavioral": 3, "coding": 1, "system_design": 1}
+QUESTIONS_PER_ROUND = {
+    "behavioral": 3, "coding": 1, "system_design": 1,
+    "technical": 4,  # CS fundamentals: shorter questions with a follow-up or two each
+    "hr": 4,
+    "managerial": 3,
+}
 
 # What a strong answer shows, by round. Used by the interviewer for follow-ups now and by the report in week 6.
 RUBRICS = {
@@ -32,6 +37,24 @@ RUBRICS = {
         "States a brute-force idea, then improves it",
         "Correct time and space complexity",
         "Walks through an example and edge cases",
+    ],
+    "technical": [
+        "Technically correct, with no misconceptions",
+        "Explains why, not just what: real conceptual understanding",
+        "A concrete example or a real use from their own work",
+        "Knows the trade-offs and limits",
+    ],
+    "hr": [
+        "Honest, specific and consistent answers, not rehearsed cliches",
+        "Shows self-awareness and motivation that fit the role",
+        "Concise and confident communication",
+        "Backs claims with a real example",
+    ],
+    "managerial": [
+        "Takes ownership and acts early rather than waiting",
+        "Communicates proactively with the right people",
+        "Balances people, quality and delivery with clear reasoning",
+        "Uses a real example and reflects on the outcome",
     ],
     "system_design": [
         "Clarifies functional and non-functional requirements and scale",
@@ -60,6 +83,10 @@ class InterviewPlan:
     round_type: str
     difficulty: int
     questions: list[Question] = field(default_factory=list)
+    # Adaptive plans swap questions not yet asked for easier or harder ones from `pool` as the interview goes.
+    # Plans built elsewhere (such as from a resume) can turn that off and only vary follow-up depth.
+    adaptive: bool = True
+    pool: list[Question] = field(default_factory=list, repr=False)
 
     @property
     def rubric(self) -> list[str]:
@@ -107,4 +134,27 @@ def build_plan(
             break
     # Easier first, like a real interview warming up.
     chosen.sort(key=lambda q: q.difficulty)
-    return InterviewPlan(company, round_type, difficulty, chosen)
+    return InterviewPlan(company, round_type, difficulty, chosen, pool=pool)
+
+
+def adapt_next(plan: InterviewPlan, asked: int, rating: int | None) -> Question | None:
+    """After `asked` main questions, re-pick the next one to suit how the candidate is doing.
+
+    A strong answer (rating 4-5) moves the next question one step harder, a weak one (1-2) one step easier.
+    Returns the new question if it changed, otherwise None. Topics already in the plan aren't repeated.
+    """
+    if not plan.adaptive or rating is None or asked >= len(plan.questions) or asked < 1:
+        return None
+    current = plan.questions[asked]
+    step = 1 if rating >= 4 else -1 if rating <= 2 else 0
+    target = max(1, min(5, plan.questions[asked - 1].difficulty + step))
+    if step == 0 or current.difficulty == target:
+        return None
+    taken = {q.topic for i, q in enumerate(plan.questions) if i != asked}
+    options = [q for q in plan.pool if q.topic not in taken and q.id != current.id]
+    better = [q for q in options if abs(q.difficulty - target) < abs(current.difficulty - target)]
+    if not better:
+        return None
+    pick = min(better, key=lambda q: abs(q.difficulty - target))
+    plan.questions[asked] = pick
+    return pick

@@ -575,6 +575,129 @@
     "ETA estimation"
    ],
    "signals": "handles high-frequency location writes, pushes efficiently, models order states"
+  },
+  "te-oop-1": {
+   "key_points": "A class is a blueprint, an object an instance with its own state. Classes group data with behaviour, give encapsulation and reuse. A good answer has a concrete example."
+  },
+  "te-oop-2": {
+   "key_points": "Encapsulation, abstraction, inheritance, polymorphism, each with a real example. Strong candidates mention composition over inheritance and the fragile base class problem."
+  },
+  "te-oop-3": {
+   "key_points": "Overloading is compile-time, same name with different parameters. Overriding is runtime, a subclass replaces a base method. Dynamic dispatch through a vtable or similar picks the override by the object's actual type."
+  },
+  "te-oop-4": {
+   "key_points": "An abstract class can hold state and partial implementation, with single inheritance. An interface is a contract with multiple inheritance. Covers modern default methods, and choosing by is-a versus can-do."
+  },
+  "te-oop-5": {
+   "key_points": "All five named and explained correctly, with a real example from their own code. Liskov: a subtype must be usable wherever its base is, for example the square versus rectangle problem."
+  },
+  "te-dbms-1": {
+   "key_points": "A primary key is unique and not null, one per table. A unique key allows a null, depending on the database. A foreign key references another table's key and enforces referential integrity."
+  },
+  "te-dbms-2": {
+   "key_points": "1NF has atomic values. 2NF has no partial dependency on a composite key. 3NF has no transitive dependency. Mentions anomalies, and denormalizing for read performance."
+  },
+  "te-dbms-3": {
+   "key_points": "Atomicity, consistency, isolation, durability, with a bank-transfer style example. Durability comes from a write-ahead log and fsync."
+  },
+  "te-dbms-4": {
+   "key_points": "Read uncommitted, read committed, repeatable read, serializable. Dirty reads, non-repeatable reads, phantoms, and ideally write skew. Postgres defaults to read committed."
+  },
+  "te-dbms-5": {
+   "key_points": "A B-tree index gives log n lookups and range scans. Indexes slow writes and use space, and low-selectivity columns don't benefit. Covers composite index column order."
+  },
+  "te-dbms-6": {
+   "key_points": "Inner, left, right and full outer joins, plus cross join and self join. The query is a self join on manager id comparing salaries."
+  },
+  "te-dbms-7": {
+   "key_points": "Flexible schema, horizontal scale, specific access patterns such as a key-value cache or a document store. Trade-offs are joins, transactions and consistency, and a concrete example."
+  },
+  "te-os-1": {
+   "key_points": "A process has its own address space; threads share memory and resources within a process. Context-switch cost, and when a crash takes down the whole process."
+  },
+  "te-os-2": {
+   "key_points": "Mutual exclusion, hold and wait, no preemption, circular wait. Prevent one by breaking a condition, such as lock ordering or timeouts. The banker's algorithm for avoidance."
+  },
+  "te-os-3": {
+   "key_points": "Virtual addresses map to physical frames through page tables and the TLB. On a page fault the OS loads the page from disk, possibly evicting another with LRU or similar. Thrashing is too much paging."
+  },
+  "te-os-4": {
+   "key_points": "A mutex gives exclusive ownership, locked and unlocked by the same thread. A counting semaphore limits concurrent access to N. Producer-consumer is a typical example. Priority inversion and priority inheritance."
+  },
+  "te-os-5": {
+   "key_points": "Trade-offs in waiting time, response time and fairness. SJF is optimal for average wait but needs job lengths and can starve long jobs. Aging prevents starvation."
+  },
+  "te-os-6": {
+   "key_points": "The shell parses the command, forks, the child calls exec, the loader maps the binary, dynamic linking runs, then main. Covers file descriptors and the parent waiting."
+  },
+  "te-networks-1": {
+   "key_points": "TCP is connection-oriented, reliable and ordered, with flow and congestion control. UDP is connectionless and low overhead. Web traffic uses TCP; video, DNS and games use UDP."
+  },
+  "te-networks-2": {
+   "key_points": "DNS resolution, TCP handshake, TLS handshake, HTTP request, server processing, response, rendering. Mentions caches and CDNs."
+  },
+  "te-networks-3": {
+   "key_points": "SYN, SYN-ACK, ACK, with sequence numbers. FIN and ACK from each side, and TIME_WAIT."
+  },
+  "te-networks-4": {
+   "key_points": "TLS gives encryption, integrity and authentication. The handshake uses asymmetric key exchange and then symmetric keys. A certificate chains to a trusted CA and proves domain ownership."
+  },
+  "te-networks-5": {
+   "key_points": "Physical, data link, network, transport, session, presentation, application. A switch is layer 2, a router layer 3, a load balancer layer 4 or 7."
+  },
+  "te-web-1": {
+   "key_points": "Lifetime, size, and sent with requests or not. Auth is safest in an HttpOnly, Secure, SameSite cookie because of XSS. Mentions CSRF."
+  },
+  "te-web-2": {
+   "key_points": "Resources, HTTP verbs, statelessness and status codes. GraphQL has one endpoint, client-specified queries, and avoids over-fetching but has caching and complexity costs."
+  },
+  "te-web-3": {
+   "key_points": "Call stack, task queue, microtask queue. Promises run before timers. setTimeout zero waits for the stack to clear and microtasks to run."
+  },
+  "te-web-4": {
+   "key_points": "React diffs a virtual tree and applies minimal DOM changes. Keys keep identity across renders for correct reconciliation. Re-renders happen on state, props or context changes."
+  },
+  "te-dsa-concepts-1": {
+   "key_points": "Arrays give constant-time indexing, contiguous memory and cache locality. Linked lists give cheap insert and delete at known nodes. Complexity of each operation."
+  },
+  "te-dsa-concepts-2": {
+   "key_points": "A hash function gives a bucket index. Collisions are handled by chaining or open addressing. Load factor and resizing. Worst case is O of n with bad hashing."
+  },
+  "te-dsa-concepts-3": {
+   "key_points": "Both are n log n on average. Quicksort is in place with an n squared worst case, mitigated by random pivots. Merge sort is stable with O of n extra space and good for linked lists and external sorting."
+  },
+  "te-dsa-concepts-4": {
+   "key_points": "BFS uses a queue and goes level by level, giving shortest paths unweighted. DFS uses a stack or recursion and suits topological sort, cycle detection and connectivity. Space trade-offs."
+  },
+  "te-dsa-concepts-5": {
+   "key_points": "Overlapping subproblems and optimal substructure. Top-down memoization versus bottom-up tables, with an example such as coin change or LCS."
+  },
+  "te-projects-1": {
+   "key_points": "A clear architecture, their own contribution separated from the team's, real technical depth, and trade-offs. Vague claims are a red flag to probe."
+  },
+  "te-projects-2": {
+   "key_points": "Identifies a real bottleneck such as the database, N plus one queries, no caching or a single server, and proposes measured fixes."
+  },
+  "te-projects-3": {
+   "key_points": "Real depth beyond tutorials. This probes possibly exaggerated skill claims."
+  },
+  "te-cloud-devops-1": {
+   "key_points": "Containers share the host kernel and use namespaces and cgroups; they're lightweight. VMs virtualize hardware with a full OS. Images, layers and caching."
+  },
+  "te-cloud-devops-2": {
+   "key_points": "Build, lint, tests, artifact, staged deploy, automated checks, rollback, and blue-green or canary releases."
+  },
+  "te-cloud-devops-3": {
+   "key_points": "Stateless app servers behind a load balancer, external sessions, database replication and caching, CDN, and autoscaling."
+  },
+  "te-security-1": {
+   "key_points": "Parameterized queries; output encoding, CSP and HttpOnly cookies; CSRF tokens and SameSite cookies."
+  },
+  "te-security-2": {
+   "key_points": "A slow adaptive hash such as bcrypt, scrypt or argon2, with a unique salt. SHA-256 is too fast for brute force. A pepper is a server-side secret."
+  },
+  "te-concurrency-1": {
+   "key_points": "Unsynchronized shared state, for example a check-then-act counter. Fixes are locks, atomics, transactions and immutability. Optimistic locking uses version checks."
   }
  }
 }

@@ -1,7 +1,7 @@
+import { BANK_ID } from "@/lib/interview/persistence";
 import { getDb } from "@/lib/db";
 import { checkWriteAccess } from "../auth";
 
-const BANK_ID = /^[a-z]{2}-[a-z0-9-]{1,60}$/;
 
 /** Marks the interview ended and records which bank questions were planned. */
 export async function POST(request: Request, ctx: RouteContext<"/api/interviews/[id]/end">) {

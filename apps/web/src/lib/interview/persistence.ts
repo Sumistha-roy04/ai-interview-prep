@@ -20,7 +20,18 @@ export function verifySessionToken(sessionId: string, token: unknown, secret: st
   return got.length === expected.length && timingSafeEqual(got, expected);
 }
 
-export type TurnInput = { seq: number; speaker: "ai" | "user"; text: string; startMs: number; endMs: number };
+/** `questionBankId`: the bank id (like "co-trees-2") of the main question the turn belongs to, if any. */
+export type TurnInput = {
+  seq: number;
+  speaker: "ai" | "user";
+  text: string;
+  startMs: number;
+  endMs: number;
+  questionBankId?: string;
+};
+
+/** Question bank ids: a two-letter round prefix, then the topic and a number (see questions.json). */
+export const BANK_ID = /^[a-z]{2}-[a-z0-9-]{1,60}$/;
 
 export const MAX_TURNS_PER_REQUEST = 20;
 export const MAX_SEQ = 500;
@@ -37,11 +48,12 @@ export function parseTurns(body: unknown): TurnInput[] | null {
   const out: TurnInput[] = [];
   for (const t of turns) {
     if (!t || typeof t !== "object") return null;
-    const { seq, speaker, text, startMs, endMs } = t as Record<string, unknown>;
+    const { seq, speaker, text, startMs, endMs, questionBankId } = t as Record<string, unknown>;
     if (!isInt(seq, 1, MAX_SEQ) || (speaker !== "ai" && speaker !== "user")) return null;
     if (typeof text !== "string" || !text.trim() || text.length > MAX_TURN_CHARS) return null;
     if (!isInt(startMs, 0, MAX_MS) || !isInt(endMs, 0, MAX_MS) || endMs < startMs) return null;
-    out.push({ seq, speaker, text: text.trim(), startMs, endMs });
+    if (questionBankId !== undefined && questionBankId !== null && (typeof questionBankId !== "string" || !BANK_ID.test(questionBankId))) return null;
+    out.push({ seq, speaker, text: text.trim(), startMs, endMs, ...(questionBankId ? { questionBankId } : {}) });
   }
   return out;
 }

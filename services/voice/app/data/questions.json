@@ -2266,6 +2266,1315 @@
    "follow_ups": [
     "How do you push location updates to the customer?"
    ]
+  },
+  {
+   "id": "te-oop-1",
+   "round_type": "technical",
+   "topic": "oop",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between a class and an object, and why do we use classes at all?",
+   "follow_ups": [
+    "What does encapsulation buy you in practice?"
+   ]
+  },
+  {
+   "id": "te-oop-2",
+   "round_type": "technical",
+   "topic": "oop",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain the four pillars of object-oriented programming with an example of each.",
+   "follow_ups": [
+    "When would you prefer composition over inheritance?"
+   ]
+  },
+  {
+   "id": "te-oop-3",
+   "round_type": "technical",
+   "topic": "oop",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between method overloading and overriding, and how does the runtime pick which method to call?",
+   "follow_ups": [
+    "What is dynamic dispatch?"
+   ]
+  },
+  {
+   "id": "te-oop-4",
+   "round_type": "technical",
+   "topic": "oop",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between an abstract class and an interface? When would you use each?",
+   "follow_ups": [
+    "Can an interface have default methods in Java, and why was that added?"
+   ]
+  },
+  {
+   "id": "te-oop-5",
+   "round_type": "technical",
+   "topic": "oop",
+   "difficulty": 4,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain the SOLID principles. Pick one you've actually applied and tell me how.",
+   "follow_ups": [
+    "What goes wrong when you violate Liskov substitution?"
+   ]
+  },
+  {
+   "id": "te-dbms-1",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is a primary key, and how is it different from a unique key and a foreign key?",
+   "follow_ups": [
+    "Can a primary key be a composite of columns?"
+   ]
+  },
+  {
+   "id": "te-dbms-2",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain normalization. Walk me through first, second and third normal form with an example.",
+   "follow_ups": [
+    "When would you deliberately denormalize?"
+   ]
+  },
+  {
+   "id": "te-dbms-3",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What are the ACID properties of a transaction? Give an example where each one matters.",
+   "follow_ups": [
+    "How does a database actually guarantee durability?"
+   ]
+  },
+  {
+   "id": "te-dbms-4",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What are transaction isolation levels, and what anomalies does each one prevent?",
+   "follow_ups": [
+    "Which level does Postgres use by default?"
+   ]
+  },
+  {
+   "id": "te-dbms-5",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How does a database index work, and when can an index make things slower?",
+   "follow_ups": [
+    "Why is a B-tree the usual choice over a hash index?"
+   ]
+  },
+  {
+   "id": "te-dbms-6",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain the different kinds of SQL joins, and write a query out loud to find employees earning more than their manager.",
+   "follow_ups": [
+    "How would you find the second highest salary?"
+   ]
+  },
+  {
+   "id": "te-dbms-7",
+   "round_type": "technical",
+   "topic": "dbms",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "When would you choose a NoSQL database over a relational one? Give a concrete case.",
+   "follow_ups": [
+    "What does eventual consistency mean for your application code?"
+   ]
+  },
+  {
+   "id": "te-os-1",
+   "round_type": "technical",
+   "topic": "os",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between a process and a thread?",
+   "follow_ups": [
+    "What do threads of the same process share?"
+   ]
+  },
+  {
+   "id": "te-os-2",
+   "round_type": "technical",
+   "topic": "os",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is a deadlock? What are the four conditions for it, and how can you prevent one?",
+   "follow_ups": [
+    "How would you detect a deadlock in a running system?"
+   ]
+  },
+  {
+   "id": "te-os-3",
+   "round_type": "technical",
+   "topic": "os",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain paging and virtual memory. What happens on a page fault?",
+   "follow_ups": [
+    "What is thrashing?"
+   ]
+  },
+  {
+   "id": "te-os-4",
+   "round_type": "technical",
+   "topic": "os",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between a mutex and a semaphore? When would you use each?",
+   "follow_ups": [
+    "What is priority inversion?"
+   ]
+  },
+  {
+   "id": "te-os-5",
+   "round_type": "technical",
+   "topic": "os",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Compare CPU scheduling algorithms like FCFS, round robin and shortest job first.",
+   "follow_ups": [
+    "What is starvation and how do you prevent it?"
+   ]
+  },
+  {
+   "id": "te-os-6",
+   "round_type": "technical",
+   "topic": "os",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What happens, step by step, when you run a program from the terminal?",
+   "follow_ups": [
+    "What does fork followed by exec do?"
+   ]
+  },
+  {
+   "id": "te-networks-1",
+   "round_type": "technical",
+   "topic": "networks",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between TCP and UDP? Give a use case for each.",
+   "follow_ups": [
+    "Why do video calls usually use UDP?"
+   ]
+  },
+  {
+   "id": "te-networks-2",
+   "round_type": "technical",
+   "topic": "networks",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What happens when you type a URL into the browser and press enter?",
+   "follow_ups": [
+    "Where can caching happen along the way?"
+   ]
+  },
+  {
+   "id": "te-networks-3",
+   "round_type": "technical",
+   "topic": "networks",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain the TCP three-way handshake, and how a connection is closed.",
+   "follow_ups": [
+    "What is a SYN flood?"
+   ]
+  },
+  {
+   "id": "te-networks-4",
+   "round_type": "technical",
+   "topic": "networks",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between HTTP and HTTPS? How does TLS keep data safe?",
+   "follow_ups": [
+    "What does a certificate actually prove?"
+   ]
+  },
+  {
+   "id": "te-networks-5",
+   "round_type": "technical",
+   "topic": "networks",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain the layers of the OSI or TCP/IP model, and where a router, a switch and a load balancer sit.",
+   "follow_ups": [
+    "What is the difference between layer 4 and layer 7 load balancing?"
+   ]
+  },
+  {
+   "id": "te-web-1",
+   "round_type": "technical",
+   "topic": "web",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between cookies, local storage and session storage? Where would you keep an auth token?",
+   "follow_ups": [
+    "What are HttpOnly and SameSite cookies for?"
+   ]
+  },
+  {
+   "id": "te-web-2",
+   "round_type": "technical",
+   "topic": "web",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is REST? How is it different from GraphQL?",
+   "follow_ups": [
+    "How do you version a REST API?"
+   ]
+  },
+  {
+   "id": "te-web-3",
+   "round_type": "technical",
+   "topic": "web",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Explain how JavaScript's event loop works. Why doesn't a setTimeout of zero run immediately?",
+   "follow_ups": [
+    "What's the difference between microtasks and macrotasks?"
+   ]
+  },
+  {
+   "id": "te-web-4",
+   "round_type": "technical",
+   "topic": "web",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is the virtual DOM in React, and why do lists need keys?",
+   "follow_ups": [
+    "When does a component re-render?"
+   ]
+  },
+  {
+   "id": "te-dsa-concepts-1",
+   "round_type": "technical",
+   "topic": "dsa_concepts",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between an array and a linked list? When would you pick each?",
+   "follow_ups": [
+    "What about cache locality?"
+   ]
+  },
+  {
+   "id": "te-dsa-concepts-2",
+   "round_type": "technical",
+   "topic": "dsa_concepts",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How does a hash map work internally? What happens on a collision?",
+   "follow_ups": [
+    "Why is the worst case linear?"
+   ]
+  },
+  {
+   "id": "te-dsa-concepts-3",
+   "round_type": "technical",
+   "topic": "dsa_concepts",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Compare quicksort and merge sort. Which would you use, and when?",
+   "follow_ups": [
+    "Why is quicksort often faster in practice despite its worst case?"
+   ]
+  },
+  {
+   "id": "te-dsa-concepts-4",
+   "round_type": "technical",
+   "topic": "dsa_concepts",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's the difference between BFS and DFS, and when would you use each?",
+   "follow_ups": [
+    "Which one finds the shortest path in an unweighted graph and why?"
+   ]
+  },
+  {
+   "id": "te-dsa-concepts-5",
+   "round_type": "technical",
+   "topic": "dsa_concepts",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is dynamic programming? How do you recognise a problem that needs it?",
+   "follow_ups": [
+    "What's the difference between memoization and tabulation?"
+   ]
+  },
+  {
+   "id": "te-projects-1",
+   "round_type": "technical",
+   "topic": "projects",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Pick the project on your resume you know best. Walk me through its architecture and the part you built yourself.",
+   "follow_ups": [
+    "What was the hardest bug, and how did you find it?"
+   ]
+  },
+  {
+   "id": "te-projects-2",
+   "round_type": "technical",
+   "topic": "projects",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "In your main project, what would break first if usage grew a hundred times, and how would you fix it?",
+   "follow_ups": [
+    "How would you measure where the bottleneck is?"
+   ]
+  },
+  {
+   "id": "te-projects-3",
+   "round_type": "technical",
+   "topic": "projects",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a technology on your resume you'd rate yourself highest in. What's something non-obvious about how it works?",
+   "follow_ups": [
+    "What's a limitation of it that bit you?"
+   ]
+  },
+  {
+   "id": "te-cloud-devops-1",
+   "round_type": "technical",
+   "topic": "cloud_devops",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is Docker, and how is a container different from a virtual machine?",
+   "follow_ups": [
+    "What's in a Dockerfile, and what is a layer?"
+   ]
+  },
+  {
+   "id": "te-cloud-devops-2",
+   "round_type": "technical",
+   "topic": "cloud_devops",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is CI/CD, and what would a good pipeline for a web app include?",
+   "follow_ups": [
+    "How would you roll back a bad deploy?"
+   ]
+  },
+  {
+   "id": "te-cloud-devops-3",
+   "round_type": "technical",
+   "topic": "cloud_devops",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How would you make a web application horizontally scalable?",
+   "follow_ups": [
+    "Where does session state go?"
+   ]
+  },
+  {
+   "id": "te-security-1",
+   "round_type": "technical",
+   "topic": "security",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What are SQL injection and XSS, and how do you prevent each?",
+   "follow_ups": [
+    "What is CSRF?"
+   ]
+  },
+  {
+   "id": "te-security-2",
+   "round_type": "technical",
+   "topic": "security",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How should passwords be stored? What's wrong with just hashing them with SHA-256?",
+   "follow_ups": [
+    "What is a salt, and what is a pepper?"
+   ]
+  },
+  {
+   "id": "te-concurrency-1",
+   "round_type": "technical",
+   "topic": "concurrency",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What is a race condition? Give an example and two ways to fix it.",
+   "follow_ups": [
+    "What is the difference between optimistic and pessimistic locking?"
+   ]
+  },
+  {
+   "id": "hr-introduction-1",
+   "round_type": "hr",
+   "topic": "introduction",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about yourself, and walk me through your journey so far.",
+   "follow_ups": [
+    "What made you choose computer science?"
+   ]
+  },
+  {
+   "id": "hr-why-company-1",
+   "round_type": "hr",
+   "topic": "why_company",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Why do you want to join our company?",
+   "follow_ups": [
+    "What do you know about what we build?"
+   ]
+  },
+  {
+   "id": "hr-strengths-1",
+   "round_type": "hr",
+   "topic": "strengths",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What are your greatest strengths? Give me an example of one in action.",
+   "follow_ups": [
+    "How would your friends describe you?"
+   ]
+  },
+  {
+   "id": "hr-weaknesses-1",
+   "round_type": "hr",
+   "topic": "weaknesses",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What's your biggest weakness, and what are you doing about it?",
+   "follow_ups": [
+    "Can you show me evidence that it's improving?"
+   ]
+  },
+  {
+   "id": "hr-five-years-1",
+   "round_type": "hr",
+   "topic": "five_years",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Where do you see yourself in five years?",
+   "follow_ups": [
+    "How does this role fit into that?"
+   ]
+  },
+  {
+   "id": "hr-why-hire-1",
+   "round_type": "hr",
+   "topic": "why_hire",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Why should we hire you over other candidates?",
+   "follow_ups": [
+    "What would you bring in your first ninety days?"
+   ]
+  },
+  {
+   "id": "hr-relocation-1",
+   "round_type": "hr",
+   "topic": "relocation",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Are you comfortable relocating, and with working shifts or on-site if the role needs it?",
+   "follow_ups": [
+    "What would make relocation hard for you?"
+   ]
+  },
+  {
+   "id": "hr-higher-studies-1",
+   "round_type": "hr",
+   "topic": "higher_studies",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Are you planning higher studies? How do we know you'll stay with us?",
+   "follow_ups": [
+    "What would make you leave a job?"
+   ]
+  },
+  {
+   "id": "hr-pressure-1",
+   "round_type": "hr",
+   "topic": "pressure",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How do you handle pressure and tight deadlines? Give me a recent example.",
+   "follow_ups": [
+    "What do you do when you realise you'll miss a deadline?"
+   ]
+  },
+  {
+   "id": "hr-gap-1",
+   "round_type": "hr",
+   "topic": "gap",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "I see a gap or a change of direction in your background. Can you tell me about it?",
+   "follow_ups": [
+    "What did you learn in that time?"
+   ]
+  },
+  {
+   "id": "hr-salary-1",
+   "round_type": "hr",
+   "topic": "salary",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What are your salary expectations?",
+   "follow_ups": [
+    "How did you arrive at that number?"
+   ]
+  },
+  {
+   "id": "hr-criticism-1",
+   "round_type": "hr",
+   "topic": "criticism",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you received criticism. How did you react?",
+   "follow_ups": [
+    "What did you change afterwards?"
+   ]
+  },
+  {
+   "id": "hr-achievement-1",
+   "round_type": "hr",
+   "topic": "achievement",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What achievement are you most proud of, outside of academics?",
+   "follow_ups": [
+    "What did it teach you?"
+   ]
+  },
+  {
+   "id": "hr-values-1",
+   "round_type": "hr",
+   "topic": "values",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What kind of work culture do you do your best work in?",
+   "follow_ups": [
+    "What would you do if the culture here didn't match that?"
+   ]
+  },
+  {
+   "id": "hr-failure-hr-1",
+   "round_type": "hr",
+   "topic": "failure_hr",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you failed at something important to you.",
+   "follow_ups": [
+    "What would you do differently now?"
+   ]
+  },
+  {
+   "id": "hr-teamwork-hr-1",
+   "round_type": "hr",
+   "topic": "teamwork_hr",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Do you prefer working alone or in a team? Why?",
+   "follow_ups": [
+    "Tell me about a team that didn't work well."
+   ]
+  },
+  {
+   "id": "hr-ethics-1",
+   "round_type": "hr",
+   "topic": "ethics",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What would you do if you saw a colleague doing something unethical, like faking test results?",
+   "follow_ups": [
+    "What if it was your manager?"
+   ]
+  },
+  {
+   "id": "hr-offer-1",
+   "round_type": "hr",
+   "topic": "offer",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "If you get another offer with a higher package, what would you do?",
+   "follow_ups": [
+    "What matters to you besides pay?"
+   ]
+  },
+  {
+   "id": "hr-learning-hr-1",
+   "round_type": "hr",
+   "topic": "learning_hr",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What have you learned recently on your own, outside of coursework?",
+   "follow_ups": [
+    "How do you keep up with technology?"
+   ]
+  },
+  {
+   "id": "hr-questions-hr-1",
+   "round_type": "hr",
+   "topic": "questions_hr",
+   "difficulty": 1,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "What motivates you to do your best work every day?",
+   "follow_ups": [
+    "What drains your motivation?"
+   ]
+  },
+  {
+   "id": "ma-prioritization-m-1",
+   "round_type": "managerial",
+   "topic": "prioritization_m",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "You have three urgent tasks from three different stakeholders, all due today. Walk me through what you'd do.",
+   "follow_ups": [
+    "Who do you tell, and what do you say?"
+   ]
+  },
+  {
+   "id": "ma-conflict-m-1",
+   "round_type": "managerial",
+   "topic": "conflict_m",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Two teammates disagree strongly on a technical approach and it's blocking the sprint. How do you handle it?",
+   "follow_ups": [
+    "What if both approaches are reasonable?"
+   ]
+  },
+  {
+   "id": "ma-underperformer-1",
+   "round_type": "managerial",
+   "topic": "underperformer",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "A teammate keeps missing their part of the work, and it affects your delivery. What do you do?",
+   "follow_ups": [
+    "When would you escalate to the manager?"
+   ]
+  },
+  {
+   "id": "ma-disagree-manager-1",
+   "round_type": "managerial",
+   "topic": "disagree_manager",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Your manager asks you to ship a feature you think will hurt users. How do you handle it?",
+   "follow_ups": [
+    "What if they still say ship it?"
+   ]
+  },
+  {
+   "id": "ma-missed-deadline-1",
+   "round_type": "managerial",
+   "topic": "missed_deadline",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "You realise halfway through a project that you'll miss the deadline. What do you do, and when?",
+   "follow_ups": [
+    "How would you rebuild trust afterwards?"
+   ]
+  },
+  {
+   "id": "ma-ownership-m-1",
+   "round_type": "managerial",
+   "topic": "ownership_m",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you took ownership of something that wasn't strictly your job.",
+   "follow_ups": [
+    "What happened to your own work meanwhile?"
+   ]
+  },
+  {
+   "id": "ma-client-1",
+   "round_type": "managerial",
+   "topic": "client",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "A client is angry because a release broke something important to them. You're on the call. What do you say and do?",
+   "follow_ups": [
+    "How do you stop it happening again?"
+   ]
+  },
+  {
+   "id": "ma-estimate-1",
+   "round_type": "managerial",
+   "topic": "estimate",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How do you estimate how long a task will take? Tell me about a time your estimate was badly off.",
+   "follow_ups": [
+    "How do you communicate uncertainty?"
+   ]
+  },
+  {
+   "id": "ma-scope-1",
+   "round_type": "managerial",
+   "topic": "scope",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Midway through a sprint, the product manager adds a big new requirement. How do you respond?",
+   "follow_ups": [
+    "How do you say no without damaging the relationship?"
+   ]
+  },
+  {
+   "id": "ma-mentoring-1",
+   "round_type": "managerial",
+   "topic": "mentoring",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Have you ever helped a junior or a classmate get up to speed? How did you approach it?",
+   "follow_ups": [
+    "How did you know it was working?"
+   ]
+  },
+  {
+   "id": "ma-production-issue-1",
+   "round_type": "managerial",
+   "topic": "production_issue",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "It's late at night and production is down. You're the first one online. Walk me through your first thirty minutes.",
+   "follow_ups": [
+    "What do you do the next day?"
+   ]
+  },
+  {
+   "id": "ma-decision-data-1",
+   "round_type": "managerial",
+   "topic": "decision_data",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "You need to make a decision quickly but don't have all the data. How do you decide?",
+   "follow_ups": [
+    "How do you know when you have enough information?"
+   ]
+  },
+  {
+   "id": "ma-feedback-m-1",
+   "round_type": "managerial",
+   "topic": "feedback_m",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How do you give difficult feedback to a peer?",
+   "follow_ups": [
+    "Tell me about a time you actually did it."
+   ]
+  },
+  {
+   "id": "ma-process-1",
+   "round_type": "managerial",
+   "topic": "process",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a process on your team that wasn't working. What did you change?",
+   "follow_ups": [
+    "How did you get people to adopt it?"
+   ]
+  },
+  {
+   "id": "ma-tradeoff-1",
+   "round_type": "managerial",
+   "topic": "tradeoff",
+   "difficulty": 3,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "Tell me about a time you had to trade quality for speed. How did you decide, and what happened?",
+   "follow_ups": [
+    "Did you go back and fix it?"
+   ]
+  },
+  {
+   "id": "ma-remote-1",
+   "round_type": "managerial",
+   "topic": "remote",
+   "difficulty": 2,
+   "companies": [
+    "google",
+    "microsoft",
+    "amazon",
+    "startup",
+    "general"
+   ],
+   "prompt": "How do you keep a distributed or remote team aligned on a project?",
+   "follow_ups": [
+    "What signals tell you alignment is slipping?"
+   ]
   }
  ]
 }
