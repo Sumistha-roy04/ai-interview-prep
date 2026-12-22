@@ -274,15 +274,15 @@ class InterviewSession:
             self.check_task = asyncio.create_task(self._check(s.turn, " ".join(s.user_text)))
 
     async def _check(self, turn: int, partial: str) -> None:
-        q = self.pacer.question_index
-        question = self.plan.questions[q - 1] if q and q <= len(self.plan.questions) else None
-        recent = [m for m in self.state.history if m["role"] != "system"][-6:]
-        messages = (
-            [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name)}]
-            + recent
-            + [{"role": "user", "content": candidate_message(partial + " ...")}]
-        )
         try:
+            q = self.pacer.question_index
+            question = self.plan.questions[q - 1] if q and q <= len(self.plan.questions) else None
+            recent = [m for m in self.state.history if m["role"] != "system"][-6:]
+            messages = (
+                [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name)}]
+                + recent
+                + [{"role": "user", "content": candidate_message(partial + " ...")}]
+            )
             text = ""
             async with asyncio.timeout(5):
                 async for delta in self.judge.stream(messages):

@@ -31,6 +31,18 @@ WHEN = {
         "choice can't meet the stated scale, they make a clear factual error, or they're stuck in detail that "
         "doesn't matter. Don't cut in for reasonable choices you'd simply probe later."
     ),
+    "technical": (
+        "Cut in if they state something clearly wrong or a misconception, confuse two concepts, or bluff about a "
+        "technology they claimed to know. Don't cut in for a minor slip or a definition you can probe later."
+    ),
+    "hr": (
+        "HR interviewers almost never interrupt. Cut in only if they're answering a different question or have "
+        "drifted far off topic."
+    ),
+    "managerial": (
+        "Cut in only if they're answering a different situation, talking in generalities at length with no "
+        "concrete action, or describing what others did with nothing about what they'd do themselves."
+    ),
     "behavioral": (
         "Behavioral interviewers rarely interrupt. Cut in only if they're answering a different question, "
         "talking hypothetically instead of about a real time it happened, or describing the team at length with "
@@ -51,7 +63,7 @@ Decide whether a real interviewer would interrupt right now.
 
 {q}{notes}
 
-{WHEN[round_type]}
+{WHEN.get(round_type, WHEN["behavioral"])}
 
 Reply with JSON only, on one line:
 {{"interrupt": false}}

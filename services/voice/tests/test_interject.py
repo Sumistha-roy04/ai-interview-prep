@@ -20,3 +20,13 @@ def test_limits_per_question():
     st.interjected(200, "Q1")
     assert not st.may_interject(400, "Q1")  # two per question at most
     assert st.may_interject(400, "Q2")
+
+
+def test_every_round_has_interjection_guidance():
+    from app.interject import WHEN, judge_prompt
+    from app.question_bank import ROUNDS
+
+    for rnd in ROUNDS:
+        assert rnd in WHEN
+        assert judge_prompt(rnd, None, "Maya")
+    assert judge_prompt("some_new_round", None, "Maya")  # unknown rounds fall back instead of raising
