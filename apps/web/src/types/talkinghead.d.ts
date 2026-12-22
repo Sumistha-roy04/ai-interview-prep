@@ -13,11 +13,37 @@ declare module "@met4citizen/talkinghead" {
     lipsyncLang?: string;
     baseline?: Record<string, number>;
   };
+  type Range = number | (number | null)[] | null;
+  export type MoodTemplate = {
+    baseline: Record<string, number>;
+    speech: Record<string, number>;
+    anims: { name: string; delay?: Range; dt?: Range[]; vs?: Record<string, unknown[]> }[];
+  };
+  export type PoseTemplate = { standing?: boolean; props: Record<string, { x: number; y: number; z: number }> };
   export class TalkingHead {
     constructor(node: HTMLElement, options?: Record<string, unknown>);
     audioCtx: AudioContext;
     lipsync: Record<string, unknown>;
-    showAvatar(avatar: AvatarConfig, onprogress?: (ev: ProgressEvent) => void): Promise<void>;
+    showAvatar(
+      avatar: AvatarConfig,
+      onprogress?: ((ev: ProgressEvent) => void) | null,
+      onpreprocess?: ((gltf: { scene: import("three").Group }) => void) | null,
+    ): Promise<void>;
+    opt: { update: ((dt: number) => void) | null };
+    armature: import("three").Object3D;
+    objectHips: import("three").Object3D;
+    objectHead: import("three").Object3D;
+    objectLeftEye: import("three").Object3D;
+    objectRightEye: import("three").Object3D;
+    renderer: import("three").WebGLRenderer;
+    controls: { enabled: boolean; target: import("three").Vector3 };
+    cameraClock: number | null;
+    mtAvatar: Record<string, { realtime: number | null; needsUpdate: boolean }>;
+    animMoods: Record<string, MoodTemplate>;
+    poseTemplates: Record<string, PoseTemplate>;
+    poseName: string;
+    poseCurrentTemplate: PoseTemplate;
+    setPoseFromTemplate(template: PoseTemplate | null, ms?: number): void;
     speakAudio(r: SpeakAudioInput, opt?: Record<string, unknown>, onsubtitles?: ((s: string) => void) | null): void;
     stopSpeaking(): void;
     setMood(mood: string): void;

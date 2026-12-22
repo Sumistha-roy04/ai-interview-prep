@@ -11,8 +11,3 @@ export const supabaseConfig = (() => {
 })();
 
 export const voiceServiceUrl = process.env.NEXT_PUBLIC_VOICE_SERVICE_URL ?? "http://localhost:8000";
-
-/** CC0 MPFB avatar from the TalkingHead repo. Override with a self-hosted GLB in production. */
-export const defaultAvatarUrl =
-  process.env.NEXT_PUBLIC_AVATAR_URL ??
-  "https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb";

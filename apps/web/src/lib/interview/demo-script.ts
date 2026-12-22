@@ -9,7 +9,7 @@ export const DEMO_SCRIPT: ScriptLine[] = [
   {
     id: "greeting",
     phase: "greeting",
-    text: "Hi, I'm Maya, and I'll be your interviewer today. Thanks for making the time. To start, could you tell me a little about yourself?",
+    text: "Hi, I'm {name}, and I'll be your interviewer today. Thanks for making the time. To start, could you tell me a little about yourself?",
   },
   {
     id: "project",
@@ -33,8 +33,10 @@ export const DEMO_SCRIPT: ScriptLine[] = [
   },
 ];
 
-export function lineForTurn(turn: number, script: ScriptLine[] = DEMO_SCRIPT): ScriptLine | null {
-  return turn >= 1 && turn <= script.length ? script[turn - 1] : null;
+export function lineForTurn(turn: number, script: ScriptLine[] = DEMO_SCRIPT, name = "Maya"): ScriptLine | null {
+  if (turn < 1 || turn > script.length) return null;
+  const line = script[turn - 1];
+  return { ...line, text: line.text.replace("{name}", name) };
 }
 
 export function isLastLine(turn: number, script: ScriptLine[] = DEMO_SCRIPT): boolean {

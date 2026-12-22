@@ -6,15 +6,17 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
 
 | Office | Video call |
 | --- | --- |
-| ![Office room](docs/week2-office.png) | ![Video-call room](docs/week2-video-call.png) |
+| ![Office room](docs/interviewer-office.jpg) | ![Video-call room](docs/interviewer-call.jpg) |
 
 ![Interview setup](docs/week4-setup.png)
 
 ## What works today
 
 - **Interview room** at `/interview/room`: a lip-synced 3D interviewer (TalkingHead + Three.js) in two presets:
-  - **Office**: a procedural 3D room (desk, laptop, window with skyline, bookshelf, plant, daylight), zero extra download.
-  - **Video call**: Meet/Teams-style framing on a soft virtual background.
+  - **Office**: across the desk, with the interviewer's hands, notebook and coffee on a real 3D desk.
+  - **Video call**: Meet/Teams-style framing in front of a bookcase.
+- **Four interviewers**, one per company mode, in business wear. They sit at the desk, gesture while they talk, nod while you talk, hold eye contact and glance away to think. Arms are placed with two-bone IK every frame and gaze is split between head and eyes (`src/components/room/interviewer-body.ts`). Each character is a 4 to 6 MB GLB served by the app, downloaded with retries.
+- **Room backdrops** are path-traced once in Blender with real depth of field and shipped as ~35 KB images, so the browser only renders the person and the desk. `tools/avatar-pipeline` rebuilds the characters and rooms.
 - **Call experience**: pre-join screen, webcam self-view tile (ring lights up while you talk), call timer, mute, camera, captions and Leave buttons.
 - **Turn-taking**: a tested state machine (`idle → speaking → listening → thinking → speaking …`) driven by mic voice-activity detection. The interviewer nods while you talk, waits for you to finish, takes a 300–600 ms "thinking" beat (glancing away), then replies. Talking over her interrupts her (barge-in).
 - **Live voice interview** (needs Deepgram + Groq keys in `services/voice/.env`): your mic streams to the voice service, which runs a full behavioral interview with follow-ups:
@@ -108,5 +110,5 @@ cd services/voice && python -m pytest -q
 ## Credits
 
 - [TalkingHead](https://github.com/met4citizen/TalkingHead) by Mika Suominen (MIT).
-- Default avatar `mpfb.glb` from the TalkingHead repo, made with Blender + MPFB, CC0.
+- Interviewer characters converted from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, licence in `apps/web/public/avatars/LICENSE.txt`).
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT).

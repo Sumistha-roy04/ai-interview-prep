@@ -12,6 +12,7 @@ import { isLastLine, lineForTurn } from "@/lib/interview/demo-script";
 import { formatDuration } from "@/lib/interview/format";
 import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type VoiceSource } from "./InterviewerAvatar";
 import { SelfView } from "./SelfView";
+import { avatarUrlFor } from "./interviewer-cast";
 import { LiveSession } from "@/lib/voice/live-session";
 import { COMPANY_MODES, DEFAULT_CONFIG, ROUNDS, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
 import { InterviewRecorder, type SaveStatus } from "@/lib/interview/recorder";
@@ -83,7 +84,7 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
   // Speak the line for the current turn whenever the machine enters "speaking".
   useEffect(() => {
     if (mode !== "scripted" || machine.state !== "speaking") return;
-    const line = lineForTurn(machine.turn);
+    const line = lineForTurn(machine.turn, undefined, interviewer);
     if (!line) return;
     let cancelled = false;
     const turn = machine.turn;
@@ -97,7 +98,7 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
     return () => {
       cancelled = true;
     };
-  }, [mode, machine.state, machine.turn]);
+  }, [mode, machine.state, machine.turn, interviewer]);
 
   // Barge-in: the candidate started talking over the interviewer.
   useEffect(() => {
@@ -209,6 +210,7 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
 
   const join = useCallback(async () => {
     setJoining(true);
+    setInterviewer(interviewerFor(config.company));
     // getUserMedia and AudioContext.resume both need this click (browser autoplay rules).
     const ctx = avatarRef.current?.audioContext();
     await ctx?.resume();
@@ -265,16 +267,10 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <div
-        className={cn(
-          "relative aspect-video w-full overflow-hidden rounded-xl border",
-          preset === "office"
-            ? "bg-[#d8d2c6]"
-            : "bg-[radial-gradient(ellipse_at_center,_#4b5563_0%,_#1f2937_70%)]",
-        )}
-      >
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border">
         <InterviewerAvatar
           ref={avatarRef}
+          avatarUrl={avatarUrlFor(config.company)}
           preset={preset}
           state={machine.state}
           onReady={() => setAvatarReady(true)}
