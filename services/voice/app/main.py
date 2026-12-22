@@ -6,14 +6,17 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .config import settings
+from .evaluation import EvaluateRequest, evaluate
 from .llm import GroqLLM
+from .llm_json import QuotaExhausted
 from .question_bank import build_plan
+from .service_auth import require_service
 from .session import InterviewSession
 from .stt import DeepgramStream
 from .tts import TtsProvider, build_provider
@@ -100,6 +103,27 @@ async def tts(req: TtsRequest) -> TtsResponse:
         provider=speech.provider,
         synth_ms=speech.synth_ms,
     )
+
+
+@app.post("/evaluate", dependencies=[Depends(require_service)])
+async def evaluate_interview(req: EvaluateRequest) -> dict:
+    """Scores a finished interview. Called by the web server, never by the browser."""
+    if not settings.groq_api_key:
+        raise HTTPException(status_code=503, detail="GROQ_API_KEY is not set")
+    started = time.monotonic()
+    try:
+        result = await evaluate(req)
+    except QuotaExhausted as e:
+        wait = max(1, round(e.retry_after_s))
+        raise HTTPException(status_code=429, detail="model quota used up", headers={"Retry-After": str(wait)})
+    except Exception:
+        log.exception("evaluation failed")
+        raise HTTPException(status_code=502, detail="evaluation failed")
+    log.info(
+        "evaluated %s round: %d turns, scored=%s, models=%s, %.1f s",
+        req.round, len(req.turns), result["scored"], result.get("models"), time.monotonic() - started,
+    )
+    return result
 
 
 def make_stt():

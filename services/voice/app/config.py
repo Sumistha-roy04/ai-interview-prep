@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     groq_spare_model: str = "qwen/qwen3.8-27b"
     # The interviewer may cut in mid-answer when the candidate is clearly off track (uses the fallback model).
     interjections_enabled: bool = True
+    # Shared with the web server (same name there) for its own calls, like scoring. Leave empty when both run on
+    # one computer: then only direct calls from that computer are accepted.
+    service_secret: str = ""
     max_session_minutes: int = 15
     interview_minutes: int = 10
 
