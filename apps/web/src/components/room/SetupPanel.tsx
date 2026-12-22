@@ -1,0 +1,129 @@
+"use client";
+
+import Image from "next/image";
+import { FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field, Segmented, Select } from "@/components/ui/form";
+import { COMPANY_MODES, ROUNDS, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
+import { portraitFor } from "./interviewer-cast";
+import type { ScenePreset } from "./InterviewerAvatar";
+
+const LEVELS = ["Warm-up", "Easy", "Medium", "Hard", "Very hard"];
+
+const choice =
+  "flex cursor-pointer rounded-lg border border-input transition-colors hover:bg-accent has-checked:border-ring has-checked:bg-accent has-checked:ring-1 has-checked:ring-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/60 has-disabled:cursor-default has-disabled:opacity-60";
+
+export function SetupPanel({
+  config,
+  onChange,
+  preset,
+  onPreset,
+  joining,
+  ready,
+  onJoin,
+}: {
+  config: InterviewConfig;
+  onChange: (c: InterviewConfig) => void;
+  preset: ScenePreset;
+  onPreset: (p: ScenePreset) => void;
+  joining: boolean;
+  ready: boolean;
+  onJoin: () => void;
+}) {
+  const company = COMPANY_MODES.find((c) => c.id === config.company)!;
+  return (
+    <div className="flex flex-col gap-5">
+      <fieldset disabled={joining} className="min-w-0">
+        <legend className="mb-1.5 text-sm font-medium">Company</legend>
+        <div className="grid grid-cols-5 gap-1.5">
+          {COMPANY_MODES.map((c) => (
+            <label key={c.id} className={`${choice} min-w-0 flex-col items-center overflow-hidden pb-1.5`}>
+              <input
+                type="radio"
+                name="company"
+                className="sr-only"
+                checked={config.company === c.id}
+                onChange={() => onChange({ ...config, company: c.id })}
+              />
+              <span className="w-full bg-[#2f5a5e]">
+                <Image src={portraitFor(c.id)} alt="" width={96} height={96} className="aspect-square w-full object-cover" />
+              </span>
+              <span className="mt-1.5 max-w-full truncate px-0.5 text-xs font-medium">{c.label}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">{company.interviewer}.</span> {company.blurb}.
+        </p>
+      </fieldset>
+
+      {config.resume ? (
+        <div className="flex items-center gap-3 rounded-lg border border-input p-3">
+          <FileText aria-hidden className="size-5 shrink-0 text-link" />
+          <div className="min-w-0 text-sm">
+            <p className="truncate font-semibold">{config.resume.fileName}</p>
+            <p className="text-muted-foreground">
+              {config.resume.questionIds.length} {config.resume.questionIds.length === 1 ? "question" : "questions"} from your resume
+            </p>
+          </div>
+        </div>
+      ) : (
+        <fieldset disabled={joining} className="min-w-0">
+          <legend className="mb-1.5 text-sm font-medium">Round</legend>
+          <div className="grid grid-cols-2 gap-1.5">
+            {ROUNDS.map((r) => (
+              <label key={r.id} className={`${choice} min-h-11 items-center px-3 py-1.5`}>
+                <input
+                  type="radio"
+                  name="round"
+                  className="sr-only"
+                  checked={config.round === r.id}
+                  onChange={() => onChange({ ...config, round: r.id })}
+                />
+                {/* The part in brackets is in the description below. */}
+                <span className="text-sm font-medium">{r.label.replace(/ \(.*\)$/, "")}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">{ROUNDS.find((r) => r.id === config.round)?.blurb}.</p>
+        </fieldset>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Difficulty">
+          <Select
+            value={config.difficulty}
+            disabled={joining}
+            onChange={(e) => onChange({ ...config, difficulty: Number(e.target.value) })}
+          >
+            {LEVELS.map((label, i) => (
+              <option key={label} value={i + 1}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Segmented
+          label="Room"
+          name="room"
+          value={preset}
+          onChange={onPreset}
+          options={[
+            { value: "office", label: "Office" },
+            { value: "call", label: "Call" },
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        <Button size="lg" onClick={onJoin} disabled={joining || !ready}>
+          {joining ? "Connecting…" : ready ? "Join interview" : `${interviewerFor(config.company)} is on the way…`}
+        </Button>
+        <p className="text-sm text-muted-foreground">
+          Takes about 10 minutes. Answer out loud, with headphones if you can, or type. Your camera stays on this device; only the
+          text transcript is saved.
+        </p>
+      </div>
+    </div>
+  );
+}

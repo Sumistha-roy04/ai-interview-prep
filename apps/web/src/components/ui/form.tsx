@@ -52,7 +52,7 @@ export function Segmented<T extends string | number>({
         {options.map((o) => (
           <label
             key={o.value}
-            className="flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-center text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-elevate has-disabled:cursor-default has-focus-visible:ring-[3px] has-focus-visible:ring-ring/60"
+            className="flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-center text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-elevate dark:has-checked:bg-input/50 has-disabled:cursor-default has-focus-visible:ring-[3px] has-focus-visible:ring-ring/60"
           >
             <input
               type="radio"

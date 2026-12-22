@@ -22,7 +22,13 @@ export const TECHNICAL_ROUNDS: readonly RoundType[] = ["technical", "coding", "s
 export type CompanyMode = (typeof COMPANY_MODES)[number]["id"];
 export type RoundType = (typeof ROUNDS)[number]["id"];
 
-export type InterviewConfig = { company: CompanyMode; round: RoundType; difficulty: number };
+export type InterviewConfig = {
+  company: CompanyMode;
+  round: RoundType;
+  difficulty: number;
+  /** Set when the questions come from an uploaded resume instead of the question bank. */
+  resume?: { id: string; fileName: string; questionIds: string[] };
+};
 export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "behavioral", difficulty: 3 };
 
 export function isCompanyMode(v: unknown): v is CompanyMode {

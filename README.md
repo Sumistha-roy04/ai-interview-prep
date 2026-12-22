@@ -8,10 +8,11 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
 | --- | --- |
 | ![Office room](docs/interviewer-office.jpg) | ![Video-call room](docs/interviewer-call.jpg) |
 
-![Interview setup](docs/week4-setup.png)
+![Interview setup](docs/interview-setup.jpg)
 
 ## What works today
 
+- **Design system** in light and dark, with a sidebar app frame that becomes an icon rail on tablets and a drawer on phones. Tokens, components and charts are listed in [docs/design-system.md](docs/design-system.md).
 - **Interview room** at `/interview/room`: a lip-synced 3D interviewer (TalkingHead + Three.js) in two presets:
   - **Office**: across the desk, with the interviewer's hands, notebook and coffee on a real 3D desk.
   - **Video call**: Meet/Teams-style framing in front of a bookcase.

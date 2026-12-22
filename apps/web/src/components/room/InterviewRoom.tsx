@@ -1,25 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import Link from "next/link";
-import { Captions, CaptionsOff, Mic, MicOff, PhoneOff, Video, VideoOff, Monitor, Building2 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { SendHorizontal, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { useLocalMedia } from "@/lib/media/use-local-media";
 import { initialMachine, interviewReducer, thinkingDelayMs, type InterviewerState } from "@/lib/interview/state-machine";
 import { isLastLine, lineForTurn } from "@/lib/interview/demo-script";
-import { formatDuration } from "@/lib/interview/format";
 import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type VoiceSource } from "./InterviewerAvatar";
 import { SelfView } from "./SelfView";
+import { CallBar } from "./CallBar";
+import { EndScreen } from "./EndScreen";
+import { SetupPanel } from "./SetupPanel";
+import { TranscriptPanel, type TranscriptLine } from "./TranscriptPanel";
 import { avatarUrlFor } from "./interviewer-cast";
 import { LiveSession } from "@/lib/voice/live-session";
-import { COMPANY_MODES, DEFAULT_CONFIG, ROUNDS, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
+import { COMPANY_MODES, DEFAULT_CONFIG, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
 import { InterviewRecorder, type SaveStatus } from "@/lib/interview/recorder";
 import { medianLatencyMs, type ServerMessage, type TurnMetrics } from "@/lib/voice/protocol";
 
 type Mode = "live" | "scripted";
-type TranscriptLine = { who: "ai" | "you"; text: string };
 
 const STATE_LABEL: Record<InterviewerState, string> = {
   idle: "Waiting",
@@ -29,20 +31,25 @@ const STATE_LABEL: Record<InterviewerState, string> = {
   ended: "Interview ended",
 };
 
-const STATE_DOT: Record<InterviewerState, string> = {
-  idle: "bg-neutral-400",
-  speaking: "bg-sky-400",
-  listening: "bg-emerald-400",
-  thinking: "bg-amber-400",
-  ended: "bg-neutral-500",
+const SAVE_LABEL: Record<SaveStatus, string> = {
+  off: "Not saved (database not set up)",
+  saving: "Saving…",
+  saved: "Saved",
+  error: "Saving failed, retrying",
 };
 
+/** "Interview again" starts a new run with the same starting choices. */
 export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfig?: InterviewConfig } = {}) {
+  const [run, setRun] = useState(0);
+  return <Room key={run} initialConfig={initialConfig} onRestart={() => setRun((n) => n + 1)} />;
+}
+
+function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; onRestart: () => void }) {
   const avatarRef = useRef<InterviewerAvatarHandle>(null);
   const [machine, dispatch] = useReducer(interviewReducer, initialMachine);
   const media = useLocalMedia();
   const [preset, setPreset] = useState<ScenePreset>("office");
-  const [avatarReady, setAvatarReady] = useState(false);
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [captionsOn, setCaptionsOn] = useState(true);
@@ -162,8 +169,8 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
           mayaLineOpenRef.current = true;
           setTranscript((t) =>
             merge && t.at(-1)?.who === "ai"
-              ? [...t.slice(0, -1), { who: "ai", text: `${t.at(-1)!.text} ${msg.text}` }]
-              : [...t, { who: "ai", text: msg.text }],
+              ? [...t.slice(0, -1), { ...t.at(-1)!, text: `${t.at(-1)!.text} ${msg.text}` }]
+              : [...t, { who: "ai", text: msg.text, cutIn: msg.interjection }],
           );
         }
         dispatch({ type: "REPLY_READY" });
@@ -183,7 +190,7 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
         break;
       case "turn_end":
         setUserCaption("");
-        setTranscript((t) => [...t, { who: "you", text: msg.text }]);
+        setTranscript((t) => [...t, { who: "you", text: msg.text, cutIn: msg.cut_in }]);
         recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id);
         userStartRef.current = null;
         dispatch({ type: "USER_STOP" });
@@ -247,7 +254,10 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
     dispatch({ type: "JOIN" });
   }, [media, onServerMessage, config]);
 
-  const leave = useCallback(() => dispatch({ type: "END" }), []);
+  const leave = useCallback(() => {
+    avatarRef.current?.stop(); // now, because the end screen replaces the avatar
+    dispatch({ type: "END" });
+  }, []);
 
   /** Typed answers (live mode): the alternative to speaking, sent as one whole turn. */
   const sendTextAnswer = useCallback((text: string) => {
@@ -259,301 +269,239 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
     return true;
   }, []);
 
-  const inCall = machine.state !== "idle";
   const elapsed = startedAt ? now - startedAt : 0;
   const totalMs = totalMinutes ? totalMinutes * 60_000 : null;
   const remainingMs = totalMs !== null ? Math.max(0, totalMs - elapsed) : null;
   const median = medianLatencyMs(metrics);
+  const avatarUrl = avatarUrlFor(config.company);
+  const avatarReady = readyUrl === avatarUrl;
+  const inCall = machine.state !== "idle";
+  const name = inCall ? interviewer : interviewerFor(config.company);
+  const companyLabel = COMPANY_MODES.find((c) => c.id === config.company)!.label;
+  const aiCaption = machine.state === "speaking" && caption.turn === machine.turn ? caption.text : "";
+  const youCaption = mode === "live" && machine.state !== "speaking" ? userCaption : "";
+
+  if (machine.state === "ended") {
+    return <EndScreen interviewer={interviewer} elapsed={elapsed} onRestart={onRestart} />;
+  }
 
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl border">
-        <InterviewerAvatar
-          ref={avatarRef}
-          avatarUrl={avatarUrlFor(config.company)}
-          preset={preset}
-          state={machine.state}
-          onReady={() => setAvatarReady(true)}
-          onProgress={setProgress}
-          onError={setLoadError}
-        />
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="flex min-w-0 flex-col gap-3">
+        {/* The stage stays 16:9: the backdrops are rendered for that shape. */}
+        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-800 text-white shadow-elevate">
+          <InterviewerAvatar
+            ref={avatarRef}
+            avatarUrl={avatarUrl}
+            preset={preset}
+            state={machine.state}
+            onReady={() => setReadyUrl(avatarUrl)}
+            onProgress={setProgress}
+            onError={setLoadError}
+          />
 
-        {/* Top bar: interviewer name, state, timer */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3">
-          <div className="flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 text-xs text-white backdrop-blur">
-            <span className={cn("size-2 rounded-full", STATE_DOT[machine.state], machine.state === "speaking" && "animate-pulse")} />
-            <span className="font-medium">{machine.state === "idle" ? interviewerFor(config.company) : interviewer} · Interviewer</span>
-            <span className="text-white/70">{STATE_LABEL[machine.state]}</span>
+          <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-2 rounded-lg bg-[#0b1b1e]/75 px-2 py-1 text-xs backdrop-blur-sm sm:gap-2.5 sm:px-3 sm:py-1.5 sm:text-sm sm:top-4 sm:left-4">
+            {inCall && <VoiceMeter state={machine.state} />}
+            <span className="font-semibold">{name}</span>
+            <span role="status" className="text-white/80">
+              {inCall ? STATE_LABEL[machine.state] : companyLabel}
+            </span>
           </div>
+
           {inCall && (
-            <div
+            <SelfView
+              stream={media.stream}
+              camOn={media.camOn}
+              speaking={machine.userSpeaking || localVoice}
+              className="absolute top-2.5 right-2.5 aspect-[4/3] w-20 animate-fade sm:top-4 sm:right-4 sm:w-40 xl:w-48"
+            />
+          )}
+
+          {captionsOn && (aiCaption || youCaption) && (
+            <p
               className={cn(
-                "rounded-full bg-black/45 px-3 py-1 font-mono text-xs text-white backdrop-blur",
-                remainingMs !== null && remainingMs < 60_000 && machine.state !== "ended" && "bg-red-600/80",
+                "absolute inset-x-0 bottom-2.5 mx-auto w-fit max-w-[88%] rounded-lg bg-[#0b1b1e]/80 px-3 py-1.5 text-center text-xs text-pretty sm:bottom-5 sm:max-w-[70%] sm:px-4 sm:py-2 sm:text-base",
+                !aiCaption && "text-white/85",
               )}
-              aria-label={remainingMs !== null ? "Time left" : "Call timer"}
             >
-              {remainingMs !== null ? `${formatDuration(remainingMs)} left` : formatDuration(elapsed)}
+              {!aiCaption && <span className="font-semibold">You: </span>}
+              {aiCaption || youCaption}
+            </p>
+          )}
+
+          {!avatarReady && !loadError && (
+            <div role="status" className="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-black/60 to-transparent p-4 pt-12 text-sm">
+              {name} is on the way
+              <div className="h-1 overflow-hidden rounded-full bg-white/25">
+                <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
+          {loadError && (
+            <div role="alert" className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-[#0b1b1e]/85 p-6 text-center text-sm">
+              <p>
+                {name} couldn&apos;t be loaded. Check your connection and try again. ({loadError})
+              </p>
+              <Button onClick={() => window.location.reload()}>Reload</Button>
             </div>
           )}
         </div>
 
-        {/* Self view */}
-        {inCall && machine.state !== "ended" && (
-          <SelfView
-            stream={media.stream}
+        {!inCall && <WhatToExpect name={name} />}
+        {inCall && (
+          <CallBar
+            elapsed={elapsed}
+            remaining={remainingMs}
+            micOn={media.micOn}
             camOn={media.camOn}
-            speaking={machine.userSpeaking || localVoice}
-            className="absolute right-3 bottom-16 aspect-[4/3] w-36 sm:w-48"
+            captionsOn={captionsOn}
+            onMic={media.toggleMic}
+            onCam={media.toggleCam}
+            onCaptions={() => setCaptionsOn((c) => !c)}
+            onLeave={leave}
           />
         )}
 
-        {/* Captions */}
-        {captionsOn && caption.turn === machine.turn && caption.text && machine.state === "speaking" && (
-          <div className="absolute inset-x-[12%] bottom-16 rounded-md bg-black/65 px-3 py-2 text-center text-sm text-white">
-            {caption.text}
-          </div>
+        {notice && <Notice>{notice}</Notice>}
+        {inCall && (media.status === "denied" || media.status === "unavailable") && (
+          <Notice>
+            {media.status === "denied" ? "Your camera and mic are blocked" : "No camera or mic was found"}, so {name} can&apos;t
+            hear you. {media.status === "denied" ? "Allow them in your browser's address bar" : "Plug one in"}, then leave and join again.
+          </Notice>
         )}
-
-        {captionsOn && userCaption && mode === "live" && machine.state !== "speaking" && (
-          <div className="absolute inset-x-[12%] bottom-16 rounded-md bg-black/50 px-3 py-2 text-center text-sm text-white/90 italic">
-            {userCaption}
-          </div>
-        )}
-
-        {/* Overlays: loading, error, pre-join, ended */}
-        {!avatarReady && !loadError && (
-          <div className="absolute inset-0 grid place-items-center bg-black/20 text-sm text-white">
-            Getting the room ready… {progress > 0 && `${progress}%`}
-          </div>
-        )}
-        {loadError && (
-          <div className="absolute inset-0 grid place-items-center bg-black/50 p-6 text-center text-sm text-white">
-            Couldn&apos;t load the interviewer: {loadError}
-          </div>
-        )}
-        {avatarReady && machine.state === "idle" && (
-          <div className="absolute inset-0 grid place-items-center bg-black/35 backdrop-blur-[2px]">
-            <div className="flex w-full max-w-md flex-col items-center gap-3 rounded-xl bg-background/95 p-5 text-center shadow-xl">
-              <div className="text-lg font-semibold">Set up your interview</div>
-              <InterviewSetup config={config} onChange={setConfig} disabled={joining} />
-              <Button size="lg" onClick={join} disabled={joining}>
-                {joining ? "Connecting…" : "Join interview"}
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Answer out loud; {interviewerFor(config.company)} waits until you finish. Headphones work best. Your
-                camera stays on this device; only the text transcript is saved, and only when saving is set up.
-              </p>
-            </div>
-          </div>
-        )}
-        {machine.state === "ended" && (
-          <div className="absolute inset-0 grid place-items-center bg-black/50 backdrop-blur-sm">
-            <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl bg-background/95 p-6 text-center shadow-xl">
-              <div className="text-lg font-semibold">Thanks for interviewing</div>
-              <p className="text-sm text-muted-foreground">
-                The interview lasted {formatDuration(elapsed)}
-                {median !== null && <>; {interviewer} replied in {(median / 1000).toFixed(1)} s on average</>}. Scored reports
-                arrive in week 6 of the build.
-              </p>
-              <Link href="/" className={buttonVariants({ variant: "outline" })}>
-                Back to home
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* Call controls */}
-        {inCall && machine.state !== "ended" && (
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 p-3">
-            <ControlButton label={media.micOn ? "Mute" : "Unmute"} active={media.micOn} onClick={media.toggleMic}>
-              {media.micOn ? <Mic /> : <MicOff />}
-            </ControlButton>
-            <ControlButton label={media.camOn ? "Turn camera off" : "Turn camera on"} active={media.camOn} onClick={media.toggleCam}>
-              {media.camOn ? <Video /> : <VideoOff />}
-            </ControlButton>
-            <ControlButton label={captionsOn ? "Hide captions" : "Show captions"} active={captionsOn} onClick={() => setCaptionsOn((c) => !c)}>
-              {captionsOn ? <Captions /> : <CaptionsOff />}
-            </ControlButton>
-            <Button variant="destructive" className="h-10 rounded-full px-5" onClick={leave}>
-              <PhoneOff /> Leave
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {mode === "live" && inCall && machine.state !== "ended" && (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (sendTextAnswer(typed)) setTyped("");
-          }}
-        >
-          <input
-            value={typed}
-            onChange={(e) => {
-              if (!typed && e.target.value) typingStartRef.current = Date.now();
-              setTyped(e.target.value);
-            }}
-            placeholder="Prefer typing? Write your answer and press Enter"
-            aria-label="Type your answer"
-            className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
-            maxLength={4000}
-          />
-          <Button type="submit" size="sm" disabled={!typed.trim()}>
-            Send
-          </Button>
-        </form>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Room:</span>
-        <Button size="sm" variant={preset === "office" ? "default" : "outline"} onClick={() => setPreset("office")}>
-          <Building2 /> Office
-        </Button>
-        <Button size="sm" variant={preset === "call" ? "default" : "outline"} onClick={() => setPreset("call")}>
-          <Monitor /> Video call
-        </Button>
         {mode && (
-          <Badge variant={mode === "live" ? "default" : "outline"} className="ml-auto">
-            {mode === "live" ? "Live interview" : "Scripted demo (voice service offline or no keys)"}
-          </Badge>
-        )}
-        {median !== null && <Badge variant="outline">Reply latency (median): {(median / 1000).toFixed(2)} s</Badge>}
-        {voice && (
-          <Badge variant="secondary">
-            {voice === "kokoro" ? "Voice: Kokoro (voice service)" : "Voice: browser, approximate lip-sync"}
-          </Badge>
-        )}
-        {mode === "live" && (
-          <Badge variant="outline">
-            {saveStatus === "off"
-              ? "Transcript not saved (database not set up)"
-              : saveStatus === "error"
-                ? "Saving failed, retrying"
-                : saveStatus === "saving"
-                  ? "Saving…"
-                  : "Transcript saved"}
-          </Badge>
-        )}
-        {notice && <Badge variant="outline">{notice}</Badge>}
-        {media.status === "denied" && (
-          <Badge variant="outline">Camera and mic blocked: {interviewer} can&apos;t hear you, so use the Leave button to finish.</Badge>
+          <details className="px-1 text-sm text-muted-foreground">
+            <summary className="w-fit hover:text-foreground">
+              {mode === "live" ? "Live interview" : "Scripted demo"}
+              {mode === "live" && ` · ${SAVE_LABEL[saveStatus]}`}
+            </summary>
+            <dl className="mt-2 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1">
+              <dt>Room</dt>
+              <dd>
+                <button type="button" className="text-link underline-offset-4 hover:underline" onClick={() => setPreset(preset === "office" ? "call" : "office")}>
+                  Switch to {preset === "office" ? "video call" : "office"}
+                </button>
+              </dd>
+              {voice && (
+                <>
+                  <dt>Voice</dt>
+                  <dd>{voice === "kokoro" ? "Kokoro (voice service)" : "Browser, approximate lip-sync"}</dd>
+                </>
+              )}
+              {median !== null && (
+                <>
+                  <dt>Typical reply time</dt>
+                  <dd>{(median / 1000).toFixed(2)} s</dd>
+                </>
+              )}
+            </dl>
+          </details>
         )}
       </div>
-      {mode === "live" && transcript.length > 0 && (
-        <details className="rounded-lg border p-3 text-sm" open>
-          <summary className="cursor-pointer font-medium">Transcript</summary>
-          <ol className="mt-2 flex max-h-64 flex-col gap-1.5 overflow-y-auto">
-            {transcript.map((l, i) => (
-              <li key={i}>
-                <span className={cn("font-medium", l.who === "ai" ? "text-sky-600" : "text-emerald-600")}>
-                  {l.who === "ai" ? interviewer : "You"}:
-                </span>{" "}
-                {l.text}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+
+      {/* On wide screens the panel matches the stage's height and its transcript scrolls inside. */}
+      <Card className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <CardContent className={cn("flex flex-col", inCall && "lg:h-[min(36rem,calc(100dvh-6rem))]")}>
+          {inCall ? (
+            <TranscriptPanel
+              lines={transcript}
+              interviewer={name}
+              pending={youCaption}
+              empty={
+                mode === "scripted"
+                  ? `This is a scripted demo, because the voice service is offline or has no keys. ${name} asks set questions and waits while you answer.`
+                  : "What you both say will appear here."
+              }
+              footer={
+                mode === "live" && (
+                  <form
+                    className="flex items-end gap-2 border-t pt-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (sendTextAnswer(typed)) setTyped("");
+                    }}
+                  >
+                    <Textarea
+                      value={typed}
+                      onChange={(e) => {
+                        if (!typed && e.target.value) typingStartRef.current = Date.now();
+                        setTyped(e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        // Enter sends, Shift+Enter adds a line.
+                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          e.currentTarget.form?.requestSubmit();
+                        }
+                      }}
+                      rows={2}
+                      placeholder="Or type your answer"
+                      aria-label="Type your answer"
+                      className="min-h-0 resize-none"
+                      maxLength={4000}
+                    />
+                    <Button type="submit" size="icon" aria-label="Send answer" title="Send answer" disabled={!typed.trim()}>
+                      <SendHorizontal />
+                    </Button>
+                  </form>
+                )
+              }
+            />
+          ) : (
+            <SetupPanel
+              config={config}
+              onChange={setConfig}
+              preset={preset}
+              onPreset={setPreset}
+              joining={joining}
+              ready={avatarReady}
+              onJoin={join}
+            />
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-function ControlButton({
-  label,
-  active,
-  onClick,
-  children,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+function WhatToExpect({ name }: { name: string }) {
+  const facts = [
+    ["It's a conversation", `${name} asks one question at a time and follows up on what you actually said.`],
+    ["Expect interruptions", "If you drift off track, you'll be stopped with a redirect or a hint."],
+    ["You can cut in too", `Start talking while ${name} is speaking and you'll have the floor.`],
+  ];
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={cn(
-        "grid size-10 place-items-center rounded-full text-white backdrop-blur transition-colors [&_svg]:size-5",
-        active ? "bg-neutral-700/80 hover:bg-neutral-600/80" : "bg-red-600 hover:bg-red-500",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function InterviewSetup({
-  config,
-  onChange,
-  disabled,
-}: {
-  config: InterviewConfig;
-  onChange: (c: InterviewConfig) => void;
-  disabled: boolean;
-}) {
-  const company = COMPANY_MODES.find((c) => c.id === config.company)!;
-  const round = ROUNDS.find((r) => r.id === config.round)!;
-  return (
-    <div className="flex w-full flex-col gap-3 text-left">
-      <fieldset className="flex flex-col gap-1.5" disabled={disabled}>
-        <legend className="mb-1 text-xs font-medium text-muted-foreground">Company</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {COMPANY_MODES.map((c) => (
-            <Button
-              key={c.id}
-              type="button"
-              size="sm"
-              variant={config.company === c.id ? "default" : "outline"}
-              aria-pressed={config.company === c.id}
-              onClick={() => onChange({ ...config, company: c.id })}
-            >
-              {c.label}
-            </Button>
-          ))}
+    <dl className="mt-3 hidden gap-6 px-1 lg:grid lg:grid-cols-3">
+      {facts.map(([title, body]) => (
+        <div key={title} className="flex flex-col gap-1 border-t pt-3 text-sm">
+          <dt className="font-semibold">{title}</dt>
+          <dd className="text-muted-foreground">{body}</dd>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {company.interviewer}: {company.blurb}
-        </p>
-      </fieldset>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
-          Round
-          <select
-            className="h-9 rounded-md border bg-background px-2 text-sm text-foreground"
-            value={config.round}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...config, round: e.target.value as InterviewConfig["round"] })}
-          >
-            {ROUNDS.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
-          Difficulty
-          <select
-            className="h-9 rounded-md border bg-background px-2 text-sm text-foreground"
-            value={config.difficulty}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...config, difficulty: Number(e.target.value) })}
-          >
-            {[1, 2, 3, 4, 5].map((d) => (
-              <option key={d} value={d}>
-                {["", "Warm-up", "Easy", "Medium", "Hard", "Very hard"][d]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p className="text-xs text-muted-foreground">{round.blurb}. About 10 minutes.</p>
-    </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Five bars that move while the interviewer talks and rest otherwise. */
+function VoiceMeter({ state }: { state: InterviewerState }) {
+  return (
+    <span aria-hidden className="flex h-4 items-center gap-0.5">
+      {[0, 180, 60, 240, 120].map((delay) => (
+        <span
+          key={delay}
+          className={cn("h-full w-[3px] rounded-full", state === "listening" ? "bg-[#4cc79a]" : "bg-primary", state !== "speaking" && "scale-y-25")}
+          style={state === "speaking" ? { animation: `voice 0.7s ease-in-out ${delay}ms infinite` } : undefined}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="alert" className="flex animate-rise items-start gap-2.5 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-sm">
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
+      <span>{children}</span>
+    </p>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/form";
 import { createClient } from "@/lib/supabase/client";
 import { safeNextPath } from "@/lib/safe-redirect";
 
@@ -62,28 +63,38 @@ export function LoginForm() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <form onSubmit={passwordAuth} className="flex flex-col gap-2">
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-          className="h-9 rounded-md border bg-background px-3 text-sm"
-        />
-        <input
-          type="password"
-          required
-          minLength={6}
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password (6+ characters)"
-          className="h-9 rounded-md border bg-background px-3 text-sm"
-        />
-        <Button type="submit" disabled={busy}>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl font-semibold tracking-tight">{mode === "signup" ? "Create your account" : "Sign in"}</h1>
+        <p className="text-muted-foreground">Keep your interviews and see how you improve.</p>
+      </div>
+      <form onSubmit={passwordAuth} className="flex flex-col gap-4">
+        <Field label="Email">
+          <Input
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </Field>
+        <Field label="Password" hint={mode === "signup" ? "At least 6 characters" : undefined}>
+          <Input
+            type="password"
+            required
+            minLength={6}
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+        {message && (
+          <p role="alert" className="rounded-md border border-warn/40 bg-warn/10 px-3 py-2.5 text-sm">
+            {message}
+          </p>
+        )}
+        <Button type="submit" size="lg" disabled={busy}>
           {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
         </Button>
       </form>
@@ -93,14 +104,15 @@ export function LoginForm() {
           setMode(mode === "signup" ? "signin" : "signup");
           setMessage(null);
         }}
-        className="text-center text-sm text-muted-foreground underline"
+        className="w-fit self-center rounded-sm text-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/60"
       >
         {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
       </button>
-      <div className="text-center text-xs text-muted-foreground">or</div>
-      <Button variant="outline" onClick={() => oauth("google")}>Continue with Google</Button>
-      <Button variant="outline" onClick={() => oauth("github")}>Continue with GitHub</Button>
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
+      <div className="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">or</div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button variant="outline" onClick={() => oauth("google")}>Continue with Google</Button>
+        <Button variant="outline" onClick={() => oauth("github")}>Continue with GitHub</Button>
+      </div>
     </div>
   );
 }

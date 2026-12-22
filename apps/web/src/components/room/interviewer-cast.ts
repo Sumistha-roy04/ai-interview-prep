@@ -12,3 +12,8 @@ const CAST: Record<CompanyMode, string> = {
 export function avatarUrlFor(company: CompanyMode): string {
   return process.env.NEXT_PUBLIC_AVATAR_URL || `/avatars/${CAST[company]}.glb`;
 }
+
+/** Head-and-shoulders still of the interviewer, on a transparent background. */
+export function portraitFor(company: CompanyMode): string {
+  return `/interviewers/${CAST[company]}.webp`;
+}

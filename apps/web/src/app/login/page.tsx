@@ -1,6 +1,6 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in · Interview Room" };
@@ -9,18 +9,22 @@ export default function LoginPage() {
   return (
     <>
       <SiteHeader />
-      <main className="grid flex-1 place-items-center px-4 py-16">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Sign in</CardTitle>
-            <CardDescription>Save your interviews, reports and resume reviews.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Suspense>
-              <LoginForm />
-            </Suspense>
-          </CardContent>
-        </Card>
+      <main className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="mx-auto flex w-full max-w-md flex-col justify-center gap-6 px-4 py-12 sm:px-6">
+          <Suspense>
+            <LoginForm />
+          </Suspense>
+        </div>
+        <div className="relative hidden bg-sidebar lg:block">
+          <Image
+            src="/interviewers/hero.webp"
+            alt=""
+            fill
+            preload
+            sizes="55vw"
+            className="object-cover"
+          />
+        </div>
       </main>
     </>
   );
