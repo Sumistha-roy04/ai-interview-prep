@@ -63,6 +63,7 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
   const [config, setConfig] = useState<InterviewConfig>(initialConfig);
   const [totalMinutes, setTotalMinutes] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
+  const typingStartRef = useRef<number | null>(null); // a typed answer "starts" at its first keystroke
   const askedIdsRef = useRef<string[]>([]); // main questions actually asked (adaptive plans can swap them)
   const aiQuestionRef = useRef<string | null>(null);
   const [interviewer, setInterviewer] = useState("Maya");
@@ -173,7 +174,7 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
         mayaLineOpenRef.current = false; // the next reply starts a new transcript line
         break;
       case "user_start":
-        userStartRef.current = Date.now();
+        userStartRef.current ??= Date.now(); // a typed answer already set its first-keystroke time
         dispatch({ type: "USER_START" });
         break;
       case "transcript":
@@ -250,7 +251,8 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
   const sendTextAnswer = useCallback((text: string) => {
     const session = liveRef.current;
     if (!session || !text.trim()) return false;
-    userStartRef.current = Date.now();
+    userStartRef.current = typingStartRef.current ?? Date.now();
+    typingStartRef.current = null;
     session.sendText(text);
     return true;
   }, []);
@@ -394,7 +396,10 @@ export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfi
         >
           <input
             value={typed}
-            onChange={(e) => setTyped(e.target.value)}
+            onChange={(e) => {
+              if (!typed && e.target.value) typingStartRef.current = Date.now();
+              setTyped(e.target.value);
+            }}
             placeholder="Prefer typing? Write your answer and press Enter"
             aria-label="Type your answer"
             className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
