@@ -11,9 +11,13 @@ from pathlib import Path
 COMPANIES = ("google", "microsoft", "amazon", "startup", "general")
 ROUNDS = ("behavioral", "coding", "system_design")
 BANK_PATH = Path(__file__).parent / "data" / "questions.json"
+# Private notes the interviewer uses for coding and system design: example, constraints to give when asked,
+# graded hints, the expected solution, scale numbers and deep-dive areas. Never read out verbatim.
+NOTES_PATH = Path(__file__).parent / "data" / "interviewer_notes.json"
 
-# How many main questions per round. System design is one deep problem; coding is talk-through for now.
-QUESTIONS_PER_ROUND = {"behavioral": 3, "coding": 2, "system_design": 1}
+# How many main questions per round. In a 10-minute round, one coding problem done properly (clarify,
+# brute force, optimise, complexity, test) is closer to a real interview than two rushed ones.
+QUESTIONS_PER_ROUND = {"behavioral": 3, "coding": 1, "system_design": 1}
 
 # What a strong answer shows, by round. Used by the interviewer for follow-ups now and by the report in week 6.
 RUBRICS = {
@@ -47,6 +51,7 @@ class Question:
     companies: tuple[str, ...]
     prompt: str
     follow_ups: tuple[str, ...] = ()
+    notes: dict = field(default_factory=dict, hash=False, compare=False)
 
 
 @dataclass
@@ -62,12 +67,14 @@ class InterviewPlan:
 
 
 @lru_cache
-def load_bank(path: Path = BANK_PATH) -> tuple[Question, ...]:
+def load_bank(path: Path = BANK_PATH, notes_path: Path = NOTES_PATH) -> tuple[Question, ...]:
     data = json.loads(path.read_text())
+    notes = json.loads(notes_path.read_text())["notes"] if notes_path.exists() else {}
     return tuple(
         Question(
             id=q["id"], round_type=q["round_type"], topic=q["topic"], difficulty=q["difficulty"],
             companies=tuple(q["companies"]), prompt=q["prompt"], follow_ups=tuple(q.get("follow_ups", [])),
+            notes=notes.get(q["id"], {}),
         )
         for q in data["questions"]
     )

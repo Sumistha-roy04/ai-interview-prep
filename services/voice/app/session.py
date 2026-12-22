@@ -21,7 +21,8 @@ from fastapi.concurrency import run_in_threadpool
 
 from .llm import ChatLLM
 from .personas import Persona, persona_for
-from .prompts import TIME_UP_NOTE, candidate_message, greeting, interviewer_system
+from .pacing import Pacer, strip_tags
+from .prompts import candidate_message, closing_line, greeting, interviewer_system
 from .question_bank import InterviewPlan, build_plan
 from .sentences import SentenceBuffer, normalize_for_speech
 from .stt import SttEvent, SttStream
@@ -31,6 +32,7 @@ log = logging.getLogger("voice.session")
 Send = Callable[[dict], Awaitable[None]]
 BARGE_IN_MIN_WORDS = 2
 MAX_REPLY_SENTENCES = 3  # a guard against rambling or multi-draft model output
+MAX_QUESTION_SENTENCES = 5  # presenting a new question (with its example) takes a little longer
 _META_RE = re.compile(r"\((?:note|n\.b\.|aside)[^)]*\)?", re.IGNORECASE)
 _CANDIDATE_TAG_RE = re.compile(r"</?\s*candidate\b", re.IGNORECASE)
 
@@ -71,6 +73,13 @@ def strip_end_marker(sentence: str) -> tuple[str, bool]:
     return sentence[: m.start()].strip(), True
 
 
+_GOODBYE_RE = re.compile(r"\b(bye|goodbye|take care|thank(s| you)|have a (good|great|nice))\b", re.IGNORECASE)
+
+
+def _says_goodbye(text: str) -> bool:
+    return bool(_GOODBYE_RE.search(text))
+
+
 def _ms(a: float, b: float) -> int:
     return round((b - a) * 1000)
 
@@ -90,7 +99,7 @@ class InterviewSession:
         self.persona: Persona = persona_for(self.plan.company)
         self.minutes = minutes
         self.started_at = clock()
-        self.time_up_sent = False
+        self.pacer = Pacer(len(self.plan.questions), minutes, self.started_at, self.plan.round_type)
         self.send = send
         self.stt = stt
         self.llm = llm
@@ -180,27 +189,26 @@ class InterviewSession:
             prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
         else:
             s.history.append({"role": "user", "content": candidate_message(text)})
-        # Wrap up one minute before the end, so the close happens inside the time box.
-        if not self.time_up_sent and self.clock() - self.started_at > (self.minutes - 1) * 60:
-            self.time_up_sent = True
-            s.history.append({"role": "system", "content": TIME_UP_NOTE})
         if self.reply_task and not self.reply_task.done():
             self.reply_task.cancel()
         self.reply_task = asyncio.create_task(self._reply(eot, metrics))
 
     async def _reply(self, eot: float, m: TurnMetrics) -> None:
         spoken: list[str] = []
+        tags: list[str] = []
         buf = SentenceBuffer()
         ended = False
+        # The pacing note goes with this request only; it isn't kept in the history.
+        messages = self.state.history + [{"role": "system", "content": self.pacer.note(self.clock())}]
         try:
-            async for delta in self.llm.stream(self.state.history):
+            async for delta in self.llm.stream(messages):
                 if m.llm_first_token_ms is None:
                     m.llm_first_token_ms = _ms(eot, self.clock())
                 for sentence in buf.push(delta):
                     clean, hit = strip_end_marker(sentence)
                     ended = ended or hit
                     if clean:
-                        await self._speak_sentence(clean, eot, m, spoken)
+                        await self._speak_sentence(clean, eot, m, spoken, tags)
                     if ended:
                         break
                 if ended:
@@ -210,7 +218,11 @@ class InterviewSession:
                     clean, hit = strip_end_marker(sentence)
                     ended = ended or hit
                     if clean:
-                        await self._speak_sentence(clean, eot, m, spoken)
+                        await self._speak_sentence(clean, eot, m, spoken, tags)
+            if ended and not _says_goodbye(" ".join(spoken)):
+                # Some replies end the interview abruptly; a real interviewer always says goodbye.
+                await self._speak_text(closing_line(), metrics=m, eot=eot)
+                spoken.append(closing_line())
         except asyncio.CancelledError:
             m.interrupted = True
             raise
@@ -220,7 +232,9 @@ class InterviewSession:
         finally:
             # Remember only what was actually said, so an interrupted reply stays truthful in the history.
             if spoken:
-                self.state.history.append({"role": "assistant", "content": " ".join(spoken)})
+                prefix = "".join(f"<{t}> " for t in dict.fromkeys(tags))
+                self.state.history.append({"role": "assistant", "content": prefix + " ".join(spoken)})
+                self.pacer.replied()
             await self._send_metrics(m)
         # Not reached when cancelled (barge-in): the browser has already stopped playback.
         await self.send({"type": "reply_done", "turn": m.turn})
@@ -228,8 +242,15 @@ class InterviewSession:
             self.state.ended = True
             await self.send({"type": "end", "filler_count": self.state.filler_count})
 
-    async def _speak_sentence(self, sentence: str, eot: float, m: TurnMetrics, spoken: list[str]) -> None:
-        if m.truncated or len(spoken) >= MAX_REPLY_SENTENCES:
+    async def _speak_sentence(
+        self, sentence: str, eot: float, m: TurnMetrics, spoken: list[str], tags: list[str]
+    ) -> None:
+        sentence, found = strip_tags(sentence)
+        for tag in found:
+            tags.append(tag)
+            self.pacer.mark(tag, self.clock())
+        cap = MAX_QUESTION_SENTENCES if any(t != "QA" for t in tags) else MAX_REPLY_SENTENCES
+        if m.truncated or len(spoken) >= cap:
             return
         # Never speak text the model wrote in the candidate's voice (belt and braces with the API stop sequence).
         tag = _CANDIDATE_TAG_RE.search(sentence)

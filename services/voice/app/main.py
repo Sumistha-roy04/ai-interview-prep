@@ -73,7 +73,9 @@ def plan_preview(company: str = "general", round: str = "behavioral", difficulty
         plan = build_plan(company, round, difficulty, seed)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return {"company": plan.company, "round": plan.round_type, "questions": [q.__dict__ for q in plan.questions]}
+    # The interviewer's private notes (hints, expected solutions) stay server-side.
+    questions = [{k: v for k, v in q.__dict__.items() if k != "notes"} for q in plan.questions]
+    return {"company": plan.company, "round": plan.round_type, "questions": questions}
 
 
 @app.post("/tts", response_model=TtsResponse)

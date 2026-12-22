@@ -56,6 +56,9 @@ _SPEECH_SUBS = [
     (re.compile(r"\s*\u2014\s*"), ", "),  # em dash -> spoken pause
     (re.compile(r"[\u2018\u2019]"), "'"),
     (re.compile(r"[\u201c\u201d]"), '"'),
+    (re.compile(r"\s*(?:→|->|⇒|=>)\s*"), " to "),  # "1→4→5" is read as "1 to 4 to 5"
+    (re.compile(r"\s*≤\s*"), " at most "),
+    (re.compile(r"\s*≥\s*"), " at least "),
     (re.compile(r"[*_#`]+"), ""),  # stray markdown
     (re.compile(r"\s+"), " "),
 ]

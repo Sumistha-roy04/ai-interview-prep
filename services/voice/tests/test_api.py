@@ -60,4 +60,5 @@ def test_session_reports_not_live_without_keys(client, monkeypatch):
 def test_plan_preview(client):
     body = client.get("/plan", params={"company": "google", "round": "system_design", "seed": 3}).json()
     assert body["round"] == "system_design" and len(body["questions"]) == 1
+    assert "notes" not in body["questions"][0]  # hints and solutions never leave the server
     assert client.get("/plan", params={"company": "nope"}).status_code == 422

@@ -46,3 +46,12 @@ def test_rejects_unknown_modes():
         build_plan("netflix", "behavioral")
     with pytest.raises(ValueError):
         build_plan("google", "trivia")
+
+
+def test_coding_and_system_design_questions_have_interviewer_notes():
+    for q in load_bank():
+        if q.round_type == "coding":
+            assert {"example", "clarify", "hints", "solution"} <= q.notes.keys(), q.id
+            assert len(q.notes["hints"]) >= 2, q.id
+        elif q.round_type == "system_design":
+            assert {"scale", "core", "deep_dives", "signals"} <= q.notes.keys(), q.id

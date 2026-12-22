@@ -59,8 +59,9 @@ async def test_greets_then_replies_sentence_by_sentence_after_end_of_turn():
     metrics = sent[-2]
     assert metrics["turn"] == 1 and metrics["sentences"] == 2 and metrics["interrupted"] is False
     assert metrics["tts_first_audio_ms"] is not None
-    # The candidate's words reach the model wrapped as data, after the greeting.
-    assert llm.calls[0][-1] == {"role": "user", "content": "<candidate>I'm a final year student.</candidate>"}
+    # The candidate's words reach the model wrapped as data, followed by a private pacing note.
+    assert llm.calls[0][-2] == {"role": "user", "content": "<candidate>I'm a final year student.</candidate>"}
+    assert llm.calls[0][-1]["role"] == "system" and "Warm-up" in llm.calls[0][-1]["content"]
     assert s.state.history[-1] == {"role": "assistant", "content": "Thanks, that's helpful. Tell me about a project you're proud of."}
 
 
@@ -159,18 +160,38 @@ async def test_company_mode_sets_persona_voice_and_plan():
 
 
 @pytest.mark.asyncio
-async def test_time_up_note_is_added_near_the_end():
+async def test_pacing_note_asks_to_wrap_up_near_the_end():
+    clock = Clock()
+    s = InterviewSession(_noop, FakeStt(), FakeLlm("Ok."), FakeTts(), clock=clock, minutes=10)
+    clock.t += 9.5 * 60
+    await s.on_stt_event(SttEvent("final", text="Long answer.", speech_final=True))
+    await settle(s)
+    note = s.llm.calls[0][-1]
+    assert note["role"] == "system" and "<QA>" in note["content"] and "Time is up" in note["content"]
+    # The note is per request: it isn't kept in the conversation history.
+    assert all("Private interviewer note" not in m["content"] for m in s.state.history)
+
+
+@pytest.mark.asyncio
+async def test_question_tags_are_not_spoken_and_move_the_interview_forward():
     clock = Clock()
     sent = []
 
     async def send(msg):
         sent.append(msg)
 
-    s = InterviewSession(send, FakeStt(), FakeLlm("Ok."), FakeTts(), clock=clock, minutes=10)
-    clock.t += 9.5 * 60
-    await s.on_stt_event(SttEvent("final", text="Long answer.", speech_final=True))
+    reply = "<Q1> Okay, let's get into it. Tell me about a time you disagreed with your manager."
+    s = InterviewSession(send, FakeStt(), FakeLlm(reply), FakeTts(), clock=clock)
+    await s.on_stt_event(SttEvent("final", text="I'm a student.", speech_final=True))
     await settle(s)
-    assert any(m["role"] == "system" and "Time check" in m["content"] for m in s.state.history[1:])
+    spoken = [m["text"] for m in sent if m["type"] == "speech"]
+    assert spoken == ["Okay, let's get into it.", "Tell me about a time you disagreed with your manager."]
+    assert s.pacer.phase == "Q1" and s.pacer.replies_in_phase == 1
+    assert s.state.history[-1]["content"].startswith("<Q1> Okay")
+
+
+async def _noop(msg):
+    pass
 
 
 @pytest.mark.asyncio
@@ -180,3 +201,13 @@ async def test_never_speaks_lines_the_model_writes_for_the_candidate():
     await settle(s)
     assert [m["text"] for m in sent if m["type"] == "speech"] == ["What happened next?"]
     assert [m for m in sent if m["type"] == "metrics"][-1]["truncated"] is True
+
+
+@pytest.mark.asyncio
+async def test_adds_a_goodbye_when_the_model_ends_abruptly():
+    s, sent, *_ = make(reply="We use Kafka and Flink for that. <END>")
+    await s.on_stt_event(SttEvent("final", text="What's your stack?", speech_final=True))
+    await settle(s)
+    spoken = [m["text"] for m in sent if m["type"] == "speech"]
+    assert spoken == ["We use Kafka and Flink for that.", "Thanks so much for your time today. You'll get your feedback shortly. Take care!"]
+    assert sent[-1]["type"] == "end"

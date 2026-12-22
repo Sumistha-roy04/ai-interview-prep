@@ -1,0 +1,580 @@
+{
+ "version": 1,
+ "notes": {
+  "co-arrays-hashing-1": {
+   "example": "nums 2, 7, 11, 15 and target 9 gives indices 0 and 1",
+   "clarify": "Exactly one valid pair exists. You can't use the same element twice. Up to 10 to the 4 elements, values can be negative.",
+   "hints": [
+    "What would you need to know about each number to find its partner instantly?",
+    "Try storing numbers you've already seen in a hash map from value to index."
+   ],
+   "solution": "One pass with a hash map of value to index, checking target minus current before inserting. O(n) time, O(n) space. Brute force is O(n squared)."
+  },
+  "co-arrays-hashing-2": {
+   "example": "eat, tea, tan, ate, nat, bat gives eat tea ate, then tan nat, then bat",
+   "clarify": "Lowercase English letters only. Up to 10 to the 4 words, each up to 100 characters. Any output order.",
+   "hints": [
+    "What do two anagrams have in common that you could use as a key?",
+    "Sorted letters, or a count of the 26 letters, works as a hash map key."
+   ],
+   "solution": "Hash map from a canonical key to a list. Sorted key costs O(n times k log k); a 26-count key costs O(n times k)."
+  },
+  "co-arrays-hashing-3": {
+   "example": "100, 4, 200, 1, 3, 2 gives 4, for the run 1 2 3 4",
+   "clarify": "Duplicates may appear. Empty array returns 0. Must be O(n), so sorting doesn't count.",
+   "hints": [
+    "Sorting works but is n log n. How could you check membership in constant time?",
+    "Put everything in a set, and only start counting from a number whose predecessor isn't in the set."
+   ],
+   "solution": "Set of all numbers; for each x with x minus 1 absent, walk x plus 1, x plus 2 and so on. Each number is visited at most twice, O(n) time and space."
+  },
+  "co-arrays-hashing-4": {
+   "example": "1, 1, 1, 2, 2, 3 with k equals 2 gives 1 and 2",
+   "clarify": "The answer is unique. k is between 1 and the number of distinct values. Any order.",
+   "hints": [
+    "Start by counting. Then how do you pick the top k?",
+    "A min heap of size k gives n log k. Frequencies are bounded by n, so think bucket sort."
+   ],
+   "solution": "Count with a hash map, then bucket by frequency and read buckets from high to low, O(n). Heap of size k is O(n log k)."
+  },
+  "co-arrays-hashing-5": {
+   "example": "1, 2, 3, 4 gives 24, 12, 8, 6",
+   "clarify": "No division allowed. Products fit in a 32-bit integer. Zeros can appear.",
+   "hints": [
+    "What if you knew the product of everything to the left and everything to the right of each index?",
+    "Do a prefix pass and a suffix pass; you can reuse the output array."
+   ],
+   "solution": "Prefix products left to right into the output, then multiply by a running suffix product right to left. O(n) time, O(1) extra space besides output."
+  },
+  "co-two-pointers-1": {
+   "example": "A man, a plan, a canal: Panama is a palindrome; race a car is not",
+   "clarify": "Ignore everything that isn't a letter or digit; case-insensitive. Empty string counts as a palindrome.",
+   "hints": [
+    "Can you compare from both ends without building a new string?",
+    "Move two pointers inward, skipping non-alphanumeric characters."
+   ],
+   "solution": "Two pointers from both ends, skip non-alphanumerics, compare lowercase. O(n) time, O(1) space."
+  },
+  "co-two-pointers-2": {
+   "example": "heights 1, 8, 6, 2, 5, 4, 8, 3, 7 gives 49",
+   "clarify": "At least two lines. Area is the shorter height times the distance between them.",
+   "hints": [
+    "Brute force checks every pair. If you start with the widest pair, which pointer should you move?",
+    "Moving the taller line can never help, because the shorter one still limits the area."
+   ],
+   "solution": "Two pointers at both ends, record area, move the shorter side inward. O(n) time, O(1) space."
+  },
+  "co-two-pointers-3": {
+   "example": "minus 1, 0, 1, 2, minus 1, minus 4 gives minus 1 minus 1 2, and minus 1 0 1",
+   "clarify": "No duplicate triplets in the output. Up to 3000 elements.",
+   "hints": [
+    "If you fix one number, what does the problem become?",
+    "Sort first, fix one element, then run two pointers for the pair, skipping repeated values."
+   ],
+   "solution": "Sort, fix i, two-pointer search for the pair summing to minus nums i, skipping duplicates at each level. O(n squared) time, O(1) extra space ignoring sort."
+  },
+  "co-sliding-window-1": {
+   "example": "abcabcbb gives 3, for abc",
+   "clarify": "Any printable characters. Empty string gives 0.",
+   "hints": [
+    "Can you keep a window that never has a repeat, and grow it?",
+    "Store each character's last index so you can jump the left edge forward."
+   ],
+   "solution": "Sliding window with a map of last seen index; move left past the previous occurrence. O(n) time, O(alphabet) space."
+  },
+  "co-sliding-window-2": {
+   "example": "s is ADOBECODEBANC and t is ABC gives BANC",
+   "clarify": "Case-sensitive. t can contain duplicates, and the window must include them all. Return empty string if none.",
+   "hints": [
+    "Expand until the window is valid, then what?",
+    "Track counts needed and how many characters are fully satisfied, then shrink from the left while still valid."
+   ],
+   "solution": "Two pointers with a need count map and a formed counter; expand right, shrink left while valid, track the best. O(length of s plus length of t)."
+  },
+  "co-sliding-window-3": {
+   "example": "prices 7, 1, 5, 3, 6, 4 gives 5, buy at 1 and sell at 6",
+   "clarify": "You must buy before you sell. If no profit is possible, return 0.",
+   "hints": [
+    "For each day as a selling day, what's the best buying day?",
+    "Keep the minimum price seen so far."
+   ],
+   "solution": "Single pass tracking minimum so far and best profit. O(n) time, O(1) space."
+  },
+  "co-stack-1": {
+   "example": "open paren, open square, close square, close paren is balanced; open paren close square is not",
+   "clarify": "Only the three bracket types. Empty string is balanced.",
+   "hints": [
+    "Which bracket has to close first?",
+    "Push openers on a stack and check each closer against the top."
+   ],
+   "solution": "Stack of openers; each closer must match the top; stack empty at the end. O(n) time and space."
+  },
+  "co-stack-2": {
+   "example": "push minus 2, push 0, push minus 3, getMin gives minus 3, pop, getMin gives minus 2",
+   "clarify": "All operations O(1). Pop and top are only called on a non-empty stack.",
+   "hints": [
+    "When you pop, how would you know the previous minimum?",
+    "Keep a second stack, or store the minimum alongside each element."
+   ],
+   "solution": "Store pairs of value and minimum so far, or keep a parallel min stack. All operations O(1), O(n) space."
+  },
+  "co-stack-3": {
+   "example": "73, 74, 75, 71, 69, 72, 76, 73 gives 1, 1, 4, 2, 1, 1, 0, 0",
+   "clarify": "Up to 10 to the 5 days. Zero if no warmer day comes.",
+   "hints": [
+    "Brute force scans forward for each day. Which days are still waiting for an answer?",
+    "Keep a stack of indices with decreasing temperatures; pop when a warmer day arrives."
+   ],
+   "solution": "Monotonic decreasing stack of indices; when today is warmer, pop and fill the answer as today minus that index. O(n) time and space."
+  },
+  "co-binary-search-1": {
+   "example": "4, 5, 6, 7, 0, 1, 2 with target 0 gives index 4",
+   "clarify": "All values are distinct. Return minus 1 if absent. Must be O(log n).",
+   "hints": [
+    "After you pick a middle element, is one half always sorted?",
+    "Check which half is sorted and whether the target lies inside its range."
+   ],
+   "solution": "Modified binary search: one side of mid is sorted; decide if target is in that side's range, otherwise go to the other. O(log n)."
+  },
+  "co-binary-search-2": {
+   "example": "piles 3, 6, 7, 11 and h equals 8 gives speed 4",
+   "clarify": "h is at least the number of piles. Each hour she eats from one pile only. Piles up to 10 to the 9.",
+   "hints": [
+    "If you guess a speed, can you check quickly whether it works?",
+    "Feasibility is monotonic in speed, so binary search the speed between 1 and the largest pile."
+   ],
+   "solution": "Binary search on speed from 1 to max pile, with hours equal to the sum of ceiling of pile over speed. O(n log max)."
+  },
+  "co-linked-list-1": {
+   "example": "1, 2, 3, 4, 5 becomes 5, 4, 3, 2, 1",
+   "clarify": "Could be empty. Return the new head.",
+   "hints": [
+    "As you walk the list, what do you need to remember so you don't lose the rest?",
+    "Keep previous, current and next pointers."
+   ],
+   "solution": "Iterative three-pointer reversal, O(n) time, O(1) space. Recursive is O(n) stack."
+  },
+  "co-linked-list-2": {
+   "example": "3, 2, 0, minus 4 where the tail links back to node 2 has a cycle starting at node 2",
+   "clarify": "Use O(1) extra space if you can. Return null if no cycle.",
+   "hints": [
+    "A set of visited nodes works. Can you do it without extra memory?",
+    "Fast and slow pointers meet inside the cycle; then reset one to the head and move both one step."
+   ],
+   "solution": "Floyd's tortoise and hare to detect, then move one pointer to head and step both by one until they meet at the start. O(n) time, O(1) space."
+  },
+  "co-linked-list-3": {
+   "example": "capacity 2: put 1, put 2, get 1, put 3 evicts 2, get 2 gives minus 1",
+   "clarify": "Both get and put in O(1). Capacity at least 1. Put on an existing key updates it and makes it most recent.",
+   "hints": [
+    "Which structure gives O(1) lookup, and which gives O(1) reordering?",
+    "Combine a hash map with a doubly linked list."
+   ],
+   "solution": "Hash map from key to node plus a doubly linked list ordered by recency, with dummy head and tail. Move to front on access, evict from the tail."
+  },
+  "co-trees-1": {
+   "example": "a tree 3 with children 9 and 20, where 20 has children 15 and 7, has depth 3",
+   "clarify": "Empty tree has depth 0. Up to 10 to the 4 nodes.",
+   "hints": [
+    "How does a node's depth relate to its children's?",
+    "Recursion: one plus the max of left and right."
+   ],
+   "solution": "DFS returning one plus max of children, or BFS counting levels. O(n) time, O(height) space."
+  },
+  "co-trees-2": {
+   "example": "2 with children 1 and 3 is valid; 5 with children 1 and 4, where 4 has children 3 and 6, is not",
+   "clarify": "Strictly less on the left and strictly greater on the right. Values can be the full 32-bit range.",
+   "hints": [
+    "Is it enough to compare a node only with its children?",
+    "Pass down a lower and upper bound, or check that an in-order traversal is increasing."
+   ],
+   "solution": "Recursive check with min and max bounds, or in-order traversal tracking the previous value. O(n)."
+  },
+  "co-trees-3": {
+   "example": "in the BST 6, 2, 8, 0, 4, 7, 9, 3, 5, the LCA of 2 and 8 is 6, and of 2 and 4 is 2",
+   "clarify": "Both nodes exist. A node can be its own ancestor.",
+   "hints": [
+    "What does the BST property tell you about where both nodes are?",
+    "If both are smaller go left, if both are larger go right, otherwise you've found it."
+   ],
+   "solution": "Walk down from the root using the BST property. O(height) time, O(1) space iteratively."
+  },
+  "co-trees-4": {
+   "example": "the tree 1 with children 2 and 3, where 3 has children 4 and 5",
+   "clarify": "Any format you like, as long as deserialize undoes serialize. Values can be negative.",
+   "hints": [
+    "What do you need to record so the shape can be rebuilt?",
+    "A preorder traversal with explicit null markers is enough."
+   ],
+   "solution": "Preorder with null markers, comma-separated; deserialize with a recursive reader over the tokens. O(n) both ways."
+  },
+  "co-trees-5": {
+   "example": "3, 9, 20, 15, 7 gives levels 3, then 9 20, then 15 7",
+   "clarify": "Return a list of lists, one per level. Empty tree gives an empty list.",
+   "hints": [
+    "Which traversal naturally visits nodes level by level?",
+    "BFS with a queue, processing the queue size at the start of each level."
+   ],
+   "solution": "BFS with a queue, one level at a time. O(n) time and space."
+  },
+  "co-heap-1": {
+   "example": "3, 2, 1, 5, 6, 4 with k equals 2 gives 5",
+   "clarify": "kth largest in sorted order, not distinct. 1 is at most k is at most n.",
+   "hints": [
+    "Sorting is n log n. Can you avoid keeping everything?",
+    "A min heap of size k, or quickselect for average linear time."
+   ],
+   "solution": "Min heap of size k is O(n log k); quickselect is O(n) average, O(n squared) worst."
+  },
+  "co-heap-2": {
+   "example": "lists 1 4 5, 1 3 4, and 2 6 merge to 1, 1, 2, 3, 4, 4, 5, 6",
+   "clarify": "k up to 10 to the 4, total nodes up to 10 to the 4. Lists can be empty.",
+   "hints": [
+    "At each step, which node should come next?",
+    "Keep the current head of each list in a min heap, or merge pairs divide and conquer."
+   ],
+   "solution": "Min heap of list heads, popping the smallest and pushing its next. O(N log k) for N total nodes."
+  },
+  "co-heap-3": {
+   "example": "add 1, add 2, median is 1.5, add 3, median is 2",
+   "clarify": "addNum and findMedian are called up to 5 times 10 to the 4. findMedian should be fast.",
+   "hints": [
+    "What if you kept the smaller half and the larger half separately?",
+    "A max heap for the lower half and a min heap for the upper half, kept balanced."
+   ],
+   "solution": "Two heaps balanced so sizes differ by at most one; median from the tops. Add is O(log n), find is O(1)."
+  },
+  "co-graphs-1": {
+   "example": "a grid with land in the top-left two by two block, one land cell in the middle, and two land cells bottom right has 3 islands",
+   "clarify": "Connections are up, down, left and right only. Grid up to 300 by 300. You may modify the grid.",
+   "hints": [
+    "When you find a land cell, how do you avoid counting its island twice?",
+    "Flood fill it with DFS or BFS and mark cells visited."
+   ],
+   "solution": "Scan cells; on unvisited land, increment and flood fill. O(rows times columns). Union-find also works. Iterative BFS avoids stack overflow on huge grids."
+  },
+  "co-graphs-2": {
+   "example": "2 courses with prerequisite 1 requires 0 is fine; 1 requires 0 and 0 requires 1 is impossible",
+   "clarify": "Up to 2000 courses and 5000 prerequisite pairs.",
+   "hints": [
+    "What structure in the prerequisites would make it impossible?",
+    "Detect a cycle, with DFS colors or Kahn's algorithm on in-degrees."
+   ],
+   "solution": "Build a graph and run Kahn's topological sort; possible if all courses are processed. O(V plus E). The processing order is a valid schedule."
+  },
+  "co-graphs-3": {
+   "example": "4 nodes in a square, 1 connected to 2 and 4, 2 to 1 and 3, and so on",
+   "clarify": "Node values are unique. The graph is connected. Return the clone of the given node.",
+   "hints": [
+    "How do you avoid cloning the same node twice, or looping forever?",
+    "Keep a map from original node to its clone while you traverse."
+   ],
+   "solution": "DFS or BFS with a hash map from original to clone. O(V plus E)."
+  },
+  "co-graphs-4": {
+   "example": "hit to cog with words hot, dot, dog, lot, log, cog gives 5, hit hot dot dog cog",
+   "clarify": "All words have the same length, lowercase. Return 0 if impossible. The end word must be in the list.",
+   "hints": [
+    "What kind of search finds the shortest path in an unweighted graph?",
+    "BFS, and generate neighbors by trying each letter at each position, or use wildcard patterns like h star t."
+   ],
+   "solution": "BFS from the start word, neighbors via wildcard buckets or letter swaps. O(n times L squared) roughly. Bidirectional BFS speeds it up."
+  },
+  "co-intervals-1": {
+   "example": "1 3, 2 6, 8 10, 15 18 gives 1 6, 8 10, 15 18",
+   "clarify": "Intervals that touch, like 1 4 and 4 5, count as overlapping. Input may be unsorted.",
+   "hints": [
+    "What order would make overlaps easy to see?",
+    "Sort by start, then extend the last merged interval or start a new one."
+   ],
+   "solution": "Sort by start and sweep, merging into the last interval when start is at most its end. O(n log n)."
+  },
+  "co-intervals-2": {
+   "example": "0 30, 5 10, 15 20 needs 2 rooms",
+   "clarify": "A meeting ending at 10 and one starting at 10 can share a room.",
+   "hints": [
+    "At any moment, what does the number of rooms equal?",
+    "Sort by start and keep a min heap of end times, or sweep sorted starts and ends separately."
+   ],
+   "solution": "Sort by start, min heap of end times, pop when the earliest end is at most the new start. Heap size max is the answer. O(n log n)."
+  },
+  "co-dynamic-programming-1": {
+   "example": "n equals 3 gives 3 ways: 1 1 1, 1 2, and 2 1",
+   "clarify": "n between 1 and 45.",
+   "hints": [
+    "How can you reach step n on your last move?",
+    "ways of n equals ways of n minus 1 plus ways of n minus 2."
+   ],
+   "solution": "Fibonacci-style DP with two variables. O(n) time, O(1) space."
+  },
+  "co-dynamic-programming-2": {
+   "example": "coins 1, 2, 5 and amount 11 gives 3, that's 5 plus 5 plus 1",
+   "clarify": "Unlimited coins of each kind. Return minus 1 if impossible. Amount up to 10 to the 4.",
+   "hints": [
+    "Does greedy always work? Try coins 1, 3, 4 and amount 6.",
+    "Define the best answer for every smaller amount and build up."
+   ],
+   "solution": "Bottom-up DP where dp of a is 1 plus the min of dp of a minus c over coins. O(amount times coins). Store the coin chosen to list them."
+  },
+  "co-dynamic-programming-3": {
+   "example": "10, 9, 2, 5, 3, 7, 101, 18 gives 4, for 2 3 7 101",
+   "clarify": "Strictly increasing, not necessarily contiguous. Up to 2500 elements.",
+   "hints": [
+    "What's the longest increasing subsequence ending at each index?",
+    "For n log n, keep the smallest possible tail for each length and binary search it."
+   ],
+   "solution": "O(n squared) DP over ending index, or patience sorting with binary search for O(n log n)."
+  },
+  "co-dynamic-programming-4": {
+   "example": "leetcode with dictionary leet and code is true; catsandog with cats, dog, sand, and, cat is false",
+   "clarify": "Dictionary words can be reused. String up to 300 characters, dictionary up to 1000 words.",
+   "hints": [
+    "Plain recursion repeats work. What could you remember?",
+    "dp of i is true if some dp of j is true and the substring from j to i is a word."
+   ],
+   "solution": "DP over prefixes with a word set, O(n squared) substring checks, or limit by max word length. Memoized recursion also works."
+  },
+  "sy-url-shortener-1": {
+   "scale": "100 million new links a month, read to write ratio 100 to 1, links kept 5 years, about 40 thousand redirects per second at peak",
+   "core": "Write API returns a short code, read path redirects with 301 or 302, key value store from code to URL, cache in front",
+   "deep_dives": [
+    "code generation: counter with base62, pre-generated key ranges, or hashing with collision checks",
+    "caching hot links and CDN",
+    "analytics without slowing redirects"
+   ],
+   "signals": "estimates storage and QPS, picks redirect status consciously, avoids a single counter bottleneck"
+  },
+  "sy-rate-limiter-1": {
+   "scale": "50 thousand requests per second across 20 API servers, limits per API key such as 100 per minute",
+   "core": "Middleware or gateway check against counters in a shared store like Redis, return 429 with retry headers",
+   "deep_dives": [
+    "token bucket versus sliding window log versus fixed window",
+    "atomic updates across servers, with Lua scripts or INCR with expiry",
+    "what happens if Redis is down: fail open or closed"
+   ],
+   "signals": "compares algorithms with their burst behavior, handles race conditions, thinks about latency added per request"
+  },
+  "sy-chat-1": {
+   "scale": "50 million daily users, 40 messages each per day, groups up to 500 members",
+   "core": "Persistent WebSocket connections to chat servers, a presence and session service, message store partitioned by conversation, queue for fan-out",
+   "deep_dives": [
+    "routing a message to the server holding the recipient's connection",
+    "ordering and message IDs per conversation",
+    "offline delivery with push and sync on reconnect",
+    "read receipts"
+   ],
+   "signals": "chooses a storage model suited to append-heavy writes, handles delivery guarantees and ordering"
+  },
+  "sy-news-feed-1": {
+   "scale": "300 million daily users, 2 posts a day on average, some celebrities with 50 million followers, feed loads in under 200 milliseconds",
+   "core": "Post service, follow graph, feed generation service, feed cache per user, ranking",
+   "deep_dives": [
+    "fan-out on write versus on read, and a hybrid for celebrities",
+    "feed cache size and pagination",
+    "ranking signals"
+   ],
+   "signals": "identifies the celebrity problem, sizes the fan-out, talks about cache invalidation"
+  },
+  "sy-notifications-1": {
+   "scale": "1 billion notifications a day, mostly push, spikes 10 times during campaigns",
+   "core": "Notification API, preference and rate-limit checks, priority queues per channel, workers calling providers like APNs, FCM, email and SMS vendors",
+   "deep_dives": [
+    "retries with backoff and dead letter queues",
+    "deduplication with idempotency keys",
+    "user preferences and quiet hours",
+    "templating"
+   ],
+   "signals": "decouples with queues, handles provider failures, prevents duplicates"
+  },
+  "sy-file-storage-1": {
+   "scale": "50 million users, 10 gigabytes each on average, files up to 10 gigabytes, sync across devices within seconds",
+   "core": "Client splits files into chunks, metadata service, object store for blocks, notification service for sync",
+   "deep_dives": [
+    "chunking and content hashing for dedup and delta sync",
+    "metadata consistency and conflict handling when two devices edit",
+    "resumable uploads"
+   ],
+   "signals": "separates metadata from blob storage, handles conflicts and partial uploads"
+  },
+  "sy-ride-sharing-1": {
+   "scale": "10 million rides a day, drivers send location every 4 seconds, about 1 million active drivers at peak",
+   "core": "Location service ingesting driver pings, geospatial index, matching service, trip service with a state machine",
+   "deep_dives": [
+    "geospatial indexing with geohash, quadtree or H3 cells",
+    "matching while avoiding double-assigning a driver",
+    "handling hot areas like airports"
+   ],
+   "signals": "estimates write volume of location pings, uses in-memory geo index, handles concurrency in matching"
+  },
+  "sy-autocomplete-1": {
+   "scale": "10 billion searches a day, suggestions within 100 milliseconds, top 10 suggestions per prefix",
+   "core": "Offline aggregation of query logs, trie or prefix to top-k table, serving from memory with caching",
+   "deep_dives": [
+    "storing precomputed top k at each trie node",
+    "updating with trending queries through a streaming pipeline",
+    "filtering offensive suggestions"
+   ],
+   "signals": "separates offline build from online serving, keeps latency low, plans updates"
+  },
+  "sy-web-crawler-1": {
+   "scale": "1 billion pages a month, average page 100 kilobytes, recrawl popular pages daily",
+   "core": "URL frontier with priority and per-host queues, fetchers, DNS cache, parser, content dedup, storage",
+   "deep_dives": [
+    "politeness with robots.txt and per-domain rate limits",
+    "deduplicating URLs and content with hashing or bloom filters",
+    "avoiding crawler traps"
+   ],
+   "signals": "designs the frontier carefully, handles politeness and duplicates, estimates bandwidth and storage"
+  },
+  "sy-video-streaming-1": {
+   "scale": "200 million daily viewers, 500 hours of video uploaded per minute",
+   "core": "Upload service, transcoding pipeline into multiple bitrates and segments, object storage, CDN, metadata service",
+   "deep_dives": [
+    "adaptive bitrate with HLS or DASH segments",
+    "transcoding as a parallel job DAG",
+    "CDN caching and popularity"
+   ],
+   "signals": "splits upload and playback paths, leans on CDN, explains adaptive streaming"
+  },
+  "sy-payments-1": {
+   "scale": "1 thousand payments per second at peak, strict correctness, integrates with card networks through a payment provider",
+   "core": "Payment API with idempotency keys, payment state machine, ledger with double-entry records, async provider calls and webhooks, reconciliation",
+   "deep_dives": [
+    "exactly-once effect through idempotency keys and unique constraints",
+    "handling timeouts where the outcome is unknown",
+    "daily reconciliation with the provider"
+   ],
+   "signals": "prioritizes correctness over latency, uses a ledger, handles retries and unknown states"
+  },
+  "sy-distributed-cache-1": {
+   "scale": "1 million reads per second, 10 terabytes of data, sub-millisecond latency",
+   "core": "Client or proxy routing via consistent hashing, cache nodes with LRU eviction, replication",
+   "deep_dives": [
+    "consistent hashing with virtual nodes",
+    "replication and failover when a node dies",
+    "hot keys and thundering herd"
+   ],
+   "signals": "explains partitioning and rebalancing, eviction policy, failure handling"
+  },
+  "sy-leaderboard-1": {
+   "scale": "10 million daily players, 5 thousand score updates per second, show top 100 and a player's own rank",
+   "core": "Score update service, Redis sorted sets, persistent store for durability",
+   "deep_dives": [
+    "sorted sets for rank queries",
+    "sharding when one sorted set gets too big",
+    "time-windowed leaderboards like daily and weekly"
+   ],
+   "signals": "picks a structure with log n rank queries, thinks about scale limits and ties"
+  },
+  "sy-ticket-booking-1": {
+   "scale": "a popular concert with 50 thousand seats and 2 million people trying to buy at the moment of release",
+   "core": "Event and seat service, seat hold with expiry, payment, booking confirmation, virtual waiting queue",
+   "deep_dives": [
+    "preventing double booking with row locks, optimistic concurrency, or holds with TTL",
+    "waiting room to absorb the spike",
+    "releasing expired holds"
+   ],
+   "signals": "handles contention correctly, protects the system from the spike, keeps strong consistency for seats"
+  },
+  "sy-metrics-1": {
+   "scale": "100 thousand hosts each sending 1 thousand metrics every 10 seconds, retention 1 year",
+   "core": "Agents, ingestion layer with a queue, time-series database, query service, alerting service, dashboards",
+   "deep_dives": [
+    "time-series compression and downsampling old data",
+    "cardinality limits on labels",
+    "alert evaluation"
+   ],
+   "signals": "estimates write rate, picks a time-series store, plans retention and rollups"
+  },
+  "sy-pastebin-1": {
+   "scale": "1 million new pastes a day, average 10 kilobytes, reads 10 times writes, optional expiry",
+   "core": "Write API, ID generation, metadata in a database, content in object storage, CDN for reads",
+   "deep_dives": [
+    "ID generation",
+    "expiry by TTL or a cleanup job",
+    "size limits and abuse"
+   ],
+   "signals": "separates metadata from content, handles expiry cleanly"
+  },
+  "sy-key-value-store-1": {
+   "scale": "petabyte scale, 99.99 percent availability, tunable consistency",
+   "core": "Partitioning by consistent hashing, replication factor 3, quorum reads and writes, storage engine like an LSM tree",
+   "deep_dives": [
+    "quorum settings and consistency trade-offs",
+    "conflict resolution with vector clocks or last write wins",
+    "failure detection with gossip, hinted handoff, anti-entropy with Merkle trees"
+   ],
+   "signals": "discusses CAP trade-offs concretely, explains replication and conflict handling"
+  },
+  "sy-job-scheduler-1": {
+   "scale": "10 million jobs a day, some recurring with cron schedules, jobs run from seconds to hours",
+   "core": "Job store, scheduler that finds due jobs, queue, worker pool, status tracking",
+   "deep_dives": [
+    "leasing jobs so only one worker runs each",
+    "retries and idempotent jobs",
+    "scaling the scheduler without duplicate triggers"
+   ],
+   "signals": "addresses at-least-once versus exactly-once honestly, handles worker crashes"
+  },
+  "sy-search-1": {
+   "scale": "10 million products, 5 thousand searches per second, results under 200 milliseconds",
+   "core": "Search cluster like Elasticsearch with an inverted index, indexing pipeline from the product database, query service with ranking",
+   "deep_dives": [
+    "change data capture to keep the index fresh",
+    "relevance ranking and typo tolerance",
+    "faceted filters"
+   ],
+   "signals": "explains the inverted index, keeps index and source in sync, plans ranking"
+  },
+  "sy-collaborative-editing-1": {
+   "scale": "documents with up to 50 simultaneous editors, edits visible within a few hundred milliseconds",
+   "core": "WebSocket connections to a document session server, operation log, snapshots, presence",
+   "deep_dives": [
+    "operational transformation versus CRDTs",
+    "routing all editors of a document to the same server",
+    "offline edits and reconnect"
+   ],
+   "signals": "understands concurrent edit conflicts and picks OT or CRDT with reasons"
+  },
+  "sy-photo-sharing-1": {
+   "scale": "100 million daily users, 50 million photo uploads a day, feeds heavy on reads",
+   "core": "Upload service with pre-signed URLs to object storage, image processing for thumbnails, metadata database, CDN, feed service",
+   "deep_dives": [
+    "multiple resolutions and formats",
+    "CDN and caching for global reads",
+    "metadata sharding"
+   ],
+   "signals": "keeps large uploads off app servers, uses a CDN, estimates storage"
+  },
+  "sy-api-gateway-1": {
+   "scale": "200 microservices, 100 thousand requests per second at the edge",
+   "core": "Gateway cluster behind a load balancer doing routing, auth, rate limiting, TLS termination, observability",
+   "deep_dives": [
+    "what stays out of the gateway, such as business logic",
+    "service discovery and config updates",
+    "avoiding the gateway as a single point of failure"
+   ],
+   "signals": "keeps the gateway thin and stateless, plans for availability and latency"
+  },
+  "sy-interview-platform-1": {
+   "scale": "10 thousand concurrent voice interviews, a reply should start under 1.5 seconds",
+   "core": "Browser audio over WebRTC or WebSocket, streaming speech-to-text, LLM, text-to-speech streamed by sentence, session storage, async feedback pipeline",
+   "deep_dives": [
+    "latency budget across each stage and streaming everything",
+    "scaling stateful voice sessions",
+    "generating reports asynchronously after the call"
+   ],
+   "signals": "breaks down latency per stage, streams to cut it, handles stateful connections"
+  },
+  "sy-food-delivery-1": {
+   "scale": "5 million orders a day, couriers send location every 5 seconds, customers watch live",
+   "core": "Order service with a state machine, courier location ingestion, pub-sub to push updates over WebSockets, ETA service",
+   "deep_dives": [
+    "pushing location to customers with WebSockets or server-sent events",
+    "order state transitions and consistency",
+    "ETA estimation"
+   ],
+   "signals": "handles high-frequency location writes, pushes efficiently, models order states"
+  }
+ }
+}

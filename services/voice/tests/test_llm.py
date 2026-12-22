@@ -37,3 +37,29 @@ async def test_raises_on_other_errors():
     llm = GroqLLM("k", "m", None, client=client)
     with pytest.raises(RuntimeError, match="429"):
         _ = [d async for d in llm.stream([])]
+
+
+@pytest.mark.asyncio
+async def test_falls_back_when_the_main_model_is_rate_limited():
+    def handler(req: httpx.Request):
+        if json.loads(req.content)["model"] == "big":
+            return httpx.Response(429, text="Rate limit reached for model big")
+        return httpx.Response(200, content=sse("Okay."))
+
+    llm = GroqLLM("k", "big", "small", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    assert [d async for d in llm.stream([])] == ["Okay."]
+
+
+@pytest.mark.asyncio
+async def test_waits_briefly_when_every_model_is_rate_limited():
+    calls = []
+
+    def handler(req: httpx.Request):
+        calls.append(json.loads(req.content)["model"])
+        if len(calls) < 3:
+            return httpx.Response(429, text="Rate limit reached. Please try again in 10ms. Need more tokens?")
+        return httpx.Response(200, content=sse("Okay."))
+
+    llm = GroqLLM("k", "big", "small", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    assert [d async for d in llm.stream([])] == ["Okay."]
+    assert calls == ["big", "small", "small"]
