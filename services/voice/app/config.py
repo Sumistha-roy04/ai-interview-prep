@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     service_secret: str = ""
     max_session_minutes: int = 15
     interview_minutes: int = 10
+    # Writing and testing code takes longer than talking.
+    coding_interview_minutes: int = 25
+
+    # Where candidates' code runs: Judge0's public server by default, or your own. The public one is shared and rate
+    # limited. Empty turns running off; the editor still works and the interviewer still reads the code.
+    judge0_url: str = "https://ce.judge0.com"
+    judge0_api_key: str = ""
 
     @property
     def live_enabled(self) -> bool:

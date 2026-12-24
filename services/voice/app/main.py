@@ -11,6 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .coding import LANGUAGES
 from .config import settings
 from .evaluation import EvaluateRequest, evaluate
 from .llm import GroqLLM
@@ -18,6 +19,7 @@ from .llm_json import QuotaExhausted
 from .plans import plans
 from .question_bank import build_plan
 from .resume import router as resume_router
+from .runner import Judge0
 from .service_auth import require_service
 from .session import InterviewSession
 from .stt import DeepgramStream
@@ -116,7 +118,7 @@ async def evaluate_interview(req: EvaluateRequest) -> dict:
         raise HTTPException(status_code=503, detail="GROQ_API_KEY is not set")
     started = time.monotonic()
     try:
-        result = await evaluate(req)
+        result = await evaluate(req, execute=make_runner())
     except QuotaExhausted as e:
         wait = max(1, round(e.retry_after_s))
         raise HTTPException(status_code=429, detail="model quota used up", headers={"Retry-After": str(wait)})
@@ -147,13 +149,18 @@ def make_judge():
     return GroqLLM(settings.groq_api_key, model, None, max_tokens=220, temperature=0.2)
 
 
+def make_runner():
+    return Judge0(settings.judge0_url, settings.judge0_api_key) if settings.judge0_url else None
+
+
 MAX_FRAME_BYTES = 64_000  # ~2 s of 16 kHz PCM16; anything bigger is not a mic frame
 
 
 @app.websocket("/session")
 async def session_ws(ws: WebSocket) -> None:
     """Live interview. Client sends binary PCM16 mono 16 kHz frames plus JSON control messages
-    ({"type": "playback_done"} | {"type": "stop"}); server sends JSON events (see session.py)."""
+    ({"type": "playback_done"} | {"type": "stop"} | {"type": "text_answer"}, and in coding rounds {"type": "code"},
+    {"type": "run_code"} and {"type": "hint"}); server sends JSON events (see session.py)."""
     # Browsers don't apply CORS to WebSockets, so check the Origin ourselves.
     origin = ws.headers.get("origin")
     if origin not in settings.cors_origin_list:
@@ -195,8 +202,9 @@ async def session_ws(ws: WebSocket) -> None:
         await ws.close()
         return
 
+    minutes = settings.coding_interview_minutes if plan.round_type == "coding" else settings.interview_minutes
     session = InterviewSession(
-        send, stt, make_llm(), get_provider(), plan=plan, minutes=settings.interview_minutes, judge=make_judge()
+        send, stt, make_llm(), get_provider(), plan=plan, minutes=minutes, judge=make_judge(), runner=make_runner()
     )
 
     sid = uuid.uuid4().hex[:8]
@@ -225,6 +233,12 @@ async def session_ws(ws: WebSocket) -> None:
             elif silent < 5:
                 warned = False
 
+    async def tick() -> str:
+        # Some of what an interviewer does isn't a reply to anything: noticing silence, or the time.
+        while True:
+            await asyncio.sleep(1)
+            await session.on_tick()
+
     async def pump_client() -> str:
         while True:
             msg = await ws.receive()
@@ -240,15 +254,23 @@ async def session_ws(ws: WebSocket) -> None:
                     session.on_playback_done()
                 elif data.get("type") == "text_answer" and isinstance(data.get("text"), str):
                     await session.on_text_answer(data["text"])
+                elif data.get("type") in ("code", "run_code"):
+                    language, code = data.get("language"), data.get("code")
+                    if language in LANGUAGES and isinstance(code, str):
+                        session.on_code(language, code)
+                        if data["type"] == "run_code":
+                            session.on_run()
+                elif data.get("type") == "hint":
+                    await session.on_hint()
                 elif data.get("type") == "stop":
                     return "candidate left"
 
     await session.start()
-    tasks = [asyncio.create_task(pump_stt()), asyncio.create_task(pump_client()), asyncio.create_task(watch_audio())]
+    tasks = [asyncio.create_task(pump_stt()), asyncio.create_task(pump_client()), asyncio.create_task(watch_audio()), asyncio.create_task(tick())]
     reason = "time limit reached"
     try:
         done, _ = await asyncio.wait(
-            tasks, timeout=settings.max_session_minutes * 60, return_when=asyncio.FIRST_COMPLETED
+            tasks, timeout=max(settings.max_session_minutes, minutes + 5) * 60, return_when=asyncio.FIRST_COMPLETED
         )
         for t in done:
             if t.exception() is not None:

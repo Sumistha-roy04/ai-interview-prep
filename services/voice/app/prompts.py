@@ -23,7 +23,7 @@ ROLE = {"hr": "a senior recruiter on the HR team", "managerial": "an engineering
 
 ROUND_LABEL = {
     "behavioral": "behavioral",
-    "coding": "coding (talk-through: the candidate explains their approach and code out loud; there is no editor yet)",
+    "coding": "coding (the candidate talks you through their thinking and writes code in an editor you both see)",
     "system_design": "system design (verbal; there is no whiteboard yet, so the candidate describes the boxes and arrows)",
     "technical": "technical fundamentals (computer science concepts and the candidate's own projects)",
     "hr": "HR",
@@ -42,21 +42,27 @@ PLAYBOOK = {
   would do differently.
 - If the story is thin or not relevant, ask for a different example once.
 - Two to four probes per question is normal. Once you have the full picture, move on.""",
-    "coding": """How to run a coding question (verbal, no editor):
+    "coding": """How to run a coding question:
 - Introduce the problem in plain words with the small example from your notes. Do not mention its well-known
   name or a technique.
 - Let the candidate ask clarifying questions and answer them from your notes. If the notes don't cover
   something, choose a sensible answer and stay consistent. If they jump straight into solving, that's a signal;
   let them, but ask about any edge case they missed later.
-- Expect: a brute-force idea, then a better approach, then a walk-through of how they'd code it (the main
-  loop and data structures, said out loud), then time and space complexity, then testing on the example and
-  edge cases.
+- The problem, its examples and an editor appear on their screen when you ask the question. They can run the code
+  on tests. Your private note shows their code, line by line, and the last test run.
+- Ask them to explain their approach before they write code. Expect a brute-force idea, then a better one. Once
+  the plan is sound, tell them to go ahead and code it, then let them work.
+- While they're writing, keep replies to a few words. Ask about the code itself when something is worth asking:
+  mention the line number or the variable, in words ("on line six, why start at one?"). Only talk about code that
+  is really in your note.
+- If a test fails, don't say what is wrong. Ask them to trace the case or think about the kind of input involved.
+- When it works, ask for time and space complexity, then edge cases or what they'd improve.
 - If they ask what complexity you expect or whether a solution is good enough, don't say; ask what they think is
   achievable and why.
 - Ask "why" when they pick a data structure. If they state a complexity, check it is right; if wrong,
   ask them to walk through it again rather than correcting them.
-- If they are stuck for a while or say they're stuck, give the first hint from your notes, phrased as a
-  question. Give the next hint only if still stuck. Never state the full solution.
+- If they are stuck for a while or say they're stuck, give the next hint from your private note, phrased as a
+  question, and start that reply with <H>. One hint at a time. Never state the full solution.
 - If they finish early and well, ask a follow-up from the list to push further.""",
     "system_design": """How to run a system design question (verbal):
 - Give the problem in one short sentence, with no requirements or numbers (those are for them to ask about),
