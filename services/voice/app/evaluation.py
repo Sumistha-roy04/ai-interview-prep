@@ -19,6 +19,7 @@ from .coding import LANGUAGES, MAX_CODE_CHARS, is_started, problem_for
 from .llm_json import QuotaExhausted, complete_json
 from .question_bank import load_bank
 from .runner import Execute, RunnerUnavailable, run_tests
+from .untrusted import strip_instructions
 from .whiteboard import Board, changes, describe
 
 log = logging.getLogger("voice.evaluation")
@@ -384,7 +385,7 @@ def _context(req: EvaluateRequest) -> str:
             lines = [f"- {q.prompt} (topic: {q.topic or 'resume'})"]
             if q.claim:
                 source = "Job requirement" if q.about == "job" else "Resume line"
-                lines.append(f"  {source} being tested: {q.claim}")
+                lines.append(f"  {source} being tested: {strip_instructions(q.claim)}")
             if q.concern:
                 lines.append(f"  Why it was asked: {q.concern}")
             if q.verify:

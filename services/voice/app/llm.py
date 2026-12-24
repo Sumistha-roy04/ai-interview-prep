@@ -53,6 +53,9 @@ class GroqLLM:
         # so each reply doesn't pay for a request that is sure to fail.
         self.skip_until: dict[str, float] = {}
 
+    async def aclose(self) -> None:
+        await self.client.aclose()
+
     def _body(self, model: str, messages: list[dict]) -> dict:
         body = {
             "model": model,

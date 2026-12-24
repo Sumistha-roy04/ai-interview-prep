@@ -20,6 +20,7 @@ from .llm_json import QuotaExhausted, complete_json
 from .plans import plans
 from .question_bank import InterviewPlan, Question
 from .service_auth import require_service
+from .untrusted import strip_instructions
 
 log = logging.getLogger("voice.resume")
 router = APIRouter(dependencies=[Depends(require_service)])
@@ -382,7 +383,7 @@ async def _ask(messages: list[dict], name: str, model: type[BaseModel], max_toke
 
 @router.post("/resume/profile")
 async def resume_profile(req: ProfileRequest) -> dict:
-    text = req.text[:MAX_RESUME_CHARS]
+    text = strip_instructions(req.text)[:MAX_RESUME_CHARS]
     profile, used = await _ask(
         [
             {"role": "system", "content": PROFILE_SYSTEM},
@@ -391,7 +392,7 @@ async def resume_profile(req: ProfileRequest) -> dict:
         "resume_profile", Profile, PROFILE_REPLY_TOKENS,
     )
     assert isinstance(profile, Profile)
-    return {"profile": clean_profile(profile, text).model_dump(), "truncated": len(req.text) > len(text), "model": used}
+    return {"profile": clean_profile(profile, text).model_dump(), "truncated": len(req.text) > MAX_RESUME_CHARS, "model": used}
 
 
 @router.post("/resume/questions")
@@ -444,24 +445,29 @@ def background(p: Profile) -> str:
     skills = [i for s in p.skills for i in s.items][:20]
     if skills:
         lines.append("skills: " + ", ".join(skills))
-    return _data(_clip("; ".join(x for x in lines if x), 900))
+    return _told(_clip("; ".join(x for x in lines if x), 900))
+
+
+def _told(text: str) -> str:
+    """Text for the interviewer's private notes, which the model trusts more than the resume itself."""
+    return _data(strip_instructions(text))
 
 
 def to_plan(req: PlanRequest) -> InterviewPlan:
     questions = [
         Question(
             id=q.id, round_type="resume", topic=q.topic, difficulty=q.difficulty, companies=(req.company,),
-            prompt=_data(q.prompt), follow_ups=tuple(_data(f) for f in q.follow_ups),
+            prompt=_told(q.prompt), follow_ups=tuple(_told(f) for f in q.follow_ups),
             notes={
-                "requirement" if q.about == "job" else "claim": _data(q.claim), "concern": _data(q.concern or ""),
-                "verify": [_data(v) for v in q.verify], "strong_answer": [_data(s) for s in q.strong_answer],
+                "requirement" if q.about == "job" else "claim": _told(q.claim), "concern": _told(q.concern or ""),
+                "verify": [_told(v) for v in q.verify], "strong_answer": [_told(s) for s in q.strong_answer],
             },
         )
         for q in req.questions
     ]
     return InterviewPlan(
         req.company, "resume", req.difficulty, questions, adaptive=False, background=background(req.profile),
-        job=_data(req.job),
+        job=_told(req.job),
     )
 
 

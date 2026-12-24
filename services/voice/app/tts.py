@@ -25,6 +25,7 @@ logging.getLogger("phonemizer").setLevel(logging.ERROR)  # warns about every sen
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO_FILES = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
 SENTENCE_GAP_S = 0.25
+WAV_HEADER = 44  # bytes; what follows is 16-bit mono sound
 # In Hindi text the phonemizer marks English words as "(en)...(hi)". Kokoro would say those marks out loud.
 _SWITCH_RE = re.compile(r"\([a-z]{2}\)")
 
@@ -36,6 +37,10 @@ class Speech:
     timings: WordTimings
     provider: str
     synth_ms: int
+
+    @property
+    def seconds(self) -> float:
+        return max(0, len(self.wav_bytes) - WAV_HEADER) / 2 / self.sample_rate
 
 
 class TtsProvider(Protocol):

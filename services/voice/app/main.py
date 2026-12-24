@@ -1,6 +1,5 @@
 import asyncio
 import base64
-import json
 import logging
 import time
 import uuid
@@ -17,8 +16,10 @@ from .config import settings
 from .evaluation import EvaluateRequest, evaluate
 from .hindi import DEFAULT_VOICE as HINDI_VOICE, LANGUAGES as SPOKEN_LANGUAGES
 from .jd import router as jd_router
+from .limits import ClientMessages, Refused, client_of, control_message, interviews, limit_tts
 from .llm import GroqLLM
 from .llm_json import QuotaExhausted
+from .monitoring import start_monitoring
 from .peer import build_router as build_peer_router
 from .plans import plans
 from .question_bank import build_plan
@@ -27,6 +28,7 @@ from .resume_review import router as review_router
 from .runner import Judge0
 from .service_auth import require_service
 from .session import InterviewSession
+from .speech_queue import speech_queue
 from .stress import PERSONAS
 from .stt import DeepgramStream
 from .tts import TtsProvider, build_provider
@@ -34,6 +36,8 @@ from .whiteboard import Board, look_at
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("voice")
+start_monitoring()
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -99,13 +103,13 @@ def plan_preview(company: str = "general", round: str = "behavioral", difficulty
     return {"company": plan.company, "round": plan.round_type, "questions": questions}
 
 
-@app.post("/tts", response_model=TtsResponse)
+@app.post("/tts", response_model=TtsResponse, dependencies=[Depends(limit_tts)])
 async def tts(req: TtsRequest) -> TtsResponse:
     text = req.text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="text is empty")
     try:
-        speech = await run_in_threadpool(get_provider().synthesize, text, HINDI_VOICE if req.language == "hi" else None)
+        speech = await speech_queue.speak(get_provider(), text, HINDI_VOICE if req.language == "hi" else None)
     except Exception:
         log.exception("tts failed")
         raise HTTPException(status_code=502, detail="speech synthesis failed")
@@ -189,6 +193,20 @@ async def session_ws(ws: WebSocket) -> None:
         await ws.close()
         return
 
+    try:
+        place = interviews.open(client_of(ws.headers, ws.client.host if ws.client else None))
+    except Refused as e:
+        log.warning("refused an interview: %s", e)
+        await ws.send_json({"type": "ready", "live": False, "reason": str(e)})
+        await ws.close(code=1013)
+        return
+    try:
+        await run_interview(ws)
+    finally:
+        interviews.close(place)
+
+
+async def run_interview(ws: WebSocket) -> None:
     send_lock = asyncio.Lock()
 
     async def send(msg: dict) -> None:
@@ -220,7 +238,7 @@ async def session_ws(ws: WebSocket) -> None:
         await stt.connect()
     except Exception:
         log.exception("deepgram connect failed")
-        await ws.send_json({"type": "ready", "live": False, "reason": "speech recognition unavailable"})
+        await ws.send_json({"type": "ready", "live": False, "reason": "Speech recognition isn't answering right now."})
         await ws.close()
         return
 
@@ -264,24 +282,31 @@ async def session_ws(ws: WebSocket) -> None:
             await asyncio.sleep(1)
             await session.on_tick()
 
+    allowed = ClientMessages()
+
     async def pump_client() -> str:
         while True:
             msg = await ws.receive()
             if msg["type"] == "websocket.disconnect":
                 return f"browser disconnected ({msg.get('code')})"
             if msg.get("bytes") is not None:
-                if len(msg["bytes"]) <= MAX_FRAME_BYTES:
+                if len(msg["bytes"]) <= MAX_FRAME_BYTES and allowed.audio(len(msg["bytes"])):
                     last_audio[0] = time.monotonic()
                     await session.on_audio(msg["bytes"])
             elif msg.get("text"):
-                data = json.loads(msg["text"])
-                if data.get("type") == "playback_done":
+                if not allowed.message():
+                    return "browser sent too many messages"
+                data = control_message(msg["text"])
+                if data is None:
+                    log.warning("session %s: ignored a malformed message", sid)
+                elif data.get("type") == "playback_done":
                     session.on_playback_done()
                 elif data.get("type") == "text_answer" and isinstance(data.get("text"), str):
-                    await session.on_text_answer(data["text"])
+                    if allowed.answer():
+                        await session.on_text_answer(data["text"])
                 elif data.get("type") in ("code", "run_code"):
                     language, code = data.get("language"), data.get("code")
-                    if language in LANGUAGES and isinstance(code, str):
+                    if isinstance(language, str) and language in LANGUAGES and isinstance(code, str):
                         session.on_code(language, code)
                         if data["type"] == "run_code":
                             session.on_run()
@@ -299,10 +324,11 @@ async def session_ws(ws: WebSocket) -> None:
                 elif data.get("type") == "stop":
                     return "candidate left"
 
-    await session.start()
-    tasks = [asyncio.create_task(pump_stt()), asyncio.create_task(pump_client()), asyncio.create_task(watch_audio()), asyncio.create_task(tick())]
+    tasks: list[asyncio.Task[str]] = []
     reason = "time limit reached"
     try:
+        await session.start()
+        tasks = [asyncio.create_task(pump()) for pump in (pump_stt, pump_client, watch_audio, tick)]
         done, _ = await asyncio.wait(
             tasks, timeout=max(settings.max_session_minutes, minutes + 5) * 60, return_when=asyncio.FIRST_COMPLETED
         )

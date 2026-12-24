@@ -17,8 +17,6 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 
-from fastapi.concurrency import run_in_threadpool
-
 from . import hindi, stress
 from .interject import InterjectLimits, InterjectState, judge_prompt, long_answer_line, parse_verdict
 from .coding import LANGUAGES, for_browser, problem_for
@@ -30,8 +28,10 @@ from .prompts import candidate_message, closing_line, greeting, interviewer_syst
 from .question_bank import InterviewPlan, adapt_next, build_plan
 from .runner import BROWSER_LANGUAGES, BROWSER_RUN_LIMIT_S, Execute, Execution, RunnerUnavailable, run_tests
 from .sentences import SentenceBuffer, normalize_for_speech
+from .speech_queue import speech_queue
 from .stt import SttEvent, SttStream
 from .tts import TtsProvider
+from .untrusted import in_candidate_tags
 from .whiteboard import PROBE, Board, LiveBoard, LookAt, is_picture
 from .workspace import HELD_REPLY_S, HISTORY_MESSAGES, Workspace, needs_reply
 
@@ -141,6 +141,7 @@ class InterviewSession:
         self.audio_t0: float | None = None  # wall time of the first audio frame, to map Deepgram timestamps
         self.reply_task: asyncio.Task | None = None
         self.seq = 0
+        self.plays_until = 0.0  # on time.perf_counter(): when the speech sent so far will have been heard
         # Mid-answer interjections: a fast model watches the answer while the candidate is still talking.
         self.judge = judge
         self.interject = InterjectState(stress.STRESS_LIMITS if stressful else InterjectLimits())
@@ -375,7 +376,7 @@ class InterviewSession:
         prev = s.history[-1]
         if prev["role"] == "user":
             # The candidate kept talking after an interrupted or empty reply: keep it as one answer.
-            prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
+            prev["content"] = prev["content"].removesuffix("</candidate>") + " " + in_candidate_tags(text) + "</candidate>"
         else:
             s.history.append({"role": "user", "content": candidate_message(text)})
 
@@ -737,7 +738,11 @@ class InterviewSession:
             self.recent_ai_words = set()  # a new reply: forget the previous one
         self.recent_ai_words |= set(_words(text))
         self.recent_ai_at = self.clock() + 60  # stays valid while it plays; playback_done sets the real end
-        speech = await run_in_threadpool(self.tts.synthesize, text, self.voice)
+        # The first words of a reply are needed now; what follows, only when they've been played.
+        first = metrics is None or not metrics.sentences
+        speech = await speech_queue.speak(self.tts, text, self.voice, None if first else self.plays_until)
+        now = time.perf_counter()
+        self.plays_until = (now if first else max(now, self.plays_until)) + speech.seconds
         self.seq += 1
         self.state.ai_speaking = True
         await self.send(
@@ -771,4 +776,7 @@ class InterviewSession:
         for task in (self.reply_task, self.check_task, self.run_task, self.look_task):
             if task and not task.done():
                 task.cancel()
+        for model in (self.llm, self.judge):
+            if model and (release := getattr(model, "aclose", None)):
+                await release()
         await self.stt.close()

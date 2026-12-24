@@ -25,6 +25,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from pydantic import BaseModel, Field, ValidationError
 
+from . import limits
 from .coding import LANGUAGES, MAX_CODE_CHARS, for_browser, is_started, problem_for
 from .config import settings
 from .peer_notes import Notes, take_notes
@@ -133,6 +134,7 @@ class Seat:
     pump: asyncio.Task | None = None
     parts: list[str] = field(default_factory=list)
     speaking_since: int | None = None  # ms into the interview
+    heard_from: float = 0.0  # when speech recognition started for them
 
 
 class RoomSpec(BaseModel):
@@ -243,6 +245,7 @@ class Room:
             seat.pump.cancel()
         if seat.stt:
             stt, seat.stt = seat.stt, None
+            limits.interviews.add(self.clock() - seat.heard_from)
             await self._quietly(stt.close())
 
     @staticmethod
@@ -296,6 +299,9 @@ class Room:
     async def _listen(self, seat: Seat) -> None:
         if self.make_stt is None or seat.stt:
             return
+        if limits.interviews.day_is_spent:
+            await self.broadcast({"type": "notice", "message": "Today's transcription time is used up, so words aren't written down. The call itself still works."})
+            return
         stt = self.make_stt(self.spoken)
         try:
             await stt.connect()
@@ -303,7 +309,7 @@ class Room:
             log.exception("speech recognition couldn't start for the %s", seat.role)
             await self.broadcast({"type": "notice", "message": f"{seat.name}'s words can't be written down right now. The call itself still works."})
             return
-        seat.stt = stt
+        seat.stt, seat.heard_from = stt, self.clock()
         seat.pump = asyncio.create_task(self._pump(seat, stt))
 
     async def _pump(self, seat: Seat, stt: SttStream) -> None:
@@ -405,7 +411,7 @@ class Room:
         return None
 
     async def on_code(self, language: object, code: object) -> None:
-        if not self.live or language not in LANGUAGES or not isinstance(code, str) or not self._work():
+        if not self.live or not isinstance(language, str) or language not in LANGUAGES or not isinstance(code, str) or not self._work():
             return
         self.language, self.code = language, code[:MAX_CODE_CHARS]
         await self.send_to("interviewer", {"type": "code", "language": self.language, "code": self.code})
@@ -668,6 +674,7 @@ def build_router(make_stt: Callable[[str], SttStream], make_runner: Callable[[],
 
         seat = await room.join(req.role, req.name, send)
         log.info("room %s: %s joined", room.id, req.role)
+        allowed = limits.ClientMessages()
         try:
             while True:
                 msg = await ws.receive()
@@ -677,14 +684,14 @@ def build_router(make_stt: Callable[[str], SttStream], make_runner: Callable[[],
                     await ws.close(code=1000)
                     break
                 if (audio := msg.get("bytes")) is not None:
-                    if len(audio) <= MAX_AUDIO_BYTES:
+                    if len(audio) <= MAX_AUDIO_BYTES and allowed.audio(len(audio)):
                         await room.on_audio(seat, audio)
                 elif text := msg.get("text"):
-                    try:
-                        data = json.loads(text)
-                    except ValueError:
-                        continue
-                    if isinstance(data, dict):
+                    if not allowed.message():
+                        log.warning("room %s: the %s sent too many messages", room.id, req.role)
+                        await ws.close(code=1008)
+                        break
+                    if data := limits.control_message(text):
                         await room.on_message(seat, data)
         except Exception as e:
             log.warning("room %s: the %s's connection broke: %r", room.id, req.role, e)

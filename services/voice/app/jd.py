@@ -18,6 +18,7 @@ from .resume import (
     _data, clean_questions, unsupported_skills,
 )
 from .service_auth import require_service
+from .untrusted import strip_instructions
 
 router = APIRouter(dependencies=[Depends(require_service)])
 
@@ -158,7 +159,7 @@ class JobQuestionsRequest(BaseModel):
 
 @router.post("/jd/match")
 async def match_job(req: MatchRequest) -> dict:
-    jd = req.text[:MAX_JD_CHARS]
+    jd = strip_instructions(req.text)[:MAX_JD_CHARS]
     got, used = await _ask(
         [
             {"role": "system", "content": MATCH_SYSTEM},
@@ -170,7 +171,7 @@ async def match_job(req: MatchRequest) -> dict:
     match = clean_match(got, jd, req.profile)
     if match.is_job and not match.requirements:
         raise HTTPException(status_code=502, detail="the model found no usable requirements")
-    return {**match.model_dump(), "fit": fit_score(match.requirements), "truncated": len(req.text) > len(jd), "model": used}
+    return {**match.model_dump(), "fit": fit_score(match.requirements), "truncated": len(req.text) > MAX_JD_CHARS, "model": used}
 
 
 @router.post("/jd/questions")

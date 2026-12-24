@@ -66,6 +66,11 @@ def _salvage(res: httpx.Response, schema: dict) -> dict | None:
     return data if isinstance(data, dict) and all(k in data for k in schema.get("required", [])) else None
 
 
+def _problem(res: httpx.Response) -> str:
+    """Groq's error message, without the reply it rejected: that can quote a resume or an interview."""
+    return res.text.split('"failed_generation"')[0][:300]
+
+
 async def complete_json(
     messages: list[dict],
     schema_name: str,
@@ -112,7 +117,7 @@ async def complete_json(
                     if lenient and res.status_code == 400 and (data := _salvage(res, schema)) is not None:
                         log.info("groq json call: %s missed the schema in a detail; using its reply", model)
                         return data, model
-                    problem = f"{model}: {res.status_code} {res.text[:300]}"
+                    problem = f"{model}: {res.status_code} {_problem(res)}"
                     if res.status_code == 401:
                         raise RuntimeError("groq rejected the API key")
                 log.warning("groq json call: %s", problem)

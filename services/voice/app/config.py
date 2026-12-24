@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     # Shared with the web server (same name there) for its own calls, like scoring. Leave empty when both run on
     # one computer: then only direct calls from that computer are accepted.
     service_secret: str = ""
+    # Limits (see limits.py). A visitor's limit has room for a few people sharing one address, as in a college lab.
+    max_interviews: int = 8  # at once
+    max_interviews_per_client: int = 4
+    interview_starts_per_hour: int = 30  # per visitor
+    daily_interview_minutes: int = 600  # speech recognition is paid by the minute
+    # How many proxies of your own stand in front of this service: 1 on Railway, Render or Fly.io, 0 on your computer.
+    trusted_proxies: int = 0
     max_session_minutes: int = 15
     interview_minutes: int = 10
     # Writing and testing code takes longer than talking.
@@ -45,6 +52,9 @@ class Settings(BaseSettings):
     # Python and JavaScript still run in the candidate's browser.
     judge0_url: str = "https://ce.judge0.com"
     judge0_api_key: str = ""
+
+    # Error reports go to Sentry when this is set. Transcripts and resumes are never included (see monitoring.py).
+    sentry_dsn: str = ""
 
     @property
     def live_enabled(self) -> bool:
