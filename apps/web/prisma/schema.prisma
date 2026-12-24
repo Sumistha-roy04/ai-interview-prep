@@ -406,17 +406,29 @@ model TaskCompletion {
   @@map("task_completions")
 }
 
+/// A mock interview between two people. The call goes from browser to browser; the interview itself is the candidate's
+/// own interview_sessions row, made when the transcript is first saved.
 model PeerRoom {
-  id           String   @id @default(uuid()) @db.Uuid
-  hostId       String   @map("host_id") @db.Uuid
-  guestId      String?  @map("guest_id") @db.Uuid
-  livekitRoom  String   @unique @map("livekit_room")
-  sessionId    String?  @unique @map("session_id") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id           String      @id @default(uuid()) @db.Uuid
+  code         String      @unique // the invite link
+  hostId       String      @map("host_id") @db.Uuid
+  guestId      String?     @map("guest_id") @db.Uuid
+  hostRole     String      @default("interviewer") @map("host_role") // interviewer or candidate; the guest is the other
+  hostName     String      @default("") @map("host_name") // the name they joined with
+  guestName    String?     @map("guest_name")
+  companyMode  CompanyMode @default(general) @map("company_mode")
+  roundType    RoundType   @default(behavioral) @map("round_type")
+  difficulty   Int         @default(3)
+  language     String      @default("en") // what they speak: en or hi
+  sessionId    String?     @unique @map("session_id") @db.Uuid
+  notes        Json? // PeerNote[] in lib/peer/types.ts, taken by the model during the interview
+  scorecard    Json? // Scorecard in lib/peer/types.ts, from the interviewer
+  privateNotes String?     @map("private_notes") // the interviewer's own; the candidate never sees them
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
 
-  host         User              @relation("PeerHost", fields: [hostId], references: [id], onDelete: Cascade)
-  guest        User?             @relation("PeerGuest", fields: [guestId], references: [id], onDelete: SetNull)
-  session      InterviewSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  host    User              @relation("PeerHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guest   User?             @relation("PeerGuest", fields: [guestId], references: [id], onDelete: SetNull)
+  session InterviewSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
 
   @@index([hostId])
   @@index([guestId])

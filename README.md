@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan, system design whiteboard, resume score, resume builder, share card and Hindi interviews work. Next: a mock room for two people.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan, system design whiteboard, resume score, resume builder, share card, Hindi interviews and a mock room for two people work. Next: hardening.
 
 | Office | Video call |
 | --- | --- |
@@ -87,6 +87,13 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - The PDF ([react-pdf](https://react-pdf.org)) is one column of real text with plain headings and embedded fonts, and a test runs it through the app's own ATS check. Sections can be reordered, and tighter spacing helps it fit one page.
   - Each line gets one tip, and the builder lists what's missing or left blank before you send it. "Practise with it" files the PDF with your resumes, ready for an interview, a job match or a new score.
 - **Share card**: turn on a public link for one interview's scores, with a LinkedIn preview picture made on the server (`src/app/share/[slug]`). It's off by default and shows only the scores, round, style and date, plus your name and strengths if you choose. Answers, transcript and advice are never on it, and "Stop sharing" ends that link for good. LinkedIn can only read the link once the app is deployed.
+- **Peer interviews** at `/peer`: practise with a friend on a video call, in English or Hindi. One person makes a room and sends the link; the first to open it takes the other seat. Both need to sign in.
+  - The interviewer gets questions with follow-ups, hints and what a strong answer covers. In coding and system design rounds they watch the candidate's code, test runs and whiteboard live. The candidate never sees this guide.
+  - Small models take notes for the interviewer, one request per question. A point that doesn't quote the candidate's own words is dropped.
+  - At the end the candidate gets the usual analysis and the interviewer's scorecard; private notes stay with the interviewer. One button swaps the roles.
+  - Video goes straight between the two browsers (WebRTC) and isn't recorded. Each person's audio also goes to Deepgram for the transcript, until the interview ends. The transcript is saved every minute.
+  - Some office, college and mobile networks block direct calls. A TURN relay fixes that: set `TURN_URL`, `TURN_USERNAME` and `TURN_CREDENTIAL` for the web app. A friend on another computer also needs the app deployed over HTTPS.
+  - Rooms live in the memory of one voice service process, so run a single one. If it restarts, the call resumes and up to a minute of transcript can be lost.
 - **Study plan** at `/plan`: pick a company, a time per day and an interview date, and get a task list for every day up to it.
   - It starts with the topics you score lowest on, then covers ones you haven't been scored on. Each gets a short exercise and a question, and comes back 2 and then 4 days later. Mock interviews fall every other day, on the rounds that would raise your score most.
   - Planned interviews tick themselves from your saved interviews. After new scores or missed days you can have the days ahead worked out again; finished tasks stay.
@@ -108,6 +115,7 @@ services/voice    Python 3.13 + FastAPI
   └─ runner       coding rounds: candidate code + generated tests -> browser worker or Judge0 -> results per test
   └─ WS /session  live interview: PCM16 mic in -> Deepgram STT -> Groq LLM (streamed)
                   -> sentence-by-sentence Kokoro TTS -> speech + word timings out; barge-in; latency metrics
+  └─ WS /peer     two people: call setup between the browsers, one Deepgram stream each, notes for the interviewer
 ```
 
 ## Run it locally
@@ -167,7 +175,7 @@ cd services/voice && python -m pytest -q
 | 10 | Readiness per company, study plan with daily tasks ✅ |
 | 11 | System design whiteboard ✅ |
 | 12 | Resume builder with PDF export, share card ✅ |
-| 13 | Hindi interviews ✅, mock room for two people |
+| 13 | Hindi interviews, mock room for two people ✅ |
 | 14 | Hardening |
 
 ## Credits

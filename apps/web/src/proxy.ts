@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseConfig } from "@/lib/env";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/resume", "/jobs", "/plan"];
+const PROTECTED_PREFIXES = ["/dashboard", "/resume", "/jobs", "/plan", "/peer"];
 
 /** Refreshes the Supabase session cookie on every request and guards signed-in pages. */
 export async function proxy(request: NextRequest) {

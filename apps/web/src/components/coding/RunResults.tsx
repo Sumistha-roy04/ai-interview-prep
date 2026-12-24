@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const HEADLINE = { timeout: "Ran out of time", crashed: "Crashed", compile_error: "It doesn't compile" } as const;
 
 /** What the last run did: the count, any error, then each test. Give it a new `key` per run so it reselects. */
-export function RunResults({ result }: { result: RunResult }) {
+export function RunResults({ result, resultLabel = "Your result" }: { result: RunResult; /** Whose code it was. */ resultLabel?: string }) {
   const tests = result.status === "unavailable" ? [] : result.tests;
   const firstFailing = tests.findIndex((t) => !t.passed);
   const [selected, setSelected] = useState(Math.max(0, firstFailing));
@@ -44,7 +44,7 @@ export function RunResults({ result }: { result: RunResult }) {
               </button>
             ))}
           </div>
-          {current && <Test test={current} />}
+          {current && <Test test={current} resultLabel={resultLabel} />}
         </>
       )}
     </div>
@@ -56,7 +56,7 @@ function testName(tests: TestResult[], i: number): string {
   return `${tests[i].sample ? "Example" : "Hidden"} ${nth}`;
 }
 
-function Test({ test: t }: { test: TestResult }) {
+function Test({ test: t, resultLabel }: { test: TestResult; resultLabel: string }) {
   if (!t.sample) {
     return (
       <p className="text-muted-foreground">
@@ -68,7 +68,7 @@ function Test({ test: t }: { test: TestResult }) {
   const rows = [
     ["Input", t.input],
     ["Expected", t.expected],
-    ["Your result", t.error ?? t.got],
+    [resultLabel, t.error ?? t.got],
     ["Printed", t.printed],
   ] as const;
   return (
@@ -78,7 +78,7 @@ function Test({ test: t }: { test: TestResult }) {
           value !== undefined && (
             <div key={label} className="contents">
               <dt className="text-muted-foreground">{label}</dt>
-              <dd className={cn("font-mono text-[13px] break-words whitespace-pre-wrap", label === "Your result" && !t.passed && "text-bad")}>{value}</dd>
+              <dd className={cn("font-mono text-[13px] break-words whitespace-pre-wrap", label === resultLabel && !t.passed && "text-bad")}>{value}</dd>
             </div>
           ),
       )}

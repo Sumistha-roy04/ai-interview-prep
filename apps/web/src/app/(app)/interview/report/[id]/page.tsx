@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Play } from "lucide-react";
+import { PeerFeedback } from "@/components/peer/Feedback";
 import { InterviewReportView } from "@/components/report/InterviewReportView";
 import { SavedReportLoader } from "@/components/report/ReportLoader";
 import { SharePanel } from "@/components/share/SharePanel";
@@ -11,6 +12,8 @@ import { Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { getDb } from "@/lib/db";
 import { COMPANY_MODES, roundLabel } from "@/lib/interview/modes";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
+import { PEER_AVATAR, peerFeedback } from "@/lib/peer/store";
+import { parseScorecard } from "@/lib/peer/types";
 import { loadReport } from "@/lib/report/store";
 import { shareState } from "@/lib/share/store";
 import { createClient } from "@/lib/supabase/server";
@@ -37,30 +40,35 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
   if (!user) redirect(`/login?next=/interview/report/${id}`);
   const session = await getDb().interviewSession.findFirst({
     where: { id, userId: user.id },
-    select: { status: true, companyMode: true, roundType: true, persona: true, language: true, createdAt: true },
+    select: { status: true, companyMode: true, roundType: true, persona: true, avatarId: true, language: true, createdAt: true },
   });
   if (!session) notFound();
 
   const round = roundLabel(session.roundType);
   const company = COMPANY_MODES.find((c) => c.id === session.companyMode)?.label ?? session.companyMode;
-  const [report, share] = await Promise.all([loadReport(id), shareState(id)]);
+  const [report, share, peer] = await Promise.all([
+    loadReport(id),
+    shareState(id),
+    session.avatarId === PEER_AVATAR ? peerFeedback(id) : null,
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Interview analysis"
-        description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${session.language === "hi" ? "in Hindi, " : ""}${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
+        description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${peer ? `with ${peer.interviewer}, ` : ""}${session.language === "hi" ? "in Hindi, " : ""}${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
         actions={
           <>
             {report && share && <SharePanel sessionId={id} initial={share} strengths={report.strengths} />}
             <Link href={`/interview/report/${id}/replay`} className={buttonVariants({ variant: "outline" })}>
               <Play aria-hidden /> Replay
             </Link>
-            <Link href="/interview/room" className={buttonVariants()}>
+            <Link href={peer ? "/peer" : "/interview/room"} className={buttonVariants()}>
               Interview again
             </Link>
           </>
         }
       />
+      {peer && <PeerFeedback interviewer={peer.interviewer} scorecard={parseScorecard(peer.scorecard)} notes={peer.notes} />}
       {report ? (
         <InterviewReportView report={report} replayHref={`/interview/report/${id}/replay`} />
       ) : session.status === "ended" ? (

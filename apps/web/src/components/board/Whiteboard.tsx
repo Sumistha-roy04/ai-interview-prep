@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/page";
 import { currentTheme, subscribeTheme, type Theme } from "@/lib/theme";
+import type { BoardElement } from "@/lib/board/types";
 import { cn } from "@/lib/utils";
 
 type Lib = typeof import("./excalidraw");
@@ -28,12 +29,15 @@ const PICTURE_PX = 1280;
 export function Whiteboard({
   prompt,
   onDraw,
+  initial,
   ref,
   className,
 }: {
   prompt: string;
   /** Called on every change to the drawing, but not for selecting, scrolling or zooming. */
   onDraw: (elements: readonly ExcalidrawElement[]) => void;
+  /** A drawing to carry on from, after the page was reloaded. */
+  initial?: BoardElement[] | null;
   ref?: React.Ref<WhiteboardHandle>;
   className?: string;
 }) {
@@ -115,7 +119,7 @@ export function Whiteboard({
                 version.current = now;
                 onDraw(elements);
               }}
-              initialData={{ appState: { currentItemRoughness: 0, viewBackgroundColor: "transparent" } }}
+              initialData={{ elements: (initial ?? []) as unknown as ExcalidrawElement[], appState: { currentItemRoughness: 0, viewBackgroundColor: "transparent" } }}
               UIOptions={{
                 canvasActions: { loadScene: false, export: false, saveToActiveFile: false, saveAsImage: false, toggleTheme: false, changeViewBackgroundColor: false },
                 tools: { image: false },

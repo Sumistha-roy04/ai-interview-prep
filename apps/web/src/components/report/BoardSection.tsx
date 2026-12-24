@@ -30,7 +30,8 @@ export function BoardSection({ board: b }: { board: BoardReport }) {
   );
 }
 
-function Drawing({ elements }: { elements: BoardElement[] }) {
+/** A read-only picture of a board. */
+export function Drawing({ elements, label = "Your drawing" }: { elements: BoardElement[]; label?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
 
@@ -63,7 +64,7 @@ function Drawing({ elements }: { elements: BoardElement[] }) {
   const arrows = connections.map((c) => `${c.source || "unnamed box"} to ${c.target || "unnamed box"}`).join(", ");
   return (
     <div className="relative rounded-lg border bg-muted/40 p-2">
-      <div ref={host} role="img" aria-label={`Your drawing. ${names && `Boxes: ${names}. `}${arrows && `Arrows: ${arrows}.`}`} className="min-h-40" />
+      <div ref={host} role="img" aria-label={`${label}. ${names && `Boxes: ${names}. `}${arrows && `Arrows: ${arrows}.`}`} className="min-h-40" />
       {state === "loading" && <Skeleton className="absolute inset-2" />}
     </div>
   );

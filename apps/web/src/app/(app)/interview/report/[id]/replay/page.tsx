@@ -9,6 +9,7 @@ import { Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { getDb } from "@/lib/db";
 import { interviewerFor } from "@/lib/interview/modes";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
+import { PEER_AVATAR, peerFeedback } from "@/lib/peer/store";
 import { placeAnswers, replayTurns } from "@/lib/replay/types";
 import { loadReport } from "@/lib/report/store";
 import { createClient } from "@/lib/supabase/server";
@@ -26,14 +27,14 @@ async function Replay({ params, searchParams }: PageProps<"/interview/report/[id
   const session = await getDb().interviewSession.findFirst({
     where: { id, userId: user.id },
     select: {
-      companyMode: true, recordingPath: true, recordingOffsetMs: true,
+      companyMode: true, avatarId: true, recordingPath: true, recordingOffsetMs: true,
       turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, startMs: true, endMs: true, codeSnapshot: true, boardSnapshot: true } },
     },
   });
   if (!session) notFound();
 
   const turns = replayTurns(session.turns);
-  const report = await loadReport(id);
+  const [report, peer] = await Promise.all([loadReport(id), session.avatarId === PEER_AVATAR ? peerFeedback(id) : null]);
   const answer = Number((await searchParams).answer);
   const path = session.recordingPath;
   return (
@@ -43,7 +44,9 @@ async function Replay({ params, searchParams }: PageProps<"/interview/report/[id
         description={
           path
             ? "Click any line to jump to it. Weak answers are marked, with a stronger version next to what you said."
-            : "This interview wasn't recorded, so there's no video. To get one, tick “Record this interview” before you join."
+            : peer
+              ? "Calls with another person aren't recorded, so there's no video. Weak answers are marked, with a stronger version next to what you said."
+              : "This interview wasn't recorded, so there's no video. To get one, tick “Record this interview” before you join."
         }
         actions={
           <>
@@ -65,7 +68,7 @@ async function Replay({ params, searchParams }: PageProps<"/interview/report/[id
         <ReplayView
           turns={turns}
           answers={placeAnswers(report?.answers ?? [], turns)}
-          interviewer={interviewerFor(session.companyMode)}
+          interviewer={peer?.interviewer ?? interviewerFor(session.companyMode)}
           recording={path ? { path, offsetMs: session.recordingOffsetMs ?? 0 } : null}
           openAt={Number.isInteger(answer) ? answer : null}
         />

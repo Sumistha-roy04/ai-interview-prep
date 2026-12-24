@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type MediaStatus = "idle" | "requesting" | "ready" | "denied" | "unavailable";
 
 /** Camera + mic for the self-view tile and voice detection. Echo cancellation keeps the avatar's voice out. */
-export function useLocalMedia() {
+export function useLocalMedia({ cameraOptional = false }: { /** Carry on with only a mic when there's no camera. */ cameraOptional?: boolean } = {}) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [status, setStatus] = useState<MediaStatus>("idle");
   const [micOn, setMicOn] = useState(true);
@@ -18,11 +18,16 @@ export function useLocalMedia() {
       return null;
     }
     setStatus("requesting");
+    const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     try {
-      const s = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
-      });
+      const s = await navigator.mediaDevices
+        .getUserMedia({ audio, video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" } })
+        .catch((e: unknown) => {
+          const noCamera = e instanceof DOMException && (e.name === "NotFoundError" || e.name === "NotReadableError");
+          if (!cameraOptional || !noCamera) throw e;
+          setCamOn(false);
+          return navigator.mediaDevices.getUserMedia({ audio });
+        });
       streamRef.current = s;
       setStream(s);
       setStatus("ready");
@@ -31,7 +36,7 @@ export function useLocalMedia() {
       setStatus(e instanceof DOMException && e.name === "NotAllowedError" ? "denied" : "unavailable");
       return null;
     }
-  }, []);
+  }, [cameraOptional]);
 
   const toggleMic = useCallback(() => {
     setMicOn((on) => {
