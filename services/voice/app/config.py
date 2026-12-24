@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Tried after the fallback when both are rate limited, and used for mid-answer interjection checks so they
     # don't eat into the quota the interviewer's replies need. Empty to disable.
     groq_spare_model: str = "qwen/qwen3.8-27b"
+    # Looks at pictures of the whiteboard in system design rounds. It has to accept images.
+    groq_vision_model: str = "qwen/qwen3.8-27b"
     # The interviewer may cut in mid-answer when the candidate is clearly off track (uses the fallback model).
     interjections_enabled: bool = True
     # Shared with the web server (same name there) for its own calls, like scoring. Leave empty when both run on
@@ -33,6 +35,8 @@ class Settings(BaseSettings):
     interview_minutes: int = 10
     # Writing and testing code takes longer than talking.
     coding_interview_minutes: int = 25
+    # So does drawing a design.
+    design_interview_minutes: int = 25
 
     # Where Java and C++ code runs, and the final check of any language: Judge0's public server by default, or your own. The public one is shared and rate
     # limited. Empty turns it off;

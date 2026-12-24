@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from .coding import LANGUAGES
 from .config import settings
@@ -26,6 +26,7 @@ from .session import InterviewSession
 from .stress import PERSONAS
 from .stt import DeepgramStream
 from .tts import TtsProvider, build_provider
+from .whiteboard import Board, look_at
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("voice")
@@ -162,8 +163,9 @@ MAX_FRAME_BYTES = 64_000  # ~2 s of 16 kHz PCM16; anything bigger is not a mic f
 @app.websocket("/session")
 async def session_ws(ws: WebSocket) -> None:
     """Live interview. Client sends binary PCM16 mono 16 kHz frames plus JSON control messages
-    ({"type": "playback_done"} | {"type": "stop"} | {"type": "text_answer"}, and in coding rounds {"type": "code"},
-    {"type": "run_code"}, {"type": "run_output"} and {"type": "hint"}); server sends JSON events (see session.py)."""
+    ({"type": "playback_done"} | {"type": "stop"} | {"type": "text_answer"}, in coding rounds {"type": "code"},
+    {"type": "run_code"}, {"type": "run_output"} and {"type": "hint"}, and in system design rounds {"type": "board"}
+    and {"type": "board_picture"}); server sends JSON events (see session.py)."""
     # Browsers don't apply CORS to WebSockets, so check the Origin ourselves.
     origin = ws.headers.get("origin")
     if origin not in settings.cors_origin_list:
@@ -208,10 +210,12 @@ async def session_ws(ws: WebSocket) -> None:
         await ws.close()
         return
 
-    minutes = settings.coding_interview_minutes if plan.round_type == "coding" else settings.interview_minutes
+    minutes = {
+        "coding": settings.coding_interview_minutes, "system_design": settings.design_interview_minutes,
+    }.get(plan.round_type, settings.interview_minutes)
     session = InterviewSession(
         send, stt, make_llm(), get_provider(), plan=plan, minutes=minutes, judge=make_judge(), runner=make_runner(),
-        stressful=persona == "stress",
+        stressful=persona == "stress", look=look_at if settings.groq_vision_model else None,
     )
 
     sid = uuid.uuid4().hex[:8]
@@ -271,6 +275,13 @@ async def session_ws(ws: WebSocket) -> None:
                     session.on_run_output(data)
                 elif data.get("type") == "hint":
                     await session.on_hint()
+                elif data.get("type") == "board":
+                    try:
+                        session.on_board(Board.model_validate(data.get("board")))
+                    except ValidationError:
+                        log.warning("session %s: ignored a malformed board", sid)
+                elif data.get("type") == "board_picture":
+                    session.on_picture(data.get("id"), data.get("image"))
                 elif data.get("type") == "stop":
                     return "candidate left"
 

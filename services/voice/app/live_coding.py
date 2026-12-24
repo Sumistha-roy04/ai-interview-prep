@@ -2,51 +2,30 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 
 from .coding import LANGUAGES, MAX_CODE_CHARS, Problem, is_started, written_chars
 from .runner import RunResult
+from .workspace import Workspace
 
-TYPING_S = 8.0  # edits this recent mean they're writing, so thinking aloud doesn't need a reply
-HELD_REPLY_S = 12.0  # ...until they've been still for this long after saying something
 APPROACH_CHARS = 40  # this much code without a word about the plan gets a question
 MAX_RUNS = 40
 MIN_RUN_GAP_S = 2.0
 MAX_NOTE_CODE = 3500
-HISTORY_MESSAGES = 30  # a coding round is long; older messages are dropped to stay inside the model's token limit
 
-APPROACH_LINE = "Before you go further, could you talk me through the approach you have in mind, and why it works?"
 HINT_LEADS = ("Sure. Think about this.", "Okay, a bit more than that.")
 FINAL_HINT = (
     "They asked for another hint and the prepared ones are used up. Look at their code in the editor and point them to "
     "the one next step, or the line to look at again, as a question. Don't write code or give the solution."
 )
 
-_NEEDS_REPLY_RE = re.compile(
-    r"\?|\b(hint|stuck|help|done|finished|i'm ready|does that|is that|can i|could i|should i|what do you think|"
-    r"what if|let me know|that's it|that's my)\b",
-    re.IGNORECASE,
-)
-
-
-def needs_reply(text: str, interviewer: str) -> bool:
-    """Whether something said while typing is meant for the interviewer rather than thinking aloud."""
-    return bool(_NEEDS_REPLY_RE.search(text)) or interviewer.lower() in text.lower()
-
 
 @dataclass
-class LiveCoding:
+class LiveCoding(Workspace):
     hints: tuple[str, ...] = ()  # the prepared ones; one more is made from the candidate's code
     problem: Problem | None = None
     language: str = "python"
     code: str = ""
-    last_edit_at: float = -1e9
-    held_since: float | None = None  # said something while typing that hasn't been answered
-    explained: bool = False  # has said something since the problem was shown
-    asked_approach: bool = False
-    warned_time: bool = False
-    called_time: bool = False
     hints_given: int = 0
     runs: int = 0
     running: bool = False
@@ -54,6 +33,8 @@ class LiveCoding:
     last_run: RunResult | None = None
     last_run_code: str = ""
     celebrated: bool = field(default=False)  # the first full pass gets one unprompted reply
+
+    approach_line = "Before you go further, could you talk me through the approach you have in mind, and why it works?"
 
     def show(self, problem: Problem, hints: tuple[str, ...]) -> None:
         self.__init__(hints=hints, problem=problem, language=self.language)  # a new problem starts clean
@@ -70,15 +51,13 @@ class LiveCoding:
             self.last_edit_at = now  # switching language loads other code without any typing
         self.language, self.code = language, code
 
-    def is_typing(self, now: float) -> bool:
-        return now - self.last_edit_at < TYPING_S
+    @property
+    def shown(self) -> bool:
+        return self.problem is not None
 
     @property
-    def wants_approach(self) -> bool:
-        return bool(
-            self.problem and not self.explained and not self.asked_approach
-            and written_chars(self.problem, self.language, self.code) >= APPROACH_CHARS
-        )
+    def has_work(self) -> bool:
+        return self.shown and written_chars(self.problem, self.language, self.code) >= APPROACH_CHARS
 
     def note(self, now: float) -> str:
         """The editor, the last run and the hints, for the interviewer's private note."""
@@ -108,7 +87,7 @@ class LiveCoding:
             )
         else:
             parts.append("They haven't run the code yet.")
-        if self.is_typing(now):
+        if self.is_working(now):
             parts.append("They're typing right now. Unless they asked you something, reply in a few words and let them work.")
         given = f"Hints given: {self.hints_given} of {self.hint_total}."
         if self.hints_given < len(self.hints):

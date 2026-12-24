@@ -22,7 +22,7 @@ from fastapi.concurrency import run_in_threadpool
 from . import stress
 from .interject import InterjectLimits, InterjectState, judge_prompt, long_answer_line, parse_verdict
 from .coding import LANGUAGES, for_browser, problem_for
-from .live_coding import APPROACH_LINE, FINAL_HINT, HELD_REPLY_S, HINT_LEADS, HISTORY_MESSAGES, MAX_RUNS, MIN_RUN_GAP_S, LiveCoding, needs_reply
+from .live_coding import FINAL_HINT, HINT_LEADS, MAX_RUNS, MIN_RUN_GAP_S, LiveCoding
 from .llm import ChatLLM
 from .personas import Persona, persona_for
 from .pacing import Pacer, strip_tags
@@ -32,10 +32,13 @@ from .runner import BROWSER_LANGUAGES, BROWSER_RUN_LIMIT_S, Execute, Execution, 
 from .sentences import SentenceBuffer, normalize_for_speech
 from .stt import SttEvent, SttStream
 from .tts import TtsProvider
+from .whiteboard import PROBE, Board, LiveBoard, LookAt, is_picture
+from .workspace import HELD_REPLY_S, HISTORY_MESSAGES, Workspace, needs_reply
 
 log = logging.getLogger("voice.session")
 Send = Callable[[dict], Awaitable[None]]
 BARGE_IN_MIN_WORDS = 2
+PICTURE_TIMEOUT_S = 10.0  # the browser draws the picture of the board itself
 MAX_REPLY_SENTENCES = 3  # a guard against rambling or multi-draft model output
 MAX_QUESTION_SENTENCES = 5  # presenting a new question (with its example) takes a little longer
 _META_RE = re.compile(r"\((?:note|n\.b\.|aside)[^)]*\)?", re.IGNORECASE)
@@ -115,6 +118,7 @@ class InterviewSession:
         judge: ChatLLM | None = None,
         runner: Execute | None = None,
         stressful: bool = False,
+        look: LookAt | None = None,
     ):
         self.plan = plan or build_plan("general", "behavioral", seed=0)
         self.persona: Persona = persona_for(self.plan.company)
@@ -144,6 +148,13 @@ class InterviewSession:
         self.difficulties: dict[int, int] = {}
         self.runner = runner
         self.coding = LiveCoding() if self.plan.round_type == "coding" else None
+        self.board = LiveBoard() if self.plan.round_type == "system_design" else None
+        self.workspace: Workspace | None = self.coding or self.board
+        self.look = look
+        self.look_task: asyncio.Task | None = None
+        self.picture: asyncio.Future[str | None] | None = None  # a picture of the board, asked of the browser
+        self.picture_id = 0
+        self.quiet_since = 0.0  # when either of them last finished talking
         self.run_task: asyncio.Task | None = None
         self.local_run: asyncio.Future[Execution | None] | None = None  # a run in progress in the browser
         self.local_id = 0
@@ -191,6 +202,7 @@ class InterviewSession:
 
     def on_playback_done(self) -> None:
         self.state.ai_speaking = False
+        self.quiet_since = self.clock()
         self.recent_ai_at = self.clock()  # echo can trail the end of playback a little
 
     async def on_stt_event(self, ev: SttEvent) -> None:
@@ -250,8 +262,8 @@ class InterviewSession:
             parts.append(stress.tactic(self.pacer.replies_in_phase + current))
         if current:
             parts.append("Current question and your notes:\n" + question_block(current, self.plan.questions[current - 1]))
-        if self.coding and (editor := self.coding.note(self.clock())):
-            parts.append(editor)
+        if self.workspace and (work := self.workspace.note(self.clock())):
+            parts.append(work)
         nxt = current + 1
         if nxt <= len(self.plan.questions) and f"<Q{nxt}>" in note:
             changed = adapt_next(self.plan, current, rating)
@@ -282,7 +294,7 @@ class InterviewSession:
         now, phase = self.clock(), self.pacer.phase
         if not phase.startswith("Q") or phase == "QA":
             return
-        thinking_aloud = self.coding is not None and self.coding.is_typing(now)
+        thinking_aloud = self.workspace is not None and self.workspace.is_working(now)
         if now - s.turn_started_at > ij.limits.long_answer_s and not thinking_aloud and ij.may_interject(now, phase):
             line = stress.cut_in(sum(ij.per_phase.values())) if self.stressful else long_answer_line(self.plan.round_type)
             await self._interject(line, "long answer")
@@ -299,7 +311,7 @@ class InterviewSession:
             recent = [m for m in self.state.history if m["role"] != "system"][-6:]
             messages = (
                 [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name, stress.JUDGE_NOTE if self.stressful else "")}]
-                + ([{"role": "system", "content": editor}] if self.coding and (editor := self.coding.note(self.clock())) else [])
+                + ([{"role": "system", "content": work}] if self.workspace and (work := self.workspace.note(self.clock())) else [])
                 + recent
                 + [{"role": "user", "content": candidate_message(partial + " ...")}]
             )
@@ -356,6 +368,49 @@ class InterviewSession:
             prev["content"] = prev["content"].replace("</candidate>", " ") + text + "</candidate>"
         else:
             s.history.append({"role": "user", "content": candidate_message(text)})
+
+    # ---- the shared whiteboard (system design rounds) ---------------------------------------------
+
+    async def _show_question(self) -> None:
+        """Puts what the round is worked on, the editor or the board, on the candidate's screen, once per question."""
+        await self._show_problem()
+        qid = self.current_question_id()
+        if self.board is None or qid is None or (self.board.question and self.board.question.id == qid):
+            return
+        question = self.plan.questions[self.pacer.question_index - 1]
+        self.board.show(question)
+        await self.send({"type": "board", "question_id": qid, "prompt": question.prompt})
+
+    def on_board(self, board: Board) -> None:
+        if self.board and self.board.shown:
+            self.board.edit(board, self.clock())
+
+    def on_picture(self, picture_id: object, image: object) -> None:
+        """The picture of the board that _look asked for."""
+        if self.picture and not self.picture.done() and picture_id == self.picture_id:
+            self.picture.set_result(image if is_picture(image) else None)
+
+    async def _look(self) -> None:
+        """Looks at the drawing. If that fails, the interviewer still has the list of boxes and arrows."""
+        b = self.board
+        b.looking, b.looks, b.last_look_at = True, b.looks + 1, self.clock()
+        seen_board, question = b.board, b.question
+        try:
+            self.picture_id += 1
+            self.picture = asyncio.get_running_loop().create_future()
+            await self.send({"type": "board_picture", "id": self.picture_id})
+            async with asyncio.timeout(PICTURE_TIMEOUT_S):
+                image = await self.picture
+            looked = image and await self.look(image, question, seen_board)
+            if looked and b.question is question:
+                b.looked, b.looked_board = looked, seen_board
+                log.info("looked at the board: %s | %s", looked.seen, "; ".join(looked.gaps))
+                # Kept with the transcript, so the analysis knows about handwriting too. The gaps stay private.
+                await self.send({"type": "board_seen", "text": looked.seen})
+        except Exception as e:
+            log.warning("couldn't look at the board: %r", e)
+        finally:
+            b.looking, self.picture = False, None
 
     # ---- the shared editor (coding rounds) --------------------------------------------------------
 
@@ -466,13 +521,13 @@ class InterviewSession:
         return self._replying() or self.state.user_turn_open
 
     def _holds_reply(self, text: str, now: float) -> bool:
-        """People think aloud while they type. That goes in the transcript, but doesn't need an answer each time."""
-        c = self.coding
-        if c is None or c.problem is None or self.pacer.question_index is None:
+        """People think aloud while they type or draw. That goes in the transcript, but doesn't need an answer each time."""
+        w = self.workspace
+        if w is None or not w.shown or self.pacer.question_index is None:
             return False
-        first = not c.explained
-        c.explained = True
-        return not first and c.is_typing(now) and not needs_reply(text, self.persona.name)
+        first = not w.explained
+        w.explained = True
+        return not first and w.is_working(now) and not needs_reply(text, self.persona.name)
 
     def _speak_up(self, say: str) -> None:
         """Says a set line without being spoken to."""
@@ -485,34 +540,41 @@ class InterviewSession:
         self._start_reply(self.clock(), TurnMetrics(turn=self.state.turn, interjection=True, unprompted=True))
 
     async def on_tick(self) -> None:
-        """Called every second. In a coding round the candidate can be silent for minutes, so the clock has to speak."""
-        c = self.coding
-        if c is None or self.state.ended or self._busy():
+        """Called every second. In rounds with an editor or a board the candidate can be silent for minutes, so the clock has to speak."""
+        w = self.workspace
+        if w is None or self.state.ended:
             return
         now = self.clock()
+        if self.board and self.look and self.board.wants_look(now):
+            self.look_task = asyncio.create_task(self._look())  # in the background, whoever is talking
+        if self._busy():
+            return
         left = self.minutes * 60 - (now - self.started_at)
         if left < -60:
             await self._speak_text(closing_line(self.stressful), metrics=None)
             await self.send({"type": "reply_done", "turn": self.state.turn})
             await self._end()
             return
-        if c.problem is None or self.pacer.question_index is None:
+        if not w.shown or self.pacer.question_index is None:
             return
         in_question = now - self.pacer.phase_started
         if left < self.pacer.qa_s * 0.75:
-            if not c.called_time:
-                c.called_time = True
-                self._reply_to_event("Time is up for the coding question. Stop them kindly and follow your private note.")
-        elif in_question > self.pacer.question_s * 0.8 and not c.warned_time:
-            c.warned_time = True
+            if not w.called_time:
+                w.called_time = True
+                self._reply_to_event("Time is up for this question. Stop them kindly and follow your private note.")
+        elif in_question > self.pacer.question_s * 0.8 and not w.warned_time:
+            w.warned_time = True
             minutes = max(1, round((self.pacer.question_s - in_question) / 60))
             unit = "minute" if minutes == 1 else "minutes"
             self._speak_up(f"Quick time check, we have about {minutes} {unit} left on this one. Where are you with it?")
-        elif c.wants_approach:
-            c.asked_approach = True
-            self._speak_up(APPROACH_LINE)
-        elif c.held_since is not None and now - max(c.held_since, c.last_edit_at) > HELD_REPLY_S:
+        elif w.wants_approach:
+            w.asked_approach = True
+            self._speak_up(w.approach_line)
+        elif w.held_since is not None and now - max(w.held_since, w.last_edit_at) > HELD_REPLY_S:
             self._start_reply(now, TurnMetrics(turn=self.state.turn))
+        elif self.board and self.board.wants_probe(now, self.quiet_since):
+            self.board.probed(now)
+            self._reply_to_event(PROBE)
 
     # ---- turn handling --------------------------------------------------------------------------
 
@@ -530,7 +592,7 @@ class InterviewSession:
         s.user_text.clear()
         s.user_turn_open = False
         s.turn += 1
-        eot = self.clock()
+        eot = self.quiet_since = self.clock()
         metrics = TurnMetrics(turn=s.turn, eot_ms=_ms(s.last_word_wall, eot) if s.last_word_wall else None)
         hold = self._holds_reply(text, eot)
         await self.send(
@@ -542,13 +604,13 @@ class InterviewSession:
         if self.reply_task and not self.reply_task.done():
             self.reply_task.cancel()
         if hold:
-            self.coding.held_since = eot  # answered by on_tick if they stop typing and wait
+            self.workspace.held_since = eot  # answered by on_tick if they stop working and wait
             return
         self._start_reply(eot, metrics)
 
     def _start_reply(self, eot: float, metrics: TurnMetrics) -> None:
-        if self.coding:
-            self.coding.held_since = None
+        if self.workspace:
+            self.workspace.held_since = None
         self.reply_task = asyncio.create_task(self._reply(eot, metrics))
 
     async def _reply(self, eot: float, m: TurnMetrics) -> None:
@@ -558,7 +620,7 @@ class InterviewSession:
         ended = False
         # The pacing note goes with this request only; it isn't kept in the history.
         history = self.state.history
-        if self.coding and len(history) > HISTORY_MESSAGES:
+        if self.workspace and len(history) > HISTORY_MESSAGES:
             history = history[:1] + history[1 - HISTORY_MESSAGES :]
         messages = history + [{"role": "system", "content": self._private_note()}]
         try:
@@ -597,10 +659,10 @@ class InterviewSession:
                 prefix = "".join(f"<{t}> " for t in dict.fromkeys(tags))
                 self.state.history.append({"role": "assistant", "content": prefix + " ".join(spoken)})
                 self.pacer.replied()
-                if self.coding and self.pacer.phase == "warmup" and self.pacer.replies_in_phase >= 3:
+                if self.workspace and self.pacer.phase == "warmup" and self.pacer.replies_in_phase >= 3:
                     # The warm-up is two replies. By now the problem has been asked, and the model forgot its tag.
                     self.pacer.mark("Q1", self.clock())
-                    await self._show_problem()
+                    await self._show_question()
             await self._send_metrics(m)
         # Not reached when cancelled (barge-in): the browser has already stopped playback.
         await self.send({"type": "reply_done", "turn": m.turn})
@@ -635,7 +697,7 @@ class InterviewSession:
                 await self._count_hint()
                 continue
             self.pacer.mark(tag, self.clock())
-            await self._show_problem()
+            await self._show_question()
         cap = MAX_QUESTION_SENTENCES if any(t.startswith("Q") and t != "QA" for t in tags) else MAX_REPLY_SENTENCES
         if m.truncated or len(spoken) >= cap:
             return
@@ -690,7 +752,7 @@ class InterviewSession:
             pass
 
     async def close(self) -> None:
-        for task in (self.reply_task, self.check_task, self.run_task):
+        for task in (self.reply_task, self.check_task, self.run_task, self.look_task):
             if task and not task.done():
                 task.cancel()
         await self.stt.close()

@@ -25,7 +25,7 @@ ROLE = {"hr": "a senior recruiter on the HR team", "managerial": "an engineering
 ROUND_LABEL = {
     "behavioral": "behavioral",
     "coding": "coding (the candidate talks you through their thinking and writes code in an editor you both see)",
-    "system_design": "system design (verbal; there is no whiteboard yet, so the candidate describes the boxes and arrows)",
+    "system_design": "system design (the candidate talks you through their design and draws it on a whiteboard you both see)",
     "technical": "technical fundamentals (computer science concepts and the candidate's own projects)",
     "hr": "HR",
     "managerial": "managerial (situational and judgement questions)",
@@ -65,7 +65,7 @@ PLAYBOOK = {
 - If they are stuck for a while or say they're stuck, give the next hint from your private note, phrased as a
   question, and start that reply with <H>. One hint at a time. Never state the full solution.
 - If they finish early and well, ask a follow-up from the list to push further.""",
-    "system_design": """How to run a system design question (verbal):
+    "system_design": """How to run a system design question:
 - Give the problem in one short sentence, with no requirements or numbers (those are for them to ask about),
   and let the candidate drive. A strong candidate starts by asking
   about requirements and scale. If they jump straight into components instead, your very next reply must stop
@@ -73,6 +73,13 @@ PLAYBOOK = {
 - Answer scale questions with the numbers in your notes. Invent other numbers sensibly and stay consistent.
 - Steer through: requirements, rough estimates, API and data model, high-level components, then one or two
   deep dives from your notes, then bottlenecks, failures and trade-offs.
+- A whiteboard opens on their screen when you ask the question. Once requirements are clear, ask them to draw the
+  design as they explain it. Your private note lists what is on the board now. Talk about the drawing the way you
+  would in a room ("I see the API server writes straight to the database"), and only about what is really in your note.
+- Compare the drawing with what they say. If they mention something they haven't drawn, or an arrow goes the wrong way,
+  ask about it. Never describe the whole board back to them, and don't comment on how neat it is.
+- While they're drawing, keep replies to a few words. When they pause, press on scale ("what happens to that queue at
+  ten times the traffic?"), single points of failure, and why this choice over the alternative.
 - Ask why at each important choice and what the alternative would cost. Challenge one choice politely, the
   way a real interviewer would ("what happens when that node goes down?").
 - Do not design it for them. If they're stuck, ask a narrowing question about the part they're missing.""",
