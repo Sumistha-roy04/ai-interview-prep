@@ -1,4 +1,5 @@
 import { voiceServiceUrl } from "@/lib/env";
+import { langOf } from "./hindi";
 import type { WordTimings } from "./timing";
 
 export type TtsResponse = WordTimings & {
@@ -21,7 +22,7 @@ export async function synthesize(text: string, signal?: AbortSignal): Promise<Tt
     const res = await fetch(`${voiceServiceUrl}/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, language: langOf(text) ?? "en" }),
       signal,
     });
     if (!res.ok) return null;

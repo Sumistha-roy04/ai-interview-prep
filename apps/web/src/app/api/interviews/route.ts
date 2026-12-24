@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       roundType: config.round,
       difficulty: config.difficulty,
       persona: config.persona,
+      language: config.language,
       avatarId: "mpfb",
       status: "live",
       startedAt: new Date(),

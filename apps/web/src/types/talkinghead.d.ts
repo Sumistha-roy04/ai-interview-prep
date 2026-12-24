@@ -72,5 +72,9 @@ declare module "@met4citizen/talkinghead" {
 }
 
 declare module "@met4citizen/talkinghead/modules/lipsync-en.mjs" {
-  export class LipsyncEn {}
+  export type Visemes = { words: string; visemes: string[]; times: number[]; durations: number[] };
+  export class LipsyncEn {
+    preProcessText(s: string): string;
+    wordsToVisemes(w: string): Visemes;
+  }
 }

@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { useLocalMedia } from "@/lib/media/use-local-media";
 import { initialMachine, interviewReducer, thinkingDelayMs, type InterviewerState } from "@/lib/interview/state-machine";
-import { isLastLine, lineForTurn } from "@/lib/interview/demo-script";
+import { demoScript, isLastLine, lineForTurn } from "@/lib/interview/demo-script";
+import { langOf } from "@/lib/speech/hindi";
 import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type VoiceSource } from "./InterviewerAvatar";
 import { SelfView } from "./SelfView";
 import { CallBar } from "./CallBar";
@@ -170,7 +171,7 @@ function Room({
   // Speak the line for the current turn whenever the machine enters "speaking".
   useEffect(() => {
     if (mode !== "scripted" || machine.state !== "speaking") return;
-    const line = lineForTurn(machine.turn, undefined, interviewer);
+    const line = lineForTurn(machine.turn, demoScript(config.language), interviewer);
     if (!line) return;
     let cancelled = false;
     const turn = machine.turn;
@@ -184,7 +185,7 @@ function Room({
     return () => {
       cancelled = true;
     };
-  }, [mode, machine.state, machine.turn, interviewer]);
+  }, [mode, machine.state, machine.turn, interviewer, config.language]);
 
   // Barge-in: the candidate started talking over the interviewer.
   useEffect(() => {
@@ -557,6 +558,7 @@ function Room({
 
           {captionsOn && (aiCaption || youCaption) && (
             <p
+              lang={langOf(aiCaption || youCaption)}
               className={cn(
                 "absolute inset-x-0 bottom-2.5 mx-auto w-fit max-w-[88%] rounded-lg bg-[#0b1b1e]/80 px-3 py-1.5 text-center text-xs text-pretty sm:bottom-5 sm:max-w-[70%] sm:px-4 sm:py-2 sm:text-base",
                 !aiCaption && "text-white/85",

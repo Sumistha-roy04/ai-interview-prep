@@ -142,6 +142,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
       roundType: true,
       difficulty: true,
       persona: true,
+      language: true,
       questionIds: true,
       analytics: { select: { bodyLanguage: true } },
       turns: { orderBy: { seq: "asc" }, include: { question: { select: { bankId: true } }, resumeQuestion: { select: { bankId: true } } } },
@@ -154,6 +155,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
     round: session.roundType,
     difficulty: session.difficulty,
     persona: session.persona,
+    language: session.language,
     questionIds: session.questionIds,
     questionContext: session.roundType === "resume" ? await getResumeQuestions(sessionId) : [],
     turns: session.turns.map((t) => ({

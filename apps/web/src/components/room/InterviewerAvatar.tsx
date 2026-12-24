@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import type { TalkingHead } from "@met4citizen/talkinghead";
 import { cn } from "@/lib/utils";
 import type { InterviewerState } from "@/lib/interview/state-machine";
+import { langOf, withHindi } from "@/lib/speech/hindi";
 import { estimateDurationMs, estimateWordTimings } from "@/lib/speech/timing";
 import { base64ToArrayBuffer, synthesize } from "@/lib/speech/voice-client";
 import type { SpeechMessage } from "@/lib/voice/protocol";
@@ -80,7 +81,7 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
           // Sharp on high-density screens without rendering 3x or 4x the pixels.
           modelPixelRatio: Math.min(1, 2 / window.devicePixelRatio),
         });
-        head.lipsync["en"] = new LipsyncEn();
+        head.lipsync["en"] = withHindi(new LipsyncEn());
         headRef.current = head;
         setEngine(true);
       } catch (e) {
@@ -177,7 +178,9 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
           const sr = head.audioCtx.sampleRate;
           const silent = head.audioCtx.createBuffer(1, Math.ceil((ms / 1000) * sr), sr);
           window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+          const utterance = new SpeechSynthesisUtterance(text);
+          if (langOf(text)) utterance.lang = "hi-IN";
+          window.speechSynthesis.speak(utterance);
           head.speakAudio({ audio: silent, ...estimateWordTimings(text, ms) }, {}, onSubtitle ?? null);
         }
 

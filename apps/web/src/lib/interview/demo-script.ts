@@ -1,3 +1,5 @@
+import type { InterviewLanguage } from "./modes";
+
 /**
  * Scripted interviewer lines for the week 2 room demo. The real interview flow
  * (question bank, company modes, follow-ups from the LLM) replaces this in weeks 3 and 4,
@@ -32,6 +34,18 @@ export const DEMO_SCRIPT: ScriptLine[] = [
     text: "Thanks so much for your time today. It was great talking with you. You'll get your feedback report shortly. Take care!",
   },
 ];
+
+const HINDI: Record<string, string> = {
+  greeting: "नमस्ते, मैं {name} हूँ, और आज आपका interview मैं लूँगी। समय निकालने के लिए शुक्रिया। शुरुआत में अपने बारे में थोड़ा बताइए।",
+  project: "शुक्रिया, ये जानकर अच्छा लगा। अब किसी ऐसे project के बारे में बताइए जिस पर आपको गर्व है। उसमें आपका role क्या था, और सबसे मुश्किल हिस्सा कौन सा था?",
+  conflict: "ठीक है। अब कोई ऐसा समय बताइए जब आपकी किसी teammate से असहमति हुई। आपने उसे कैसे संभाला, और नतीजा क्या रहा?",
+  "your-questions": "अच्छा। हमारा समय लगभग पूरा हो गया है। क्या आपका मुझसे कोई सवाल है?",
+  close: "आज समय देने के लिए बहुत शुक्रिया। आपसे बात करके अच्छा लगा। आपकी feedback report थोड़ी देर में मिल जाएगी। नमस्ते!",
+};
+
+export function demoScript(language: InterviewLanguage): ScriptLine[] {
+  return language === "hi" ? DEMO_SCRIPT.map((l) => ({ ...l, text: HINDI[l.id] })) : DEMO_SCRIPT;
+}
 
 export function lineForTurn(turn: number, script: ScriptLine[] = DEMO_SCRIPT, name = "Maya"): ScriptLine | null {
   if (turn < 1 || turn > script.length) return null;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { languageLabel, type CodeSnapshot } from "@/lib/coding/types";
+import { langOf } from "@/lib/speech/hindi";
 import { cn } from "@/lib/utils";
 
 export type TranscriptLine = {
@@ -53,7 +54,7 @@ export function TranscriptPanel({
           {lines.map((line, i) => (
             <li key={i} className="animate-rise">
               <Speaker name={line.who === "ai" ? interviewer : "You"} ai={line.who === "ai"} note={line.who === "ai" && line.cutIn ? "cut in" : undefined} />
-              {line.text}
+              <span lang={langOf(line.text)}>{line.text}</span>
               {line.snapshot && (
                 <details className="mt-1">
                   <summary className="w-fit text-link">{languageLabel(line.snapshot.language)} code at this point</summary>
@@ -66,7 +67,7 @@ export function TranscriptPanel({
           {pending && (
             <li className="text-muted-foreground">
               <Speaker name="You" ai={false} />
-              {pending}
+              <span lang={langOf(pending)}>{pending}</span>
             </li>
           )}
         </ol>

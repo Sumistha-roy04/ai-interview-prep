@@ -34,18 +34,27 @@ export const PERSONAS = [
 ] as const;
 export type InterviewerPersona = (typeof PERSONAS)[number]["id"];
 
+/** Mirrors LANGUAGES in services/voice/app/hindi.py. */
+export const LANGUAGES = [
+  { id: "en", label: "English" },
+  { id: "hi", label: "हिन्दी" },
+] as const;
+export type InterviewLanguage = (typeof LANGUAGES)[number]["id"];
+
 export type InterviewConfig = {
   company: CompanyMode;
   round: RoundType;
   difficulty: number;
   /** "stress": the interviewer interrupts more, doubts answers and pushes back. */
   persona: InterviewerPersona;
+  /** What the interviewer speaks. In Hindi, technical words stay in English. */
+  language: InterviewLanguage;
   /** A question bank topic to include, such as "graphs". Not saved with the interview. */
   topic?: string;
   /** Set when the questions come from an uploaded resume instead of the question bank. */
   resume?: { id: string; fileName: string; questionIds: string[]; /** The job they were written for. */ job?: string };
 };
-export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "behavioral", difficulty: 3, persona: "normal" };
+export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "behavioral", difficulty: 3, persona: "normal", language: "en" };
 
 export function isCompanyMode(v: unknown): v is CompanyMode {
   return COMPANY_MODES.some((c) => c.id === v);
@@ -56,6 +65,9 @@ export function isRoundType(v: unknown): v is RoundType {
 }
 export function isPersona(v: unknown): v is InterviewerPersona {
   return PERSONAS.some((p) => p.id === v);
+}
+export function isLanguage(v: unknown): v is InterviewLanguage {
+  return LANGUAGES.some((l) => l.id === v);
 }
 export function roundLabel(round: RoundType): string {
   return [...ROUNDS, RESUME_ROUND].find((r) => r.id === round)?.label ?? round;
@@ -69,12 +81,14 @@ export function configFromSearchParams(params: URLSearchParams, base: InterviewC
   const round = params.get("round");
   const difficulty = Number(params.get("difficulty"));
   const persona = params.get("persona");
+  const language = params.get("language");
   const topic = params.get("topic");
   return {
     company: isCompanyMode(company) ? company : base.company,
     round: isRoundType(round) ? round : base.round,
     difficulty: Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5 ? difficulty : base.difficulty,
     persona: isPersona(persona) ? persona : base.persona,
+    language: isLanguage(language) ? language : base.language,
     ...(topic && isRoundType(round) && TOPIC.test(topic) ? { topic } : {}),
   };
 }
@@ -84,15 +98,16 @@ export function parseConfig(v: unknown): InterviewConfig | null {
   const o = v as Record<string, unknown>;
   const difficulty = o.difficulty === undefined ? 3 : o.difficulty;
   const persona = o.persona === undefined ? "normal" : o.persona;
-  if (!isCompanyMode(o.company) || !isPersona(persona)) return null;
+  const language = o.language === undefined ? "en" : o.language;
+  if (!isCompanyMode(o.company) || !isPersona(persona) || !isLanguage(language)) return null;
   if (typeof difficulty !== "number" || !Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) return null;
   if (o.round === RESUME_ROUND.id) {
     const resumeId = (o.resume as { id?: unknown } | undefined)?.id;
     if (typeof resumeId !== "string" || !resumeId) return null;
-    return { company: o.company, round: o.round, difficulty, persona, resume: { id: resumeId, fileName: "", questionIds: [] } };
+    return { company: o.company, round: o.round, difficulty, persona, language, resume: { id: resumeId, fileName: "", questionIds: [] } };
   }
   if (!isRoundType(o.round)) return null;
-  return { company: o.company, round: o.round, difficulty, persona };
+  return { company: o.company, round: o.round, difficulty, persona, language };
 }
 
 export function interviewerFor(company: CompanyMode): string {

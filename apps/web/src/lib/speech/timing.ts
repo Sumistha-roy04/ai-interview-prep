@@ -8,7 +8,7 @@
  */
 export type WordTimings = { words: string[]; wtimes: number[]; wdurations: number[] };
 
-const PAUSE_WEIGHT: Record<string, number> = { ",": 2, ";": 3, ":": 3, ".": 4, "!": 4, "?": 4 };
+const PAUSE_WEIGHT: Record<string, number> = { ",": 2, ";": 3, ":": 3, ".": 4, "!": 4, "?": 4, "।": 4 };
 /** Average English speech is ~14 characters per second at a calm interviewer pace. */
 export const MS_PER_CHAR = 70;
 
@@ -25,7 +25,8 @@ export function estimateWordTimings(text: string, totalMs = estimateDurationMs(t
   const words = splitWords(text);
   if (words.length === 0) return { words: [], wtimes: [], wdurations: [] };
 
-  const spoken = words.map((w) => Math.max(1, w.replace(/[^\p{L}\p{N}']/gu, "").length));
+  // Hindi vowel signs count as letters; the sign that joins two consonants (\u094d) is silent.
+  const spoken = words.map((w) => Math.max(1, w.replace(/[^\p{L}\p{M}\p{N}']|\u094d/gu, "").length));
   const pauses = words.map((w) => PAUSE_WEIGHT[w.at(-1) ?? ""] ?? 0);
   const totalWeight = spoken.reduce((a, b) => a + b, 0) + pauses.reduce((a, b) => a + b, 0);
   const msPerUnit = totalMs / totalWeight;

@@ -41,9 +41,15 @@ describe("parseTurns", () => {
 });
 
 describe("parseConfig", () => {
+  it("takes the language, English for older clients, and refuses others", () => {
+    const base = { company: "google", round: "hr" };
+    expect(parseConfig(base)?.language).toBe("en");
+    expect(parseConfig({ ...base, language: "hi" })?.language).toBe("hi");
+    expect(parseConfig({ ...base, language: "fr" })).toBeNull();
+  });
   it("accepts known modes", () =>
     expect(parseConfig({ company: "amazon", round: "system_design", difficulty: 4 })).toEqual({
-      company: "amazon", round: "system_design", difficulty: 4, persona: "normal",
+      company: "amazon", round: "system_design", difficulty: 4, persona: "normal", language: "en",
     }));
   it.each([{ company: "netflix", round: "behavioral" }, { company: "google", round: "x" }, { company: "google", round: "hr", persona: "rude" }, { company: "google", round: "coding", difficulty: 9 }])(
     "rejects %j",

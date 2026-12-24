@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProgressBar, ScoreRing, Stat } from "@/components/ui/progress";
 import { CRITERIA, outOfTen, topicLabel, type AnswerEvaluation, type InterviewReport } from "@/lib/report/types";
 import { scoreTone, scoreWord } from "@/lib/score";
+import { langOf } from "@/lib/speech/hindi";
 import { cn } from "@/lib/utils";
 import { BoardSection } from "./BoardSection";
 import { BodySection } from "./BodySection";
@@ -153,7 +154,7 @@ function Quote({ title, text, strong }: { title: string; text: string; strong?: 
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold">{title}</h3>
-      <p className={cn("max-w-[65ch] rounded-lg p-4 text-sm leading-relaxed", strong ? "bg-good/10" : "bg-muted")}>{text}</p>
+      <p lang={langOf(text)} className={cn("max-w-[65ch] rounded-lg p-4 text-sm leading-relaxed", strong ? "bg-good/10" : "bg-muted")}>{text}</p>
     </div>
   );
 }

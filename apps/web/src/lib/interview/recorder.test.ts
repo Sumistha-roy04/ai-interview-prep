@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { InterviewRecorder } from "./recorder";
 
-const cfg = { company: "google", round: "behavioral", difficulty: 3, persona: "normal" } as const;
+const cfg = { company: "google", round: "behavioral", difficulty: 3, persona: "normal", language: "en" } as const;
 const json = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
 
 describe("InterviewRecorder", () => {

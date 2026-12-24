@@ -112,8 +112,8 @@
   --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-body);
-  --font-display: var(--font-heading);
+  --font-sans: var(--font-body), var(--font-hindi);
+  --font-display: var(--font-heading), var(--font-hindi);
 
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade: fade 0.3s ease-out both;
@@ -141,7 +141,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading);
+    font-family: var(--font-heading), var(--font-hindi);
     text-wrap: balance;
   }
   button:not(:disabled),

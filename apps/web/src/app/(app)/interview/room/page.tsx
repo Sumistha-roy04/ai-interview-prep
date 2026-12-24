@@ -25,7 +25,7 @@ export default function InterviewRoomPage(props: PageProps<"/interview/room">) {
 async function RoomFromLink({ searchParams }: { searchParams: PageProps<"/interview/room">["searchParams"] }) {
   const sp = await searchParams;
   const params = new URLSearchParams();
-  for (const key of ["company", "round", "difficulty", "persona", "topic"]) {
+  for (const key of ["company", "round", "difficulty", "persona", "language", "topic"]) {
     const v = sp[key];
     if (typeof v === "string") params.set(key, v);
   }

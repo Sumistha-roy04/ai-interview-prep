@@ -57,7 +57,7 @@ export type ServerMessage =
   | { type: "end"; filler_count: number; ratings?: QuestionRating[] }
   | { type: "error"; message: string };
 
-export function sessionUrl(httpBase: string, config?: { company: string; round: string; difficulty: number; persona: string; topic?: string }, planId?: string): string {
+export function sessionUrl(httpBase: string, config?: { company: string; round: string; difficulty: number; persona: string; language?: string; topic?: string }, planId?: string): string {
   const u = new URL("/session", httpBase);
   if (planId) {
     // The plan already holds the company, round, difficulty and questions.
@@ -69,6 +69,7 @@ export function sessionUrl(httpBase: string, config?: { company: string; round: 
     if (config.topic) u.searchParams.set("topic", config.topic);
   }
   if (config) u.searchParams.set("persona", config.persona);
+  if (config?.language) u.searchParams.set("language", config.language);
   u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
   return u.toString();
 }

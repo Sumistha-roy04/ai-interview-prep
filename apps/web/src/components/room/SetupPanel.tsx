@@ -5,7 +5,7 @@ import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Segmented, Select } from "@/components/ui/form";
 import { topicLabel } from "@/lib/dashboard/labels";
-import { COMPANY_MODES, PERSONAS, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
+import { COMPANY_MODES, LANGUAGES, PERSONAS, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
 import { portraitFor } from "./interviewer-cast";
 import type { ScenePreset } from "./InterviewerAvatar";
 
@@ -135,14 +135,30 @@ export function SetupPanel({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Segmented
-          label="Interviewer"
-          name="persona"
-          value={config.persona}
-          onChange={(persona) => onChange({ ...config, persona })}
-          disabled={joining}
-          options={PERSONAS.map((p) => ({ value: p.id, label: p.label }))}
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <Segmented
+            label="Interviewer"
+            name="persona"
+            value={config.persona}
+            onChange={(persona) => onChange({ ...config, persona })}
+            disabled={joining}
+            options={PERSONAS.map((p) => ({ value: p.id, label: p.label }))}
+          />
+          <Segmented
+            label="Language"
+            name="language"
+            value={config.language}
+            onChange={(language) => onChange({ ...config, language })}
+            disabled={joining}
+            options={LANGUAGES.map((l) => ({ value: l.id, label: l.label }))}
+          />
+        </div>
+        {config.language === "hi" && (
+          <p className="text-sm text-muted-foreground">
+            {company.interviewer} will speak Hindi, with technical words in English. Answer in Hindi, English or a mix. Your
+            feedback is in English, with sample answers in Hindi.
+          </p>
+        )}
         {config.persona === "stress" && (
           <p className="text-sm text-muted-foreground">
             {company.interviewer} will interrupt, doubt your answers and push back, even when you&apos;re right. Stay calm and
