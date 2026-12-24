@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { freeSpot } from "./free-spot";
 import { readBoard, type Drawn } from "./read-board";
 import { EMPTY_BOARD, MAX_DRAWING_CHARS, isBlank, parseBoard } from "./types";
 
@@ -80,5 +81,21 @@ describe("parseBoard", () => {
   it("knows a blank board", () => {
     expect(isBlank(EMPTY_BOARD)).toBe(true);
     expect(isBlank(drawing)).toBe(false);
+  });
+});
+
+describe("freeSpot", () => {
+  const size = { width: 170, height: 80 };
+  const view = { x: 0, y: 110, width: 540, height: 280 };
+  it("never puts a new part on top of another, even when the visible board is full", () => {
+    const parts: { x: number; y: number; width: number; height: number }[] = [];
+    const inView = Array.from({ length: 8 }, () => {
+      const { inView, ...at } = freeSpot(parts, view, size, 60);
+      parts.push({ ...at, ...size });
+      return inView;
+    });
+    const overlap = parts.some((a, i) => parts.some((b, j) => i < j && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height));
+    expect(overlap).toBe(false);
+    expect(inView).toEqual([true, true, true, true, false, false, false, false]);
   });
 });

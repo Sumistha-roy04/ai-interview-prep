@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/page";
 import { currentTheme, subscribeTheme, type Theme } from "@/lib/theme";
+import { freeSpot } from "@/lib/board/free-spot";
 import type { BoardElement } from "@/lib/board/types";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,8 @@ const PARTS = ["Client", "Load balancer", "API server", "Database", "Cache", "Qu
 const STORES = new Set<string>(["Database", "Cache"]);
 const SIZE = { width: 170, height: 80 };
 const GAP = 60;
+/** What Excalidraw's own bars cover. */
+const BARS_PX = { top: 110, bottom: 80 };
 /** Enough detail to read handwriting; the vision model charges the same for any size. */
 const PICTURE_PX = 1280;
 
@@ -78,13 +81,15 @@ export function Whiteboard({
   const add = (label: string) => {
     const board = api.current;
     if (!lib || !board) return;
+    const { x, y, inView } = freeSpot(board.getSceneElements(), visible(board), SIZE, GAP);
     const [part, ...text] = lib.convertToExcalidrawElements([
-      { type: STORES.has(label) ? "ellipse" : "rectangle", ...freeSpot(board), ...SIZE, roughness: 0, label: { text: label, fontSize: 20 } },
+      { type: STORES.has(label) ? "ellipse" : "rectangle", x, y, ...SIZE, roughness: 0, label: { text: label, fontSize: 20 } },
     ]);
     board.updateScene({
       elements: [...board.getSceneElementsIncludingDeleted(), part, ...text],
       captureUpdate: lib.CaptureUpdateAction.IMMEDIATELY, // so undo takes it away again
     });
+    if (!inView) board.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.6, maxZoom: 1 });
   };
 
   return (
@@ -146,21 +151,10 @@ export function Whiteboard({
   );
 }
 
-/** The first place on screen, reading left to right, where a new part doesn't cover anything. */
-function freeSpot(board: ExcalidrawImperativeAPI): { x: number; y: number } {
+/** The part of the board nothing covers. */
+function visible(board: ExcalidrawImperativeAPI) {
   const { scrollX, scrollY, width, height, zoom } = board.getAppState();
-  const drawn = board.getSceneElements();
-  // Leaves room for Excalidraw's toolbar at the top.
-  const [left, top] = [GAP - scrollX, 110 / zoom.value - scrollY];
-  const columns = Math.max(1, Math.floor((width / zoom.value - GAP) / (SIZE.width + GAP)));
-  const rows = Math.max(1, Math.floor((height / zoom.value - 110 / zoom.value) / (SIZE.height + GAP)));
-  for (let i = 0; i < columns * rows; i++) {
-    const x = left + (i % columns) * (SIZE.width + GAP);
-    const y = top + Math.floor(i / columns) * (SIZE.height + GAP);
-    const taken = drawn.some((e) => e.x < x + SIZE.width + 10 && e.x + e.width > x - 10 && e.y < y + SIZE.height + 10 && e.y + e.height > y - 10);
-    if (!taken) return { x, y };
-  }
-  return { x: left + 24, y: top + 24 };
+  return { x: -scrollX, y: BARS_PX.top / zoom.value - scrollY, width: width / zoom.value, height: (height - BARS_PX.top - BARS_PX.bottom) / zoom.value };
 }
 
 function toBase64(blob: Blob): Promise<string | null> {
