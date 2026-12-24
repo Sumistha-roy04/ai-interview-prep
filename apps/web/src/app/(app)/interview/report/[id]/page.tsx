@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { Play } from "lucide-react";
 import { InterviewReportView } from "@/components/report/InterviewReportView";
 import { SavedReportLoader } from "@/components/report/ReportLoader";
 import { buttonVariants } from "@/components/ui/button";
@@ -47,13 +48,18 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
         title="Interview analysis"
         description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
         actions={
-          <Link href="/interview/room" className={buttonVariants()}>
-            Interview again
-          </Link>
+          <>
+            <Link href={`/interview/report/${id}/replay`} className={buttonVariants({ variant: "outline" })}>
+              <Play aria-hidden /> Replay
+            </Link>
+            <Link href="/interview/room" className={buttonVariants()}>
+              Interview again
+            </Link>
+          </>
         }
       />
       {report ? (
-        <InterviewReportView report={report} />
+        <InterviewReportView report={report} replayHref={`/interview/report/${id}/replay`} />
       ) : session.status === "ended" ? (
         <SavedReportLoader sessionId={id} />
       ) : (

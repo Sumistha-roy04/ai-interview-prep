@@ -2,23 +2,28 @@
 
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
+import { RecordingStatus } from "@/components/replay/RecordingStatus";
 import { ReportLoader } from "@/components/report/ReportLoader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDuration } from "@/lib/interview/format";
 import type { InterviewRecorder } from "@/lib/interview/recorder";
+import type { Clip } from "@/lib/replay/call-recording";
 
 /** Takes over the page when the interview ends, and shows the analysis. */
 export function EndScreen({
   interviewer,
   elapsed,
   recorder,
+  clip,
   onRestart,
 }: {
   interviewer: string;
   elapsed: number;
   /** Null after the scripted demo, which has no real answers to analyse. */
   recorder: InterviewRecorder | null;
+  /** The recording being finished off, if the candidate asked for one. */
+  clip: Promise<Clip | null> | null;
   onRestart: () => void;
 }) {
   return (
@@ -37,6 +42,7 @@ export function EndScreen({
           </Link>
         </div>
       </div>
+      {recorder && clip && <RecordingStatus clip={clip} recorder={recorder} />}
       {recorder ? (
         <ReportLoader evaluate={() => recorder.evaluate()} canReopen={() => recorder.canReopen} />
       ) : (

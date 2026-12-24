@@ -9,6 +9,7 @@ export function SelfView({
   camOn,
   speaking,
   hidden = false,
+  recording = false,
   className,
 }: {
   stream: MediaStream | null;
@@ -16,6 +17,7 @@ export function SelfView({
   speaking: boolean;
   /** The camera is on but the candidate isn't in the picture. */
   hidden?: boolean;
+  recording?: boolean;
   className?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -48,7 +50,10 @@ export function SelfView({
           Move into the picture
         </span>
       )}
-      <span className="absolute bottom-1.5 left-2 rounded bg-black/50 px-1.5 py-0.5 text-[11px] text-white">You</span>
+      <span className="absolute bottom-1.5 left-2 flex items-center gap-1.5 rounded bg-black/50 px-1.5 py-0.5 text-[11px] text-white">
+        {recording && <span aria-hidden className="size-2 rounded-full bg-red-500" />}
+        {recording ? "Recording" : "You"}
+      </span>
     </div>
   );
 }

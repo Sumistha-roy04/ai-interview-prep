@@ -22,6 +22,8 @@ export type InterviewerAvatarHandle = {
   /** Feeds the candidate's mic into the avatar's voice-activity detector. */
   listenTo(stream: MediaStream, onVoice: (active: boolean) => void): void;
   audioContext(): AudioContext | null;
+  /** The interviewer's voice, for recording the interview. */
+  voiceOutput(): AudioNode | null;
   /** Live mode: queue one sentence from the voice service. Sentences play back in arrival order. */
   enqueue(speech: SpeechMessage, onSubtitle?: (s: string) => void): void;
   /** True when nothing is playing and nothing is waiting to be decoded. */
@@ -247,6 +249,9 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
       },
       audioContext() {
         return headRef.current?.audioCtx ?? null;
+      },
+      voiceOutput() {
+        return headRef.current?.audioSpeechGainNode ?? null;
       },
     }),
     [],

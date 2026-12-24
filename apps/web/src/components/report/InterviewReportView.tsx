@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { BodySection } from "./BodySection";
 import { CodeSection } from "./CodeSection";
 
 /** The finished analysis: verdict and the first thing to fix, then every answer, then delivery. */
-export function InterviewReportView({ report }: { report: InterviewReport }) {
+export function InterviewReportView({ report, replayHref }: { report: InterviewReport; /** Set for a saved interview. */ replayHref?: string }) {
   const parts = [
     { label: "Accuracy", value: report.accuracy },
     { label: "Confidence", value: report.confidence },
@@ -66,7 +67,7 @@ export function InterviewReportView({ report }: { report: InterviewReport }) {
         <ol className="flex flex-col divide-y rounded-xl border bg-card">
           {report.answers.map((a, i) => (
             <li key={a.seqs[0]}>
-              <Answer answer={a} number={i + 1} open={a === weakest} />
+              <Answer answer={a} number={i + 1} open={a === weakest} replayHref={replayHref} />
             </li>
           ))}
         </ol>
@@ -111,7 +112,7 @@ function Points({ title, items, className }: { title: string; items: string[]; c
   );
 }
 
-function Answer({ answer: a, number, open }: { answer: AnswerEvaluation; number: number; open: boolean }) {
+function Answer({ answer: a, number, open, replayHref }: { answer: AnswerEvaluation; number: number; open: boolean; replayHref?: string }) {
   return (
     <details open={open} className="group">
       <summary className="flex cursor-pointer list-none items-start gap-4 px-5 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
@@ -148,6 +149,11 @@ function Answer({ answer: a, number, open }: { answer: AnswerEvaluation; number:
           <Quote title="A stronger answer" text={a.betterAnswer} strong />
         </div>
         <Points title="Be ready for these follow-ups" items={a.followUps} />
+        {replayHref && (
+          <Link href={`${replayHref}?answer=${a.seqs[0]}`} className="w-fit text-sm font-medium text-link underline-offset-4 hover:underline">
+            Go to this answer in the replay
+          </Link>
+        )}
       </div>
     </details>
   );

@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode and body language feedback work. Next: replay.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match and ATS check work. Next: study plan.
 
 | Office | Video call |
 | --- | --- |
@@ -48,7 +48,7 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - The pressure is on the answers, never on you: no insults and nothing personal. She eases off if you ask, and says at the end that it was part of the format.
   - The analysis knows the doubt was deliberate. Being cut short doesn't cost marks, and the summary says how you held up.
 - **Body language feedback**: the report shows your eye contact, upright posture and smiling as a share of the interview, how they changed through it, and one thing to try for each. They don't change your score.
-  - MediaPipe finds the face and shoulders in the webcam picture about twice a second, in a web worker in your browser (`public/body/worker.js`). Video never leaves the computer; only the percentages are saved. The worker blocks requests to other sites, including MediaPipe's own usage metrics.
+  - MediaPipe finds the face and shoulders in the webcam picture about twice a second, in a web worker in your browser (`public/body/worker.js`). This never sends video anywhere; only the percentages are saved. The worker blocks requests to other sites, including MediaPipe's own usage metrics.
   - Straight ahead is measured from your first seconds, within limits, because webcams sit in different places. Typing and coding time isn't counted as looking away. Glances down with only the eyes are hard to see, so treat the numbers as estimates.
   - Turn the camera off to skip it. The interview works the same without it.
 - **Resume interviews** at `/resume` (signed in): upload a PDF or .docx, see it next to what was read from it (education, skills, projects, internships, experience), and get questions only you could be asked.
@@ -66,6 +66,10 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
 - **Scripted demo fallback**: with no keys or no voice service, the room plays a 5-turn scripted interview so the demo never breaks.
 - **Voice**: the Python voice service (Kokoro TTS, free, CPU) returns audio and word timings for lip-sync; without it, the browser's own voice is used with approximate sync.
 - **Sign-in** with Google, GitHub or an email magic link (Supabase Auth), and a protected `/dashboard`.
+- **Interview replay**: tick "Record this interview" before joining (signed in, off by default) and watch it back from the analysis. The video, a strip of scored answers and the transcript move together, and each weak answer sits next to a stronger one. Interviews that weren't recorded still replay as a transcript.
+  - The browser mixes the camera, your mic and the interviewer's voice, at about 1.8 MB a minute, and uploads the file straight to a private Supabase Storage bucket. Storage rules only let people into the folder named after their own user id, and the owner can delete a recording at any time.
+- **Job match** at `/jobs`: paste a job description to get a fit score, what's missing, and questions for that job, then start the interview on them. The model only sorts and quotes. The code checks every quote against the posting and the resume and works out the score (must-haves count three times as much as nice-to-haves), so nothing is credited that the resume doesn't say.
+- **ATS check** on every resume: the plain text a simple applicant tracking system reads, the form it would fill in, and what gets in the way (columns, tables, text boxes, missing headings, contact details in the page header). No model involved.
 - **Database schema** for every planned feature (14 tables, Prisma 7), with an initial migration that adds range checks and turns on row-level security.
 - **CI** on GitHub Actions: lint, typecheck, unit tests and build for the web app; pytest for the voice service.
 
@@ -136,7 +140,8 @@ cd services/voice && python -m pytest -q
 | 6 | Report, voice analytics, dashboard, launch |
 | 7 | Live coding round: editor, code runner, hint ladder, code snapshots ✅ |
 | 8 | Body language in the report, stress mode, adaptive difficulty ✅ |
-| 9–14 | Replay, JD match, ATS, study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
+| 9 | Interview replay, JD match, ATS check ✅ |
+| 10–14 | Study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
 
 ## Credits
 

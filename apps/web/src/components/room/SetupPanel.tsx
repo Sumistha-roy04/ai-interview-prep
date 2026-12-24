@@ -18,6 +18,9 @@ export function SetupPanel({
   onChange,
   preset,
   onPreset,
+  canRecord,
+  record,
+  onRecord,
   joining,
   ready,
   onJoin,
@@ -26,6 +29,10 @@ export function SetupPanel({
   onChange: (c: InterviewConfig) => void;
   preset: ScenePreset;
   onPreset: (p: ScenePreset) => void;
+  /** Signed in, so there is an account to save a recording to. */
+  canRecord: boolean;
+  record: boolean;
+  onRecord: (on: boolean) => void;
   joining: boolean;
   ready: boolean;
   onJoin: () => void;
@@ -61,9 +68,10 @@ export function SetupPanel({
         <div className="flex items-center gap-3 rounded-lg border border-input p-3">
           <FileText aria-hidden className="size-5 shrink-0 text-link" />
           <div className="min-w-0 text-sm">
-            <p className="truncate font-semibold">{config.resume.fileName}</p>
+            <p className="truncate font-semibold">{config.resume.job ?? config.resume.fileName}</p>
             <p className="text-muted-foreground">
-              {config.resume.questionIds.length} {config.resume.questionIds.length === 1 ? "question" : "questions"} from your resume
+              {config.resume.questionIds.length} {config.resume.questionIds.length === 1 ? "question" : "questions"}{" "}
+              {config.resume.job ? "for this job and your resume" : "from your resume"}
             </p>
           </div>
         </div>
@@ -132,13 +140,29 @@ export function SetupPanel({
         )}
       </div>
 
+      {canRecord && (
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 shrink-0 accent-primary"
+            checked={record}
+            disabled={joining}
+            onChange={(e) => onRecord(e.target.checked)}
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-medium">Record this interview</span>
+            <span className="text-muted-foreground">Watch it back with your weak answers marked. Only you can see it, and you can delete it.</span>
+          </span>
+        </label>
+      )}
+
       <div className="flex flex-col gap-2.5">
         <Button size="lg" onClick={onJoin} disabled={joining || !ready}>
           {joining ? "Connecting…" : ready ? "Join interview" : `${interviewerFor(config.company)} is on the way…`}
         </Button>
         <p className="text-sm text-muted-foreground">
-          Takes about {roundMinutes(config.round)} minutes. Answer out loud, with headphones if you can, or type. Your video
-          never leaves this device. The transcript is saved, with your eye contact, posture and smile as percentages; turn
+          Takes about {roundMinutes(config.round)} minutes. Answer out loud, with headphones if you can, or type.{" "}
+          {record && canRecord ? "The video is saved to your account when you finish." : "Your video never leaves this device."} The transcript is saved, with your eye contact, posture and smile as percentages; turn
           the camera off to skip those.
         </p>
       </div>

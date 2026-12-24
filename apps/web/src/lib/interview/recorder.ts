@@ -33,7 +33,8 @@ export class InterviewRecorder {
   private token: string | null = null;
   private owned = false;
   private seq = 0;
-  private readonly t0 = Date.now();
+  /** When the interview began; every turn's time counts from here. */
+  readonly t0 = Date.now();
   private queue: PendingTurn[] = [];
   private log: PendingTurn[] = []; // the whole interview, so it can be analysed even when saving is off
   private config: InterviewConfig | null = null;
@@ -55,6 +56,12 @@ export class InterviewRecorder {
   /** Whether the interview is saved to an account, so its analysis can be opened (or made) later. */
   get canReopen(): boolean {
     return this.owned && this.queue.length === 0;
+  }
+
+  /** The saved interview's id once it has ended, or null when it isn't saved to an account. */
+  async savedId(): Promise<string | null> {
+    await this.ended;
+    return this.owned ? this.id : null;
   }
 
   start(config: InterviewConfig): Promise<boolean> {

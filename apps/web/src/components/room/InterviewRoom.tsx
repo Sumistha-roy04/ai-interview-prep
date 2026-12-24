@@ -20,6 +20,7 @@ import { SetupPanel } from "./SetupPanel";
 import { TranscriptPanel, type TranscriptLine } from "./TranscriptPanel";
 import { avatarUrlFor } from "./interviewer-cast";
 import { BodyTracker } from "@/lib/body/tracker";
+import { CallRecording, type Clip } from "@/lib/replay/call-recording";
 import { LiveSession } from "@/lib/voice/live-session";
 import { COMPANY_MODES, DEFAULT_CONFIG, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
 import { requestResumePlan } from "@/lib/resume/client";
@@ -44,12 +45,34 @@ const SAVE_LABEL: Record<SaveStatus, string> = {
 };
 
 /** "Interview again" starts a new run with the same starting choices. */
-export function InterviewRoom({ initialConfig = DEFAULT_CONFIG }: { initialConfig?: InterviewConfig } = {}) {
+export function InterviewRoom({ initialConfig = DEFAULT_CONFIG, canRecord = false }: { initialConfig?: InterviewConfig; canRecord?: boolean } = {}) {
   const [run, setRun] = useState(0);
-  return <Room key={run} initialConfig={initialConfig} onRestart={() => setRun((n) => n + 1)} />;
+  const [record, setRecord] = useState(false); // off until asked for: it's a video of someone's face
+  return (
+    <Room
+      key={run}
+      initialConfig={initialConfig}
+      canRecord={canRecord}
+      record={record}
+      onRecord={setRecord}
+      onRestart={() => setRun((n) => n + 1)}
+    />
+  );
 }
 
-function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; onRestart: () => void }) {
+function Room({
+  initialConfig,
+  canRecord,
+  record,
+  onRecord,
+  onRestart,
+}: {
+  initialConfig: InterviewConfig;
+  canRecord: boolean;
+  record: boolean;
+  onRecord: (on: boolean) => void;
+  onRestart: () => void;
+}) {
   const avatarRef = useRef<InterviewerAvatarHandle>(null);
   const [machine, dispatch] = useReducer(interviewReducer, initialMachine);
   const media = useLocalMedia();
@@ -99,6 +122,9 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const hintRef = useRef<CodeSnapshot["hint"]>(undefined); // goes with the interviewer line that gives it
   const trackerRef = useRef<BodyTracker | null>(null); // eye contact, posture and smile, from the webcam
   const [outOfView, setOutOfView] = useState(false);
+  const recordingRef = useRef<CallRecording | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [clip, setClip] = useState<Promise<Clip | null> | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const saveAiReply = useCallback(() => {
@@ -115,6 +141,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     () => () => {
       runnerRef.current?.dispose();
       trackerRef.current?.dispose();
+      void recordingRef.current?.stop();
     },
     [],
   );
@@ -177,6 +204,8 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   useEffect(() => {
     if (machine.state === "ended") {
       avatarRef.current?.stop();
+      if (recordingRef.current) setClip(recordingRef.current.stop());
+      recordingRef.current = null;
       const r = recorderRef.current;
       const body = trackerRef.current?.stop() ?? null;
       trackerRef.current = null;
@@ -341,6 +370,10 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         await session.streamMic(stream);
         trackerRef.current = new BodyTracker(setOutOfView);
         trackerRef.current.start(stream);
+        if (record && canRecord) {
+          recordingRef.current = CallRecording.start(stream, avatarRef.current?.voiceOutput() ?? null, ctx);
+          setRecording(recordingRef.current !== null);
+        }
       } else {
         recorderRef.current = null;
       }
@@ -365,7 +398,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     setNow(t);
     setJoining(false);
     dispatch({ type: "JOIN" });
-  }, [media, release, onServerMessage, config]);
+  }, [media, release, onServerMessage, config, record, canRecord]);
 
   const leave = useCallback(() => {
     avatarRef.current?.stop(); // now, because the end screen replaces the avatar
@@ -410,7 +443,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const youCaption = mode === "live" && machine.state !== "speaking" ? userCaption : "";
 
   if (machine.state === "ended") {
-    return <EndScreen interviewer={interviewer} elapsed={elapsed} recorder={recorder} onRestart={onRestart} />;
+    return <EndScreen interviewer={interviewer} elapsed={elapsed} recorder={recorder} clip={clip} onRestart={onRestart} />;
   }
 
   return (
@@ -463,6 +496,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
               camOn={media.camOn}
               speaking={machine.userSpeaking || localVoice}
               hidden={outOfView}
+              recording={recording}
               className={cn(
                 "absolute top-2.5 right-2.5 aspect-[4/3] w-20 animate-fade sm:top-4 sm:right-4 sm:w-40 xl:w-48",
                 problem && "lg:top-2.5 lg:right-2.5 lg:w-20 xl:w-20",
@@ -612,6 +646,9 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
               onChange={setConfig}
               preset={preset}
               onPreset={setPreset}
+              canRecord={canRecord}
+              record={record}
+              onRecord={onRecord}
               joining={joining}
               ready={avatarReady}
               onJoin={join}
