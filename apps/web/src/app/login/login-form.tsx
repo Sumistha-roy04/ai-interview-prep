@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { createClient } from "@/lib/supabase/client";
 import { safeNextPath } from "@/lib/safe-redirect";
+
+const noopSubscribe = () => () => {};
 
 export function LoginForm() {
   const params = useSearchParams();
@@ -14,6 +16,8 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [busy, setBusy] = useState(false);
+  // False in the server HTML and until React hydrates: a click before then would just reload the page.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const reason = params.get("reason");
   const [message, setMessage] = useState<string | null>(
     params.get("error") ? `Sign-in failed${reason ? `: ${reason}` : ""}. Try again.` : null,
@@ -94,8 +98,8 @@ export function LoginForm() {
             {message}
           </p>
         )}
-        <Button type="submit" size="lg" disabled={busy}>
-          {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+        <Button type="submit" size="lg" disabled={busy || !hydrated}>
+          {busy || !hydrated ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
         </Button>
       </form>
       <button

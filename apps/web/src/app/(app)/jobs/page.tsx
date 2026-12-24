@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { Prisma } from "@/generated/prisma/client";
+import { dayFormatter } from "@/lib/dashboard/time-zone";
 import { getDb } from "@/lib/db";
 import { jobName } from "@/lib/jobs/types";
 import { requireOwner } from "@/lib/resume/store";
@@ -29,6 +30,7 @@ async function Jobs() {
     );
   }
   const db = getDb();
+  const day = await dayFormatter();
   const [resumes, jobs] = await Promise.all([
     db.resume.findMany({
       where: { userId: owner.id, parsedJson: { not: Prisma.DbNull } },
@@ -83,7 +85,7 @@ async function Jobs() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{jobName(j)}</span>
                         <span className="text-sm text-muted-foreground">
-                          Added {j.createdAt.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}
+                          Added {day(j.createdAt)}
                         </span>
                       </span>
                       {match ? (

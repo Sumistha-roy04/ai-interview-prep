@@ -1,9 +1,9 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { getDb } from "@/lib/db";
-import { dayOf, TIME_ZONE_COOKIE, validTimeZone } from "@/lib/dashboard/dates";
+import { dayOf } from "@/lib/dashboard/dates";
+import { studentTimeZone } from "@/lib/dashboard/time-zone";
 import { isDriveStatus, parseDrive } from "@/lib/dashboard/drive-input";
 import { isManualTaskKey } from "@/lib/dashboard/plan";
 import { isUuid } from "@/lib/interview/persistence";
@@ -70,7 +70,7 @@ export async function setTaskDone(taskKey: string, done: boolean): Promise<Actio
   const user = await requireUser();
   if (!user) return SIGNED_OUT;
   if (!isManualTaskKey(taskKey)) return { ok: false, error: "That task ticks itself when you do it." };
-  const tz = validTimeZone((await cookies()).get(TIME_ZONE_COOKIE)?.value);
+  const tz = await studentTimeZone();
   const day = new Date(`${dayOf(new Date(), tz)}T00:00:00Z`);
   const db = getDb();
   const study = taskKey.startsWith("study:") ? taskKey.slice("study:".length) : null;

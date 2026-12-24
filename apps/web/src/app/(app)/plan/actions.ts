@@ -1,9 +1,9 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { getDb } from "@/lib/db";
-import { dayOf, TIME_ZONE_COOKIE, validTimeZone } from "@/lib/dashboard/dates";
+import { dayOf } from "@/lib/dashboard/dates";
+import { studentTimeZone } from "@/lib/dashboard/time-zone";
 import { parsePlanForm } from "@/lib/study/input";
 import { createPlan, rebuildPlan } from "@/lib/study/store";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +17,7 @@ async function student() {
   const supabase = await createClient();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!user?.email) return null;
-  const tz = validTimeZone((await cookies()).get(TIME_ZONE_COOKIE)?.value);
+  const tz = await studentTimeZone();
   return { id: user.id, email: user.email, tz, today: dayOf(new Date(), tz) };
 }
 

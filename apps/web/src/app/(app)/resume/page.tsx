@@ -7,6 +7,7 @@ import { StartDraft } from "@/components/builder/StartDraft";
 import { ResumeUploader } from "@/components/resume/ResumeUploader";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, Page, PageHeader, Skeleton } from "@/components/ui/page";
+import { dayFormatter } from "@/lib/dashboard/time-zone";
 import { getDb } from "@/lib/db";
 import { requireOwner } from "@/lib/resume/store";
 
@@ -25,6 +26,7 @@ async function Resumes() {
     );
   }
   const db = getDb();
+  const day = await dayFormatter();
   const [resumes, drafts] = await Promise.all([
     db.resume.findMany({
       where: { userId: owner.id },
@@ -56,7 +58,7 @@ async function Resumes() {
         <CardHeader>
           <CardTitle>Resume builder</CardTitle>
           <CardDescription>Write a clean, one-column resume that tracking systems can read, and download it as a PDF.</CardDescription>
-          <CardAction>
+          <CardAction className="static mt-2 w-fit sm:absolute sm:mt-0">
             <StartDraft label="Start a new one" />
           </CardAction>
         </CardHeader>
@@ -94,7 +96,6 @@ function Row({ href, icon: Icon, title, children }: { href: string; icon: typeof
   );
 }
 
-const day = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function ResumePage() {

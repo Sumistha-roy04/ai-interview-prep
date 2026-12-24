@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Image from "next/image";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LoginForm } from "./login-form";
 
@@ -26,6 +27,7 @@ export default function LoginPage() {
           />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

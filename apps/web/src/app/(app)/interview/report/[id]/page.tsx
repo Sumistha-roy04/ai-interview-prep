@@ -9,6 +9,7 @@ import { SavedReportLoader } from "@/components/report/ReportLoader";
 import { SharePanel } from "@/components/share/SharePanel";
 import { buttonVariants } from "@/components/ui/button";
 import { Page, PageHeader, Skeleton } from "@/components/ui/page";
+import { dayFormatter } from "@/lib/dashboard/time-zone";
 import { getDb } from "@/lib/db";
 import { COMPANY_MODES, roundLabel } from "@/lib/interview/modes";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
@@ -46,7 +47,8 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
 
   const round = roundLabel(session.roundType);
   const company = COMPANY_MODES.find((c) => c.id === session.companyMode)?.label ?? session.companyMode;
-  const [report, share, peer] = await Promise.all([
+  const [day, report, share, peer] = await Promise.all([
+    dayFormatter("long"),
     loadReport(id),
     shareState(id),
     session.avatarId === PEER_AVATAR ? peerFeedback(id) : null,
@@ -55,7 +57,7 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Interview analysis"
-        description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${peer ? `with ${peer.interviewer}, ` : ""}${session.language === "hi" ? "in Hindi, " : ""}${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
+        description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${peer ? `with ${peer.interviewer}, ` : ""}${session.language === "hi" ? "in Hindi, " : ""}${day(session.createdAt)}`}
         actions={
           <>
             {report && share && <SharePanel sessionId={id} initial={share} strengths={report.strengths} />}

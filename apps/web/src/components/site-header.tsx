@@ -1,12 +1,12 @@
 import Link from "next/link";
+import { AccountLinks } from "@/components/account-links";
 import { LogoMark } from "@/components/shell/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { cn } from "@/lib/utils";
 
 const link =
   "inline-flex h-10 items-center rounded-md px-3 text-sm whitespace-nowrap font-medium text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-primary/60";
 
-/** Top bar for the pages outside the app: home and sign-in. */
+/** Top bar for the pages outside the app: home, sign-in, privacy and shared cards. */
 export function SiteHeader() {
   return (
     <header className="relative z-20 bg-sidebar text-sidebar-foreground">
@@ -17,12 +17,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
           <ThemeToggle className="hover:bg-sidebar-accent" />
-          <Link href="/dashboard" className={cn(link, "hidden sm:inline-flex")}>
-            Dashboard
-          </Link>
-          <Link href="/login" className={link}>
-            Sign in
-          </Link>
+          <AccountLinks className={link} />
         </nav>
       </div>
     </header>

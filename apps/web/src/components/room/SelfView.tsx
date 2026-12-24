@@ -25,6 +25,7 @@ export function SelfView({
     if (videoRef.current) videoRef.current.srcObject = stream;
   }, [stream]);
 
+  const outside = hidden && camOn;
   return (
     <div
       className={cn(
@@ -45,14 +46,21 @@ export function SelfView({
           <VideoOff className="size-6" />
         </div>
       )}
-      {hidden && camOn && (
+      {outside && (
         <span role="status" className="absolute inset-x-1.5 top-1.5 rounded bg-black/70 px-1.5 py-1 text-center text-[11px] text-white">
           Move into the picture
         </span>
       )}
-      <span className="absolute bottom-1.5 left-2 flex items-center gap-1.5 rounded bg-black/50 px-1.5 py-0.5 text-[11px] text-white">
+      {/* On the smallest tile the notice above needs the room, so only the recording dot stays. */}
+      <span
+        className={cn(
+          "absolute bottom-1.5 left-2 flex items-center gap-1.5 rounded text-[11px] text-white",
+          !(outside && !recording) && "bg-black/50 px-1.5 py-0.5",
+          outside && recording && "py-1.5",
+        )}
+      >
         {recording && <span aria-hidden className="size-2 rounded-full bg-red-500" />}
-        {recording ? "Recording" : "You"}
+        <span className={cn(outside && "sr-only")}>{recording ? "Recording" : "You"}</span>
       </span>
     </div>
   );

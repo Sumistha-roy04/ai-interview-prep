@@ -7,6 +7,7 @@ import { PeerSetup } from "@/components/peer/PeerSetup";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, Page, PageHeader, Skeleton } from "@/components/ui/page";
+import { dayFormatter } from "@/lib/dashboard/time-zone";
 import { getDb } from "@/lib/db";
 import { roundLabel } from "@/lib/interview/modes";
 import { MIGRATION_MESSAGE, needsMigration, requirePerson, roleOf } from "@/lib/peer/store";
@@ -36,6 +37,7 @@ async function Peer() {
     if (needsMigration(e)) return null;
     throw e;
   });
+  const day = await dayFormatter();
   if (!rooms) return <EmptyState icon={<Users />} title="Peer interviews aren't available yet">{MIGRATION_MESSAGE}</EmptyState>;
   return (
     <>
@@ -64,7 +66,7 @@ async function Peer() {
                         </span>
                         <span className="text-sm text-muted-foreground">
                           You {over ? "were" : "are"} the {role},{" "}
-                          {r.createdAt.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}
+                          {day(r.createdAt)}
                         </span>
                       </span>
                       <Badge variant={over ? (r.scorecard ? "good" : "secondary") : "outline"}>
