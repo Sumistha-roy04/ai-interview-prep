@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "src/generated/**",
     "public/pyodide/**",
+    "public/mediapipe/**",
   ]),
 ]);
 

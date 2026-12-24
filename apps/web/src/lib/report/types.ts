@@ -1,3 +1,4 @@
+import { parseBody, type BodyReport } from "@/lib/body/types";
 import { isCodeLanguage, type CodeLanguage } from "@/lib/coding/types";
 
 /** The seven things every answer is scored on. The keys are stored in turn_scores.rubric_scores. */
@@ -76,6 +77,8 @@ export type InterviewReport = {
   /** Answers that couldn't be scored because the model's allowance ran out part-way. */
   unscoredAnswers: number;
   delivery: Delivery;
+  /** From the camera; null when it was off or never showed enough. Not part of any score. */
+  body: BodyReport | null;
 };
 
 export type Evaluation = InterviewReport | { scored: false; reason: "too_short" | "no_answers" };
@@ -182,6 +185,7 @@ export function parseEvaluation(body: unknown): Evaluation | null {
       fillerCount: count(d.fillerCount ?? d.filler_count),
       fillerWords: fillerWords(d.fillerWords ?? d.filler_words),
     },
+    body: parseBody(body.body),
   };
 }
 

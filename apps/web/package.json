@@ -11,10 +11,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "postinstall": "prisma generate && node scripts/copy-pyodide.mjs",
+    "postinstall": "prisma generate && node scripts/copy-runtimes.mjs",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@met4citizen/talkinghead": "^1.8.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",

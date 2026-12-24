@@ -1,4 +1,5 @@
 import "server-only";
+import { parseBody } from "@/lib/body/types";
 import { parseSnapshot } from "@/lib/coding/types";
 import { getDb } from "@/lib/db";
 import { getResumeQuestions } from "@/lib/resume/questions";
@@ -56,6 +57,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
       fillerCount: analytics?.fillerCount ?? 0,
       fillerWords: fillerWords(analytics?.fillerWords),
     },
+    body: parseBody(analytics?.bodyLanguage),
   };
 }
 
@@ -135,7 +137,9 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
       companyMode: true,
       roundType: true,
       difficulty: true,
+      persona: true,
       questionIds: true,
+      analytics: { select: { bodyLanguage: true } },
       turns: { orderBy: { seq: "asc" }, include: { question: { select: { bankId: true } }, resumeQuestion: { select: { bankId: true } } } },
     },
   });
@@ -145,6 +149,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
     company: session.companyMode,
     round: session.roundType,
     difficulty: session.difficulty,
+    persona: session.persona,
     questionIds: session.questionIds,
     questionContext: session.roundType === "resume" ? await getResumeQuestions(sessionId) : [],
     turns: session.turns.map((t) => ({
@@ -158,6 +163,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
     })),
   });
   if (result.ok && result.evaluation.scored) {
+    result.evaluation.body = parseBody(session.analytics?.bodyLanguage); // measured in the browser, saved at the end
     try {
       await saveReport(sessionId, result.evaluation);
     } catch (e) {

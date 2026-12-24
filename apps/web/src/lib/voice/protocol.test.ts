@@ -10,8 +10,8 @@ describe("voice protocol", () => {
   it("builds ws and wss URLs", () => {
     expect(sessionUrl("http://localhost:8000")).toBe("ws://localhost:8000/session");
     expect(sessionUrl("https://voice.example.com")).toBe("wss://voice.example.com/session");
-    expect(sessionUrl("http://localhost:8000", { company: "amazon", round: "coding", difficulty: 2 })).toBe(
-      "ws://localhost:8000/session?company=amazon&round=coding&difficulty=2",
+    expect(sessionUrl("http://localhost:8000", { company: "amazon", round: "coding", difficulty: 2, persona: "stress" })).toBe(
+      "ws://localhost:8000/session?company=amazon&round=coding&difficulty=2&persona=stress",
     );
   });
 

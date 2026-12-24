@@ -43,9 +43,9 @@ describe("parseTurns", () => {
 describe("parseConfig", () => {
   it("accepts known modes", () =>
     expect(parseConfig({ company: "amazon", round: "system_design", difficulty: 4 })).toEqual({
-      company: "amazon", round: "system_design", difficulty: 4,
+      company: "amazon", round: "system_design", difficulty: 4, persona: "normal",
     }));
-  it.each([{ company: "netflix", round: "behavioral" }, { company: "google", round: "x" }, { company: "google", round: "coding", difficulty: 9 }])(
+  it.each([{ company: "netflix", round: "behavioral" }, { company: "google", round: "x" }, { company: "google", round: "hr", persona: "rude" }, { company: "google", round: "coding", difficulty: 9 }])(
     "rejects %j",
     (v) => expect(parseConfig(v)).toBeNull(),
   );

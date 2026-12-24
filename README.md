@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard and live coding round work. Next: body language, stress mode and replay.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode and body language feedback work. Next: replay.
 
 | Office | Video call |
 | --- | --- |
@@ -43,6 +43,14 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - All 37 problems are described once in `services/voice/app/data/coding_problems.json`; starter code and test programs for each language are generated from that (`app/coding.py`, `app/harness.py`).
   - Python and JavaScript run in a web worker in your own browser ([Pyodide](https://pyodide.org) for Python), so a run is instant and an endless loop is simply stopped.
   - Java and C++, and the final check of your code for the analysis, run in [Judge0](https://github.com/judge0/judge0)'s sandbox. It uses Judge0's public server unless you set `JUDGE0_URL`, so that code is sent there. If it's unreachable the interview carries on, and the analysis uses your last run.
+- **Stress mode**: choose "Stress" on the setup screen (or add `&persona=stress` to a link), in any round.
+  - She interrupts more readily, cuts long answers short after about 50 seconds, doubts what you say even when it's right, and stops smiling and nodding. What she presses on changes with every reply (`services/voice/app/stress.py`), so it doesn't turn into one repeated trick.
+  - The pressure is on the answers, never on you: no insults and nothing personal. She eases off if you ask, and says at the end that it was part of the format.
+  - The analysis knows the doubt was deliberate. Being cut short doesn't cost marks, and the summary says how you held up.
+- **Body language feedback**: the report shows your eye contact, upright posture and smiling as a share of the interview, how they changed through it, and one thing to try for each. They don't change your score.
+  - MediaPipe finds the face and shoulders in the webcam picture about twice a second, in a web worker in your browser (`public/body/worker.js`). Video never leaves the computer; only the percentages are saved. The worker blocks requests to other sites, including MediaPipe's own usage metrics.
+  - Straight ahead is measured from your first seconds, within limits, because webcams sit in different places. Typing and coding time isn't counted as looking away. Glances down with only the eyes are hard to see, so treat the numbers as estimates.
+  - Turn the camera off to skip it. The interview works the same without it.
 - **Resume interviews** at `/resume` (signed in): upload a PDF or .docx, see it next to what was read from it (education, skills, projects, internships, experience), and get questions only you could be asked.
   - It flags lines an interviewer would push on (vague wording, numbers with no baseline, skills nothing backs up) and says how to explain each one better. You choose the focus, difficulty and up to five questions.
   - The live interviewer knows the resume, digs into how things worked and what your own part was, and asks once, neutrally, when an answer doesn't match the line. Answers are scored by the same engine as every interview, against the resume line they test, and the score and suggestions show up beside the question.
@@ -127,10 +135,12 @@ cd services/voice && python -m pytest -q
 | 5 | Resume upload, resume-aware questions ✅, resume score and bullet rewrite |
 | 6 | Report, voice analytics, dashboard, launch |
 | 7 | Live coding round: editor, code runner, hint ladder, code snapshots ✅ |
-| 8–14 | Body language, stress mode, replay, JD match, ATS, study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
+| 8 | Body language in the report, stress mode, adaptive difficulty ✅ |
+| 9–14 | Replay, JD match, ATS, study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
 
 ## Credits
 
 - [TalkingHead](https://github.com/met4citizen/TalkingHead) by Mika Suominen (MIT).
 - Interviewer characters converted from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, licence in `apps/web/public/avatars/LICENSE.txt`).
+- [MediaPipe](https://github.com/google-ai-edge/mediapipe) face and pose landmarkers by Google (Apache 2.0).
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT).

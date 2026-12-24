@@ -43,5 +43,6 @@ next-env.d.ts
 src/generated/
 AGENTS.md
 
-# copied from node_modules by scripts/copy-pyodide.mjs
+# copied from node_modules by scripts/copy-runtimes.mjs
 /public/pyodide/
+/public/mediapipe/

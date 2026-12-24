@@ -8,6 +8,7 @@ export type EvaluationInput = {
   company: string;
   round: string;
   difficulty: number;
+  persona: string;
   questionIds: string[];
   turns: TurnInput[];
   /** Questions that aren't in the bank, such as those written from a resume. */
@@ -26,6 +27,7 @@ export async function evaluateInterview(input: EvaluationInput): Promise<Evaluat
       company: input.company,
       round: input.round,
       difficulty: input.difficulty,
+      persona: input.persona,
       question_ids: input.questionIds.slice(0, 10),
       question_context: input.questionContext ?? [],
       turns: input.turns.map((t) => ({

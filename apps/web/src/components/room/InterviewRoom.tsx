@@ -19,6 +19,7 @@ import { EndScreen } from "./EndScreen";
 import { SetupPanel } from "./SetupPanel";
 import { TranscriptPanel, type TranscriptLine } from "./TranscriptPanel";
 import { avatarUrlFor } from "./interviewer-cast";
+import { BodyTracker } from "@/lib/body/tracker";
 import { LiveSession } from "@/lib/voice/live-session";
 import { COMPANY_MODES, DEFAULT_CONFIG, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
 import { requestResumePlan } from "@/lib/resume/client";
@@ -96,6 +97,8 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const runnerRef = useRef<BrowserRunner | null>(null);
   const savedCodeRef = useRef(""); // the code in the last saved snapshot, so unchanged code isn't stored again
   const hintRef = useRef<CodeSnapshot["hint"]>(undefined); // goes with the interviewer line that gives it
+  const trackerRef = useRef<BodyTracker | null>(null); // eye contact, posture and smile, from the webcam
+  const [outOfView, setOutOfView] = useState(false);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const saveAiReply = useCallback(() => {
@@ -108,7 +111,16 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     recorderRef.current?.add("ai", reply.text, reply.startedAt, aiQuestionRef.current, code);
   }, []);
 
-  useEffect(() => () => runnerRef.current?.dispose(), []);
+  useEffect(
+    () => () => {
+      runnerRef.current?.dispose();
+      trackerRef.current?.dispose();
+    },
+    [],
+  );
+
+  const handsBusy = problem !== null || typed !== "";
+  useEffect(() => trackerRef.current?.setBusy(handsBusy), [handsBusy]);
 
   // Call timer
   useEffect(() => {
@@ -166,6 +178,8 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     if (machine.state === "ended") {
       avatarRef.current?.stop();
       const r = recorderRef.current;
+      const body = trackerRef.current?.stop() ?? null;
+      trackerRef.current = null;
       saveAiReply();
       // Leaving mid-answer: keep the unfinished answer, so the analysis covers it too.
       const { done, latest } = unfinishedRef.current;
@@ -177,7 +191,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
       runnerRef.current?.dispose();
       if (r && codeRef.current) r.add("user", "Final code.", Date.now(), aiQuestionRef.current, { ...codeRef.current, event: "final" });
-      r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current);
+      r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current, body);
       liveRef.current?.close();
       liveRef.current = null;
       release();
@@ -325,6 +339,8 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         void recorder.start(config);
         setRecorder(recorder);
         await session.streamMic(stream);
+        trackerRef.current = new BodyTracker(setOutOfView);
+        trackerRef.current.start(stream);
       } else {
         recorderRef.current = null;
       }
@@ -427,6 +443,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
             avatarUrl={avatarUrl}
             preset={preset}
             state={machine.state}
+            stern={config.persona === "stress"}
             onReady={() => setReadyUrl(avatarUrl)}
             onProgress={setProgress}
             onError={setLoadError}
@@ -445,6 +462,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
               stream={media.stream}
               camOn={media.camOn}
               speaking={machine.userSpeaking || localVoice}
+              hidden={outOfView}
               className={cn(
                 "absolute top-2.5 right-2.5 aspect-[4/3] w-20 animate-fade sm:top-4 sm:right-4 sm:w-40 xl:w-48",
                 problem && "lg:top-2.5 lg:right-2.5 lg:w-20 xl:w-20",
@@ -483,7 +501,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
           )}
         </div>
 
-        {!inCall && <WhatToExpect name={name} />}
+        {!inCall && <WhatToExpect name={name} stress={config.persona === "stress"} />}
         {inCall && (
           <CallBar
             elapsed={elapsed}
@@ -605,10 +623,12 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   );
 }
 
-function WhatToExpect({ name }: { name: string }) {
+function WhatToExpect({ name, stress }: { name: string; stress: boolean }) {
   const facts = [
     ["It's a conversation", `${name} asks one question at a time and follows up on what you actually said.`],
-    ["Expect interruptions", "If you drift off track, you'll be stopped with a redirect or a hint."],
+    stress
+      ? ["Expect pressure", `${name} will cut in often and doubt what you say. It's the format, not a verdict on you.`]
+      : ["Expect interruptions", "If you drift off track, you'll be stopped with a redirect or a hint."],
     ["You can cut in too", `Start talking while ${name} is speaking and you'll have the floor.`],
   ];
   return (

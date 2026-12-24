@@ -5,6 +5,7 @@ import { ProgressBar, ScoreRing, Stat } from "@/components/ui/progress";
 import { CRITERIA, outOfTen, topicLabel, type AnswerEvaluation, type InterviewReport } from "@/lib/report/types";
 import { scoreTone, scoreWord } from "@/lib/score";
 import { cn } from "@/lib/utils";
+import { BodySection } from "./BodySection";
 import { CodeSection } from "./CodeSection";
 
 /** The finished analysis: verdict and the first thing to fix, then every answer, then delivery. */
@@ -72,6 +73,7 @@ export function InterviewReportView({ report }: { report: InterviewReport }) {
       </section>
 
       <SpeakingStats report={report} />
+      {report.body && <BodySection body={report.body} />}
     </div>
   );
 }

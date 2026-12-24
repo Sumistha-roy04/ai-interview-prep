@@ -4,7 +4,7 @@ import Image from "next/image";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Segmented, Select } from "@/components/ui/form";
-import { COMPANY_MODES, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
+import { COMPANY_MODES, PERSONAS, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
 import { portraitFor } from "./interviewer-cast";
 import type { ScenePreset } from "./InterviewerAvatar";
 
@@ -115,13 +115,31 @@ export function SetupPanel({
         />
       </div>
 
+      <div className="flex flex-col gap-2">
+        <Segmented
+          label="Interviewer"
+          name="persona"
+          value={config.persona}
+          onChange={(persona) => onChange({ ...config, persona })}
+          disabled={joining}
+          options={PERSONAS.map((p) => ({ value: p.id, label: p.label }))}
+        />
+        {config.persona === "stress" && (
+          <p className="text-sm text-muted-foreground">
+            {company.interviewer} will interrupt, doubt your answers and push back, even when you&apos;re right. Stay calm and
+            defend what you believe.
+          </p>
+        )}
+      </div>
+
       <div className="flex flex-col gap-2.5">
         <Button size="lg" onClick={onJoin} disabled={joining || !ready}>
           {joining ? "Connecting…" : ready ? "Join interview" : `${interviewerFor(config.company)} is on the way…`}
         </Button>
         <p className="text-sm text-muted-foreground">
-          Takes about {roundMinutes(config.round)} minutes. Answer out loud, with headphones if you can, or type. Your camera stays on this device; only the
-          text transcript is saved.
+          Takes about {roundMinutes(config.round)} minutes. Answer out loud, with headphones if you can, or type. Your video
+          never leaves this device. The transcript is saved, with your eye contact, posture and smile as percentages; turn
+          the camera off to skip those.
         </p>
       </div>
     </div>

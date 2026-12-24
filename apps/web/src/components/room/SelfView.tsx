@@ -8,11 +8,14 @@ export function SelfView({
   stream,
   camOn,
   speaking,
+  hidden = false,
   className,
 }: {
   stream: MediaStream | null;
   camOn: boolean;
   speaking: boolean;
+  /** The camera is on but the candidate isn't in the picture. */
+  hidden?: boolean;
   className?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,6 +42,11 @@ export function SelfView({
         <div className="absolute inset-0 grid place-items-center text-neutral-400">
           <VideoOff className="size-6" />
         </div>
+      )}
+      {hidden && camOn && (
+        <span role="status" className="absolute inset-x-1.5 top-1.5 rounded bg-black/70 px-1.5 py-1 text-center text-[11px] text-white">
+          Move into the picture
+        </span>
       )}
       <span className="absolute bottom-1.5 left-2 rounded bg-black/50 px-1.5 py-0.5 text-[11px] text-white">You</span>
     </div>

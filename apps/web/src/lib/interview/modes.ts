@@ -27,14 +27,23 @@ export type CompanyMode = (typeof COMPANY_MODES)[number]["id"];
 export const RESUME_ROUND = { id: "resume", label: "Resume", blurb: "Your own projects, experience and skills" } as const;
 export type RoundType = (typeof ROUNDS)[number]["id"] | typeof RESUME_ROUND.id;
 
+/** Mirrors PERSONAS in services/voice/app/stress.py. */
+export const PERSONAS = [
+  { id: "normal", label: "Standard" },
+  { id: "stress", label: "Stress" },
+] as const;
+export type InterviewerPersona = (typeof PERSONAS)[number]["id"];
+
 export type InterviewConfig = {
   company: CompanyMode;
   round: RoundType;
   difficulty: number;
+  /** "stress": the interviewer interrupts more, doubts answers and pushes back. */
+  persona: InterviewerPersona;
   /** Set when the questions come from an uploaded resume instead of the question bank. */
   resume?: { id: string; fileName: string; questionIds: string[] };
 };
-export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "behavioral", difficulty: 3 };
+export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "behavioral", difficulty: 3, persona: "normal" };
 
 export function isCompanyMode(v: unknown): v is CompanyMode {
   return COMPANY_MODES.some((c) => c.id === v);
@@ -42,6 +51,9 @@ export function isCompanyMode(v: unknown): v is CompanyMode {
 /** Rounds planned from the question bank; not "resume". */
 export function isRoundType(v: unknown): v is RoundType {
   return ROUNDS.some((r) => r.id === v);
+}
+export function isPersona(v: unknown): v is InterviewerPersona {
+  return PERSONAS.some((p) => p.id === v);
 }
 export function roundLabel(round: RoundType): string {
   return [...ROUNDS, RESUME_ROUND].find((r) => r.id === round)?.label ?? round;
@@ -52,10 +64,12 @@ export function configFromSearchParams(params: URLSearchParams, base: InterviewC
   const company = params.get("company");
   const round = params.get("round");
   const difficulty = Number(params.get("difficulty"));
+  const persona = params.get("persona");
   return {
     company: isCompanyMode(company) ? company : base.company,
     round: isRoundType(round) ? round : base.round,
     difficulty: Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5 ? difficulty : base.difficulty,
+    persona: isPersona(persona) ? persona : base.persona,
   };
 }
 
@@ -63,15 +77,16 @@ export function parseConfig(v: unknown): InterviewConfig | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   const difficulty = o.difficulty === undefined ? 3 : o.difficulty;
-  if (!isCompanyMode(o.company)) return null;
+  const persona = o.persona === undefined ? "normal" : o.persona;
+  if (!isCompanyMode(o.company) || !isPersona(persona)) return null;
   if (typeof difficulty !== "number" || !Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5) return null;
   if (o.round === RESUME_ROUND.id) {
     const resumeId = (o.resume as { id?: unknown } | undefined)?.id;
     if (typeof resumeId !== "string" || !resumeId) return null;
-    return { company: o.company, round: o.round, difficulty, resume: { id: resumeId, fileName: "", questionIds: [] } };
+    return { company: o.company, round: o.round, difficulty, persona, resume: { id: resumeId, fileName: "", questionIds: [] } };
   }
   if (!isRoundType(o.round)) return null;
-  return { company: o.company, round: o.round, difficulty };
+  return { company: o.company, round: o.round, difficulty, persona };
 }
 
 export function interviewerFor(company: CompanyMode): string {

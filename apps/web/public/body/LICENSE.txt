@@ -1,0 +1,2 @@
+face_landmarker.task and pose_landmarker_lite.task are MediaPipe models by Google, used under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Unmodified, from https://storage.googleapis.com/mediapipe-models/.

@@ -34,7 +34,7 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
   if (!user) redirect(`/login?next=/interview/report/${id}`);
   const session = await getDb().interviewSession.findFirst({
     where: { id, userId: user.id },
-    select: { status: true, companyMode: true, roundType: true, createdAt: true },
+    select: { status: true, companyMode: true, roundType: true, persona: true, createdAt: true },
   });
   if (!session) notFound();
 
@@ -45,7 +45,7 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Interview analysis"
-        description={`${round}, ${company} style, ${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
+        description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
         actions={
           <Link href="/interview/room" className={buttonVariants()}>
             Interview again

@@ -1,3 +1,4 @@
+import type { BodyReport } from "@/lib/body/types";
 import type { CodeSnapshot } from "@/lib/coding/types";
 import { parseEvaluation, type Evaluation } from "@/lib/report/types";
 import type { InterviewConfig } from "./modes";
@@ -37,6 +38,7 @@ export class InterviewRecorder {
   private log: PendingTurn[] = []; // the whole interview, so it can be analysed even when saving is off
   private config: InterviewConfig | null = null;
   private questionIds: string[] = [];
+  private body: BodyReport | null = null;
   private starting: Promise<unknown> = Promise.resolve();
   private markEnded!: () => void;
   private readonly ended = new Promise<void>((resolve) => (this.markEnded = resolve));
@@ -109,12 +111,13 @@ export class InterviewRecorder {
     void this.flush();
   }
 
-  async end(questionIds: string[] = []) {
+  async end(questionIds: string[] = [], body: BodyReport | null = null) {
     this.questionIds = questionIds;
+    this.body = body;
     await this.starting;
     if (this.id) {
       await this.flush();
-      await this.post("end", { questionIds }).catch(() => this.set("error"));
+      await this.post("end", { questionIds, body }).catch(() => this.set("error"));
     }
     this.markEnded();
   }
@@ -139,7 +142,9 @@ export class InterviewRecorder {
     }).catch(() => {
       throw new EvaluationError("unavailable");
     });
-    return readEvaluation(res);
+    const evaluation = await readEvaluation(res);
+    // An unsaved interview's camera numbers never went to the server.
+    return evaluation.scored ? { ...evaluation, body: evaluation.body ?? this.body } : evaluation;
   }
 
   flush(): Promise<void> {
