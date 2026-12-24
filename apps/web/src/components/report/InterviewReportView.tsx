@@ -6,8 +6,10 @@ import { ProgressBar, ScoreRing, Stat } from "@/components/ui/progress";
 import { CRITERIA, outOfTen, topicLabel, type AnswerEvaluation, type InterviewReport } from "@/lib/report/types";
 import { scoreTone, scoreWord } from "@/lib/score";
 import { cn } from "@/lib/utils";
+import { BoardSection } from "./BoardSection";
 import { BodySection } from "./BodySection";
 import { CodeSection } from "./CodeSection";
+import { Points } from "./Points";
 
 /** The finished analysis: verdict and the first thing to fix, then every answer, then delivery. */
 export function InterviewReportView({ report, replayHref }: { report: InterviewReport; /** Set for a saved interview. */ replayHref?: string }) {
@@ -53,6 +55,7 @@ export function InterviewReportView({ report, replayHref }: { report: InterviewR
       )}
 
       {report.code && <CodeSection code={report.code} />}
+      {report.board && <BoardSection board={report.board} />}
 
       <section aria-labelledby="answers" className="flex flex-col gap-3">
         <h2 id="answers" className="font-display text-xl font-semibold">
@@ -95,20 +98,6 @@ function Criterion({ label, value, max }: { label: string; value: number | null;
       tone="score"
       valueText={max === 10 ? `${outOfTen(value)} / 10` : `${value} / 100`}
     />
-  );
-}
-
-function Points({ title, items, className }: { title: string; items: string[]; className?: string }) {
-  if (!items.length) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <h3 className={cn("text-sm font-semibold", className)}>{title}</h3>
-      <ul className="flex max-w-[65ch] list-disc flex-col gap-1.5 pl-5 text-sm marker:text-muted-foreground">
-        {items.map((item, i) => (
-          <li key={i}>{item}</li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

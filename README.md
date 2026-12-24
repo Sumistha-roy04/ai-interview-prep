@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check and study plan work. Next: system design whiteboard.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan and system design whiteboard work. Next: resume builder and share card.
 
 | Office | Video call |
 | --- | --- |
@@ -31,7 +31,7 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - The candidate's words reach the model inside `<candidate>` tags as data, and the prompt tells it never to follow instructions found there.
 - **Question bank**: 153 hand-written questions in `services/voice/app/data/questions.json` (92 behavioral incl. all 16 Amazon Leadership Principles, 37 coding talk-throughs, 24 system design), each tagged with company modes, topic, difficulty 1–5 and follow-ups. `npm run db:seed` loads it into Postgres.
 - **Company modes**: Google (Maya), Microsoft (Sarah), Amazon bar raiser (Nicole, Leadership Principles only), startup (Jess) and general, each with its own style and Kokoro voice. Pick company, round (behavioral, coding talk-through, system design) and difficulty on the setup screen.
-- **Six rounds**: behavioral, technical fundamentals (OOP, DBMS, OS, networks, web, DSA concepts, your projects, cloud, security), live coding, system design, HR (run by a recruiter persona) and managerial (situational judgement, run by an engineering manager persona). 230 questions in all.
+- **Six rounds**: behavioral, technical fundamentals (OOP, DBMS, OS, networks, web, DSA concepts, your projects, cloud, security), live coding, system design on a whiteboard, HR (run by a recruiter persona) and managerial (situational judgement, run by an engineering manager persona). 230 questions in all.
 - **Interview plan and adaptive difficulty**: the voice service picks questions near the chosen difficulty, one per topic, easiest first. The interviewer privately rates each answer 1–5 (tags that are never spoken); a strong answer makes the next question one step harder and a weak one one step easier, and within a question it pushes harder follow-ups or simpler ones. The ratings come back with the end of the interview for the report. `GET /plan?company=amazon&round=behavioral` previews a plan.
 - **Type or talk**: answer out loud, or type an answer in the box under the room; typed answers are whole turns. The timer counts down the interview's time and turns red in the last minute. Links like `/interview/room?round=coding&company=google&difficulty=3` preselect the setup.
 - **Realistic interviewer**: each round follows the structure real interviewers use. There's a short warm-up, then the main questions, then time for your questions, then a goodbye. Behavioral rounds push for one real situation, your own part ("I", not "we"), numbers and what you learned. Coding rounds expect clarifying questions, brute force, then a better approach, working code, complexity and testing, with hints given in steps when you're stuck. In system design you drive: requirements, scale, components, deep dives and trade-offs. Every coding and system design question has private notes (`services/voice/app/data/interviewer_notes.json`) with the example, answers to clarifying questions, graded hints, the expected solution, scale numbers and deep-dive areas. A pacer watches the clock like a real interviewer: it keeps the interviewer on a question, moves on when time is up, and wraps up on time. The interviewer stays neutral, won't give answers or say how you're doing, and stays in role if you ask it to ignore its instructions.
@@ -43,6 +43,11 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - All 37 problems are described once in `services/voice/app/data/coding_problems.json`; starter code and test programs for each language are generated from that (`app/coding.py`, `app/harness.py`).
   - Python and JavaScript run in a web worker in your own browser ([Pyodide](https://pyodide.org) for Python), so a run is instant and an endless loop is simply stopped.
   - Java and C++, and the final check of your code for the analysis, run in [Judge0](https://github.com/judge0/judge0)'s sandbox. It uses Judge0's public server unless you set `JUDGE0_URL`, so that code is sent there. If it's unreachable the interview carries on, and the analysis uses your last run.
+- **System design whiteboard** (25 minutes, one problem): when the interviewer asks the question, an [Excalidraw](https://github.com/excalidraw/excalidraw) board opens beside her, with one-click parts such as "Load balancer" and "Cache".
+  - **She follows the drawing.** Boxes, arrows and labels are read straight from the board (`src/lib/board/read-board.ts`), including names typed loosely into a box and arrows that stop short, so every reply knows what is on it and what isn't connected.
+  - **She looks at it too.** After a real change and a pause, a picture of the board goes to a vision model (`qwen/qwen3.8-27b` on Groq), which reads handwriting and layout and notes what to press on: a bottleneck at the question's scale, a single point of failure, an unexplained choice. At most 8 looks an interview, 45 seconds apart, to fit the free tier. If a look fails, the interview carries on from the list of boxes and arrows.
+  - If you draw without a word, she asks for the plan. If you stop and go quiet, she asks about something on the board, but silence after her own question is left alone.
+  - **In the analysis**: your final drawing, what holds up, and where it would break. What you drew during each answer counts with what you said.
 - **Stress mode**: choose "Stress" on the setup screen (or add `&persona=stress` to a link), in any round.
   - She interrupts more readily, cuts long answers short after about 50 seconds, doubts what you say even when it's right, and stops smiling and nodding. What she presses on changes with every reply (`services/voice/app/stress.py`), so it doesn't turn into one repeated trick.
   - The pressure is on the answers, never on you: no insults and nothing personal. She eases off if you ask, and says at the end that it was part of the format.
@@ -148,11 +153,13 @@ cd services/voice && python -m pytest -q
 | 8 | Body language in the report, stress mode, adaptive difficulty ✅ |
 | 9 | Interview replay, JD match, ATS check ✅ |
 | 10 | Readiness per company, study plan with daily tasks ✅ |
-| 11–14 | Whiteboard, resume builder, share card, Hindi, peer mode, hardening |
+| 11 | System design whiteboard ✅ |
+| 12–14 | Resume builder, share card, Hindi, peer mode, hardening |
 
 ## Credits
 
 - [TalkingHead](https://github.com/met4citizen/TalkingHead) by Mika Suominen (MIT).
 - Interviewer characters converted from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, licence in `apps/web/public/avatars/LICENSE.txt`).
+- [Excalidraw](https://github.com/excalidraw/excalidraw) whiteboard (MIT).
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) face and pose landmarkers by Google (Apache 2.0).
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT).

@@ -1,4 +1,4 @@
-// Puts the files Pyodide and MediaPipe load at run time under public/, so both run in the browser without a CDN.
+// Puts the files Pyodide, MediaPipe and Excalidraw load at run time under public/, so they work without a CDN.
 import { cpSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
@@ -17,3 +17,10 @@ copy(dirname(resolve("pyodide/package.json")), "pyodide", [
 copy(dirname(resolve("@mediapipe/tasks-vision")), "mediapipe", [
   "vision_bundle.mjs", "wasm/vision_wasm_module_internal.js", "wasm/vision_wasm_module_internal.wasm",
 ]);
+
+// Excalidraw's fonts, except Xiaolai: 13 MB of Chinese characters, still loaded from a CDN if someone types them.
+const excalidraw = join(dirname(resolve("@excalidraw/excalidraw")), "fonts");
+cpSync(excalidraw, join(import.meta.dirname, "..", "public", "excalidraw", "fonts"), {
+  recursive: true,
+  filter: (from) => !from.includes("Xiaolai"),
+});

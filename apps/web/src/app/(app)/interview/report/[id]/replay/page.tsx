@@ -27,7 +27,7 @@ async function Replay({ params, searchParams }: PageProps<"/interview/report/[id
     where: { id, userId: user.id },
     select: {
       companyMode: true, recordingPath: true, recordingOffsetMs: true,
-      turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, startMs: true, endMs: true, codeSnapshot: true } },
+      turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, startMs: true, endMs: true, codeSnapshot: true, boardSnapshot: true } },
     },
   });
   if (!session) notFound();

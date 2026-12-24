@@ -1,3 +1,4 @@
+import type { BoardSnapshot } from "@/lib/board/types";
 import type { BodyReport } from "@/lib/body/types";
 import type { CodeSnapshot } from "@/lib/coding/types";
 import { parseEvaluation, type Evaluation } from "@/lib/report/types";
@@ -12,7 +13,10 @@ type PendingTurn = {
   endMs: number;
   questionBankId?: string;
   code?: CodeSnapshot;
+  board?: BoardSnapshot;
 };
+/** What was in the shared editor or on the whiteboard when a turn happened. */
+export type Work = Pick<PendingTurn, "code" | "board">;
 
 /** Why an analysis couldn't be made just now. `quota`: the model's free daily allowance is used up. */
 export class EvaluationError extends Error {
@@ -101,7 +105,7 @@ export class InterviewRecorder {
    * Records one turn. `startedAt` is a Date.now() timestamp; it is stored relative to the interview start.
    * `questionBankId` is the main question the turn belongs to, as the voice service reports it.
    */
-  add(speaker: "ai" | "user", text: string, startedAt: number, questionBankId?: string | null, code?: CodeSnapshot, endedAt = Date.now()) {
+  add(speaker: "ai" | "user", text: string, startedAt: number, questionBankId?: string | null, work: Work = {}, endedAt = Date.now()) {
     if (!text.trim()) return;
     const startMs = Math.max(0, startedAt - this.t0);
     const turn: PendingTurn = {
@@ -111,7 +115,7 @@ export class InterviewRecorder {
       startMs,
       endMs: Math.max(startMs, endedAt - this.t0),
       ...(questionBankId ? { questionBankId } : {}),
-      ...(code ? { code } : {}),
+      ...work,
     };
     this.log.push(turn);
     this.queue.push(turn);
@@ -178,7 +182,7 @@ export class InterviewRecorder {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-interview-token": this.token! },
       body: payload,
-      // Lets the last turns finish saving after the page closes. Browsers refuse it above 64 KB, which code can reach.
+      // Lets the last turns finish saving after the page closes. Browsers refuse it above 64 KB, which code and drawings can reach.
       keepalive: payload.length < 20_000,
     });
     if (!res.ok) throw new Error(`save failed: ${res.status}`);

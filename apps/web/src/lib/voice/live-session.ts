@@ -1,3 +1,4 @@
+import type { BoardContent } from "@/lib/board/types";
 import type { LocalRun } from "@/lib/coding/browser-runner";
 import { MAX_CODE_CHARS, type CodeLanguage } from "@/lib/coding/types";
 import { voiceServiceUrl } from "@/lib/env";
@@ -161,6 +162,15 @@ export class LiveSession {
 
   sendRunOutput(id: number, output: LocalRun) {
     this.sendJson({ type: "run_output", id, ...output });
+  }
+
+  /** System design rounds: keeps the interviewer's view of the whiteboard up to date. */
+  sendBoard(board: BoardContent) {
+    this.sendJson({ type: "board", board });
+  }
+
+  sendBoardPicture(id: number, image: string | null) {
+    this.sendJson({ type: "board_picture", id, image });
   }
 
   askForHint() {

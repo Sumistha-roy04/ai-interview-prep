@@ -28,3 +28,9 @@ it("drops the marker that only carries the final code", () => {
   const code = { language: "python", code: "x", event: "final" };
   expect(replayTurns([TURNS[0], { ...TURNS[1], codeSnapshot: code }])).toEqual([TURNS[0]]);
 });
+
+it("drops the marker that only carries the final drawing", () => {
+  const board = { components: [], connections: [], notes: [], strokes: 2 };
+  const turns = [{ ...TURNS[0], boardSnapshot: board }, { ...TURNS[1], boardSnapshot: { ...board, event: "final" } }];
+  expect(replayTurns(turns)).toEqual([TURNS[0]]);
+});

@@ -1,10 +1,12 @@
 import "server-only";
+import { parseBoard } from "@/lib/board/types";
 import { parseBody } from "@/lib/body/types";
 import { parseSnapshot } from "@/lib/coding/types";
 import { getDb } from "@/lib/db";
 import { getResumeQuestions } from "@/lib/resume/questions";
+import { isSpoken } from "@/lib/replay/types";
 import { evaluateInterview, type EvaluationResult } from "./evaluate";
-import { codeReport, criterionScores, fillerWords, strings, type InterviewReport } from "./types";
+import { boardReport, codeReport, criterionScores, fillerWords, strings, type InterviewReport } from "./types";
 
 export async function loadReport(sessionId: string): Promise<InterviewReport | null> {
   const session = await getDb().interviewSession.findUnique({
@@ -12,7 +14,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
     select: {
       report: true,
       analytics: true,
-      turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, score: true, codeSnapshot: true } },
+      turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, score: true, codeSnapshot: true, boardSnapshot: true } },
     },
   });
   if (!session?.report) return null;
@@ -29,6 +31,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
     improvements: report.improvements,
     unscoredAnswers: report.unscoredAnswers,
     code: codeReport(report.coding),
+    board: boardReport(report.board),
     answers: turns.flatMap((t) => {
       if (!t.score) return [];
       const d = (t.score.details ?? {}) as Record<string, unknown>;
@@ -52,7 +55,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
       ];
     }),
     delivery: {
-      words: turns.reduce((n, t) => n + (t.speaker === "user" && !parseSnapshot(t.codeSnapshot)?.event ? t.text.split(/\s+/).filter(Boolean).length : 0), 0),
+      words: turns.reduce((n, t) => n + (t.speaker === "user" && isSpoken(t) ? t.text.split(/\s+/).filter(Boolean).length : 0), 0),
       wpm: analytics?.wpm ? Math.round(analytics.wpm) : null,
       fillerCount: analytics?.fillerCount ?? 0,
       fillerWords: fillerWords(analytics?.fillerWords),
@@ -76,6 +79,7 @@ async function saveReport(sessionId: string, r: InterviewReport): Promise<void> 
     improvements: r.improvements,
     unscoredAnswers: r.unscoredAnswers,
     ...(r.code ? { coding: r.code } : {}),
+    ...(r.board ? { board: r.board as object } : {}),
   };
   const analytics = {
     wpm: r.delivery.wpm,
@@ -160,6 +164,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
       endMs: t.endMs,
       questionBankId: t.resumeQuestion?.bankId ?? t.question?.bankId,
       code: parseSnapshot(t.codeSnapshot) ?? undefined,
+      board: parseBoard(t.boardSnapshot) ?? undefined,
     })),
   });
   if (result.ok && result.evaluation.scored) {

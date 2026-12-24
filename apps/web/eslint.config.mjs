@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     "public/pyodide/**",
     "public/mediapipe/**",
+    "public/excalidraw/**",
   ]),
 ]);
 

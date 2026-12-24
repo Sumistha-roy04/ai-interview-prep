@@ -46,3 +46,4 @@ AGENTS.md
 # copied from node_modules by scripts/copy-runtimes.mjs
 /public/pyodide/
 /public/mediapipe/
+/public/excalidraw/

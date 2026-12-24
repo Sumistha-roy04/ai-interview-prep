@@ -72,3 +72,13 @@ describe("code snapshots", () => {
     (bad) => expect(parseTurns({ turns: [{ ...base, code: { ...code, ...bad } }] })).toBeNull(),
   );
 });
+
+describe("whiteboard snapshots", () => {
+  const base = { seq: 1, speaker: "user", text: "Final whiteboard.", startMs: 0, endMs: 10 };
+  const board = { components: [{ label: "API" }], connections: [], notes: [], strokes: 0, event: "final" };
+  it("keeps a valid board and rejects a malformed one", () => {
+    expect(parseTurns({ turns: [{ ...base, board }] })?.[0].board).toEqual(board);
+    expect(parseTurns({ turns: [{ ...base, board: null }] })?.[0].board).toBeUndefined();
+    expect(parseTurns({ turns: [{ ...base, board: { ...board, strokes: "many" } }] })).toBeNull();
+  });
+});

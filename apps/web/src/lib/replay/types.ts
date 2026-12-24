@@ -1,3 +1,4 @@
+import { parseBoard } from "@/lib/board/types";
 import { parseSnapshot } from "@/lib/coding/types";
 import type { AnswerEvaluation } from "@/lib/report/types";
 
@@ -15,10 +16,15 @@ export const recordingPath = (userId: string, sessionId: string, ext: RecordingE
 export type ReplayTurn = { seq: number; speaker: "ai" | "user"; text: string; startMs: number; endMs: number };
 export type ReplayAnswer = AnswerEvaluation & { startMs: number; endMs: number };
 
-/** Turns as they were said, without the marker that carries the final code. */
-export function replayTurns(turns: (ReplayTurn & { codeSnapshot?: unknown })[]): ReplayTurn[] {
+type Snapshots = { codeSnapshot?: unknown; boardSnapshot?: unknown };
+
+/** False for turns the app wrote: a test run, or the marker that carries the final code or drawing. */
+export const isSpoken = (t: Snapshots): boolean => !parseSnapshot(t.codeSnapshot)?.event && !parseBoard(t.boardSnapshot)?.event;
+
+/** Turns as they were said, without the marker that carries the final code or drawing. */
+export function replayTurns(turns: (ReplayTurn & Snapshots)[]): ReplayTurn[] {
   return turns
-    .filter((t) => parseSnapshot(t.codeSnapshot)?.event !== "final")
+    .filter((t) => parseSnapshot(t.codeSnapshot)?.event !== "final" && parseBoard(t.boardSnapshot)?.event !== "final")
     .map(({ seq, speaker, text, startMs, endMs }) => ({ seq, speaker, text, startMs, endMs }));
 }
 

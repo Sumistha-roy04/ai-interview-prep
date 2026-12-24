@@ -12,7 +12,10 @@ import { isLastLine, lineForTurn } from "@/lib/interview/demo-script";
 import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type VoiceSource } from "./InterviewerAvatar";
 import { SelfView } from "./SelfView";
 import { CallBar } from "./CallBar";
+import { Whiteboard, type WhiteboardHandle } from "@/components/board/Whiteboard";
 import { CodingWorkspace } from "@/components/coding/CodingWorkspace";
+import { readBoard, type Drawn } from "@/lib/board/read-board";
+import { isBlank, parseElements, type BoardSnapshot } from "@/lib/board/types";
 import { BrowserRunner } from "@/lib/coding/browser-runner";
 import { runLine, type CodeLanguage, type CodeSnapshot, type CodingProblem, type RunResult } from "@/lib/coding/types";
 import { EndScreen } from "./EndScreen";
@@ -28,6 +31,7 @@ import { InterviewRecorder, type SaveStatus } from "@/lib/interview/recorder";
 import { medianLatencyMs, type ServerMessage, type TurnMetrics } from "@/lib/voice/protocol";
 
 type Mode = "live" | "scripted";
+const BOARD_SYNC_MS = 700;
 
 const STATE_LABEL: Record<InterviewerState, string> = {
   idle: "Waiting",
@@ -120,6 +124,12 @@ function Room({
   const runnerRef = useRef<BrowserRunner | null>(null);
   const savedCodeRef = useRef(""); // the code in the last saved snapshot, so unchanged code isn't stored again
   const hintRef = useRef<CodeSnapshot["hint"]>(undefined); // goes with the interviewer line that gives it
+  // System design rounds: the shared whiteboard.
+  const [design, setDesign] = useState<{ questionId: string; prompt: string } | null>(null);
+  const boardRef = useRef<WhiteboardHandle>(null);
+  const drawnRef = useRef<readonly Drawn[] | null>(null); // null until the board opens
+  const savedBoardRef = useRef(""); // the last board saved with a turn, so an unchanged one isn't stored again
+  const boardSeenRef = useRef("");
   const trackerRef = useRef<BodyTracker | null>(null); // eye contact, posture and smile, from the webcam
   const [outOfView, setOutOfView] = useState(false);
   const recordingRef = useRef<CallRecording | null>(null);
@@ -133,8 +143,8 @@ function Room({
     if (!reply) return;
     const hint = hintRef.current;
     hintRef.current = undefined;
-    const code = hint && codeRef.current ? { ...codeRef.current, hint } : undefined;
-    recorderRef.current?.add("ai", reply.text, reply.startedAt, aiQuestionRef.current, code);
+    const work = hint && codeRef.current ? { code: { ...codeRef.current, hint } } : undefined;
+    recorderRef.current?.add("ai", reply.text, reply.startedAt, aiQuestionRef.current, work);
   }, []);
 
   useEffect(
@@ -146,7 +156,8 @@ function Room({
     [],
   );
 
-  const handsBusy = problem !== null || typed !== "";
+  const workOpen = problem !== null || design !== null; // the editor or the whiteboard is on screen
+  const handsBusy = workOpen || typed !== "";
   useEffect(() => trackerRef.current?.setBusy(handsBusy), [handsBusy]);
 
   // Call timer
@@ -219,7 +230,8 @@ function Room({
       }
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
       runnerRef.current?.dispose();
-      if (r && codeRef.current) r.add("user", "Final code.", Date.now(), aiQuestionRef.current, { ...codeRef.current, event: "final" });
+      if (r && codeRef.current) r.add("user", "Final code.", Date.now(), aiQuestionRef.current, { code: { ...codeRef.current, event: "final" } });
+      if (r && drawnRef.current) r.add("user", "Final whiteboard.", Date.now(), aiQuestionRef.current, { board: finalBoard(drawnRef.current, boardSeenRef.current) });
       r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current, body);
       liveRef.current?.close();
       liveRef.current = null;
@@ -278,7 +290,14 @@ function Room({
         {
           const code = codeRef.current && codeRef.current.code !== savedCodeRef.current ? codeRef.current : undefined;
           if (code) savedCodeRef.current = code.code;
-          recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id, code);
+          const board = drawnRef.current ? readBoard(drawnRef.current) : undefined;
+          const drawn = board && !isBlank(board) ? JSON.stringify(board) : "";
+          const changed = drawn !== savedBoardRef.current;
+          savedBoardRef.current = drawn;
+          recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id, {
+            ...(code ? { code } : {}),
+            ...(board && changed ? { board } : {}),
+          });
         }
         userStartRef.current = null;
         dispatch({ type: msg.hold ? "USER_PAUSE" : "USER_STOP" });
@@ -291,6 +310,20 @@ function Room({
         setHintsUsed(0);
         setProblem(msg);
         runnerRef.current ??= new BrowserRunner();
+        break;
+      case "board":
+        aiQuestionRef.current = msg.question_id;
+        drawnRef.current = [];
+        savedBoardRef.current = "";
+        setDesign({ questionId: msg.question_id, prompt: msg.prompt });
+        break;
+      case "board_picture": {
+        const picture = boardRef.current?.picture() ?? Promise.resolve(null);
+        void picture.catch(() => null).then((image) => liveRef.current?.sendBoardPicture(msg.id, image));
+        break;
+      }
+      case "board_seen":
+        boardSeenRef.current = msg.text;
         break;
       case "run_local":
         runnerRef.current ??= new BrowserRunner();
@@ -307,7 +340,7 @@ function Room({
           const snapshot: CodeSnapshot = { ...ranRef.current, event: "run", tests: { passed: msg.passed, total: msg.total } };
           savedCodeRef.current = snapshot.code;
           const text = runLine(msg);
-          recorderRef.current?.add("user", text, Date.now(), aiQuestionRef.current, snapshot);
+          recorderRef.current?.add("user", text, Date.now(), aiQuestionRef.current, { code: snapshot });
           setTranscript((t) => [...t, { who: "you", text, snapshot }]);
         }
         break;
@@ -422,6 +455,15 @@ function Room({
     syncTimerRef.current = setTimeout(() => liveRef.current?.sendCode(language, code), 600);
   }, []);
 
+  /** Sends what's on the board at most every BOARD_SYNC_MS, also while a long line is being drawn. */
+  const onDraw = useCallback((elements: readonly Drawn[]) => {
+    drawnRef.current = elements;
+    syncTimerRef.current ??= setTimeout(() => {
+      syncTimerRef.current = null;
+      if (drawnRef.current) liveRef.current?.sendBoard(readBoard(drawnRef.current));
+    }, BOARD_SYNC_MS);
+  }, []);
+
   const runCode = useCallback(() => {
     const current = codeRef.current;
     if (!liveRef.current || !current) return;
@@ -450,10 +492,10 @@ function Room({
     <div
       className={cn(
         "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]",
-        problem && "lg:h-[calc(100dvh-7.5rem)] lg:min-h-[40rem] lg:grid-rows-[auto_minmax(0,1fr)]",
+        workOpen && "lg:h-[calc(100dvh-7.5rem)] lg:min-h-[40rem] lg:grid-rows-[auto_minmax(0,1fr)]",
       )}
     >
-      {/* With a coding problem up, the editor takes the wide column and the interviewer moves to the side. */}
+      {/* Once the question is asked, the editor or the whiteboard takes the wide column and the interviewer moves to the side. */}
       {problem && (
         <CodingWorkspace
           key={problem.question_id}
@@ -468,7 +510,16 @@ function Room({
           className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full"
         />
       )}
-      <div className={cn("flex min-w-0 flex-col gap-3", problem && "order-1 lg:order-none lg:col-start-2 lg:row-start-1")}>
+      {design && (
+        <Whiteboard
+          key={design.questionId}
+          ref={boardRef}
+          prompt={design.prompt}
+          onDraw={onDraw}
+          className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full"
+        />
+      )}
+      <div className={cn("flex min-w-0 flex-col gap-3", workOpen && "order-1 lg:order-none lg:col-start-2 lg:row-start-1")}>
         {/* The stage stays 16:9: the backdrops are rendered for that shape. */}
         <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-800 text-white shadow-elevate">
           <InterviewerAvatar
@@ -499,7 +550,7 @@ function Room({
               recording={recording}
               className={cn(
                 "absolute top-2.5 right-2.5 aspect-[4/3] w-20 animate-fade sm:top-4 sm:right-4 sm:w-40 xl:w-48",
-                problem && "lg:top-2.5 lg:right-2.5 lg:w-20 xl:w-20",
+                workOpen && "lg:top-2.5 lg:right-2.5 lg:w-20 xl:w-20",
               )}
             />
           )}
@@ -509,7 +560,7 @@ function Room({
               className={cn(
                 "absolute inset-x-0 bottom-2.5 mx-auto w-fit max-w-[88%] rounded-lg bg-[#0b1b1e]/80 px-3 py-1.5 text-center text-xs text-pretty sm:bottom-5 sm:max-w-[70%] sm:px-4 sm:py-2 sm:text-base",
                 !aiCaption && "text-white/85",
-                problem && "lg:bottom-2 lg:max-w-[94%] lg:px-2.5 lg:py-1 lg:text-xs",
+                workOpen && "lg:bottom-2 lg:max-w-[94%] lg:px-2.5 lg:py-1 lg:text-xs",
               )}
             >
               {!aiCaption && <span className="font-semibold">You: </span>}
@@ -591,10 +642,10 @@ function Room({
       <Card
         className={cn(
           "min-w-0",
-          problem ? "order-3 lg:order-none lg:col-start-2 lg:row-start-2 lg:h-full lg:min-h-0" : "lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto",
+          workOpen ? "order-3 lg:order-none lg:col-start-2 lg:row-start-2 lg:h-full lg:min-h-0" : "lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto",
         )}
       >
-        <CardContent className={cn("flex flex-col", problem ? "lg:h-full lg:min-h-0" : inCall && "lg:h-[min(36rem,calc(100dvh-6rem))]")}>
+        <CardContent className={cn("flex flex-col", workOpen ? "lg:h-full lg:min-h-0" : inCall && "lg:h-[min(36rem,calc(100dvh-6rem))]")}>
           {inCall ? (
             <TranscriptPanel
               lines={transcript}
@@ -658,6 +709,13 @@ function Room({
       </Card>
     </div>
   );
+}
+
+/** The last snapshot: what's on the board, the drawing itself, and how the interviewer read it. */
+function finalBoard(elements: readonly Drawn[], seen: string): BoardSnapshot {
+  // A drawing too big to save is left out; what's on it is still analysed.
+  const drawing = parseElements(elements);
+  return { ...readBoard(elements), event: "final", ...(seen ? { seen } : {}), ...(drawing ? { elements: drawing } : {}) };
 }
 
 function WhatToExpect({ name, stress }: { name: string; stress: boolean }) {

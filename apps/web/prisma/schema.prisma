@@ -248,7 +248,7 @@ model Turn {
   questionId             String?  @map("question_id") @db.Uuid
   resumeQuestionId       String?  @map("resume_question_id") @db.Uuid
   codeSnapshot           Json?    @map("code_snapshot") // CodeSnapshot in lib/coding/types.ts
-  whiteboardSnapshotUrl  String?  @map("whiteboard_snapshot_url")
+  boardSnapshot          Json?    @map("board_snapshot") // BoardSnapshot in lib/board/types.ts
 
   session                InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   question               Question?        @relation(fields: [questionId], references: [id], onDelete: SetNull)
@@ -304,6 +304,7 @@ model Report {
   relevance            Int?
   unscoredAnswers      Int      @default(0) @map("unscored_answers")
   coding               Json?    // CodeReport in lib/report/types.ts; live coding rounds only
+  board                Json?    // BoardReport in lib/report/types.ts; system design rounds only
   summary              String
   strengths            String[]
   improvements         String[]

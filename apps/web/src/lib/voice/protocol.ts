@@ -47,6 +47,10 @@ export type ServerMessage =
   /** Please run this test program in the browser and send back what it printed. */
   | { type: "run_local"; id: number; language: LocalLanguage; source: string }
   | { type: "hint"; level: number; total: number }
+  /** System design rounds: the question for the whiteboard, a request for a picture of it, and how it was read. */
+  | { type: "board"; question_id: string; prompt: string }
+  | { type: "board_picture"; id: number }
+  | { type: "board_seen"; text: string }
   | { type: "interrupt" }
   | TurnMetrics
   /** `ratings`: the interviewer's private 1-5 rating of each main question, for the report. */

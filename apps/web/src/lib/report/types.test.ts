@@ -47,6 +47,16 @@ describe("parseEvaluation", () => {
     expect(parseEvaluation(reply)).toMatchObject({ code: null });
   });
 
+  it("reads the whiteboard of a system design round the same way from the service and from storage", () => {
+    const review = { summary: "Works.", strengths: ["Cache"], gaps: ["One database", 3] };
+    const first = parseEvaluation({ ...reply, board: { review } });
+    if (!first?.scored) throw new Error("expected a report");
+    expect(first.board).toEqual({ elements: [], review: { ...review, gaps: ["One database"] } });
+    first.board!.elements = [{ type: "rectangle", link: null }];
+    expect(parseEvaluation(JSON.parse(JSON.stringify(first)))).toEqual(first);
+    expect(parseEvaluation({ ...reply, board: { review: null } })).toMatchObject({ board: null });
+  });
+
   it("reads the voice service's reply and keeps scores in range", () => {
     const r = parseEvaluation(reply);
     if (!r?.scored) throw new Error("expected a report");

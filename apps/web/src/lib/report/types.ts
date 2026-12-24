@@ -1,3 +1,4 @@
+import { parseElements, type BoardElement } from "@/lib/board/types";
 import { parseBody, type BodyReport } from "@/lib/body/types";
 import { isCodeLanguage, type CodeLanguage } from "@/lib/coding/types";
 
@@ -62,6 +63,13 @@ export type CodeReport = {
   review: { summary: string; timeComplexity: string; spaceComplexity: string; issues: string[] } | null;
 };
 
+/** What came of the whiteboard in a system design round. */
+export type BoardReport = {
+  /** The drawing at the end. */
+  elements: BoardElement[];
+  review: { summary: string; strengths: string[]; gaps: string[] } | null;
+};
+
 export type InterviewReport = {
   scored: true;
   overall: number;
@@ -74,6 +82,7 @@ export type InterviewReport = {
   improvements: string[];
   answers: AnswerEvaluation[];
   code: CodeReport | null;
+  board: BoardReport | null;
   /** Answers that couldn't be scored because the model's allowance ran out part-way. */
   unscoredAnswers: number;
   delivery: Delivery;
@@ -134,6 +143,17 @@ export function codeReport(v: unknown): CodeReport | null {
   };
 }
 
+export function boardReport(v: unknown): BoardReport | null {
+  if (!isObject(v)) return null;
+  const review = isObject(v.review) && text(v.review.summary) ? v.review : null;
+  const elements = parseElements(v.elements) ?? [];
+  if (!review && !elements.length) return null;
+  return {
+    elements,
+    review: review && { summary: text(review.summary), strengths: strings(review.strengths), gaps: strings(review.gaps) },
+  };
+}
+
 /** Accepts the voice service's snake_case reply or our own API's camelCase one. Null if it's neither. */
 export function parseEvaluation(body: unknown): Evaluation | null {
   if (!isObject(body)) return null;
@@ -178,6 +198,7 @@ export function parseEvaluation(body: unknown): Evaluation | null {
     improvements: strings(body.improvements),
     answers,
     code: codeReport(body.code),
+    board: boardReport(body.board),
     unscoredAnswers: count(body.unscoredAnswers ?? body.unscored_answers),
     delivery: {
       words: typeof d.words === "number" ? count(d.words) : null,

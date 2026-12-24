@@ -1,4 +1,5 @@
 import "server-only";
+import { isBlank, type BoardSnapshot } from "@/lib/board/types";
 import type { TurnInput } from "@/lib/interview/persistence";
 import type { ResumeQuestionContext } from "@/lib/resume/questions";
 import { voiceService } from "@/lib/voice/service";
@@ -38,6 +39,7 @@ export async function evaluateInterview(input: EvaluationInput): Promise<Evaluat
         end_ms: t.endMs,
         question_id: t.questionBankId ?? null,
         code: t.code ?? null,
+        board: t.board ? withoutDrawing(t.board) : null,
       })),
     });
     if (res.status === 429) {
@@ -45,12 +47,21 @@ export async function evaluateInterview(input: EvaluationInput): Promise<Evaluat
       return { ok: false, error: "quota", retryAfterS: wait > 0 ? wait : null };
     }
     const evaluation = res.ok ? parseEvaluation(await res.json()) : null;
+    if (evaluation?.scored) {
+      // The voice service judges the board from its contents; the drawing itself stays here.
+      const last = input.turns.findLast((t) => t.board?.event === "final")?.board;
+      if (last?.elements && !isBlank(last)) evaluation.board = { review: evaluation.board?.review ?? null, elements: last.elements };
+    }
     if (evaluation) return { ok: true, evaluation };
     console.error(`evaluation failed: voice service replied ${res.status}`);
   } catch (e) {
     console.error("evaluation failed:", e);
   }
   return { ok: false, error: "unavailable" };
+}
+
+function withoutDrawing(board: BoardSnapshot) {
+  return { ...board, elements: undefined };
 }
 
 export function evaluationResponse(result: EvaluationResult): Response {

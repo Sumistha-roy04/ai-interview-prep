@@ -213,3 +213,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The whiteboard: Excalidraw's style panel and shape library cover a third of the board, and a design needs neither. */
+.excalidraw .App-menu__left.App-menu__left,
+.excalidraw .sidebar-trigger.sidebar-trigger {
+  display: none;
+}
