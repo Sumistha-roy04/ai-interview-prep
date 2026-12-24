@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
+import { overLimit } from "@/lib/limits/limit";
 import { evaluationResponse } from "@/lib/report/evaluate";
 import { getOrCreateReport } from "@/lib/report/store";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/interviews/
   const { id } = await ctx.params;
   const denied = checkWriteAccess(id, request);
   if (denied && !(await isOwner(id))) return denied;
+  // Only a new analysis costs anything; opening one that exists is free.
+  if (!(await getDb().report.count({ where: { sessionId: id } }))) {
+    const wait = await overLimit("analysis", { headers: request.headers });
+    if (wait) return evaluationResponse({ ok: false, error: "quota", retryAfterS: wait });
+  }
   const result = await getOrCreateReport(id);
   if (!result) return Response.json({ error: "interview not finished" }, { status: 409 });
   return evaluationResponse(result);

@@ -434,3 +434,13 @@ model PeerRoom {
   @@index([guestId])
   @@map("peer_rooms")
 }
+
+/// Counts requests per person for lib/limits. Keys are scrambled; expired rows are cleared as new ones come in.
+model RateLimit {
+  key       String   @id
+  count     Int
+  resetsAt  DateTime @map("resets_at") @db.Timestamptz
+
+  @@index([resetsAt])
+  @@map("rate_limits")
+}

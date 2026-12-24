@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
+import { MAX_FORM_BYTES, readJson } from "@/lib/read-json";
 import { cleanShareName } from "@/lib/share/card";
 import { startSharing, stopSharing } from "@/lib/share/store";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ async function requireOwn(id: string): Promise<string | Response> {
 export async function PUT(request: Request, ctx: RouteContext<"/api/interviews/[id]/share">) {
   const id = await requireOwn((await ctx.params).id);
   if (id instanceof Response) return id;
-  const body = ((await request.json().catch(() => null)) ?? {}) as { name?: unknown; strengths?: unknown };
+  const body = ((await readJson(request, MAX_FORM_BYTES)) ?? {}) as { name?: unknown; strengths?: unknown };
   const state = await startSharing(id, cleanShareName(body.name), body.strengths === true);
   return state ? Response.json(state) : fail("This interview has no analysis to share yet.", 409);
 }

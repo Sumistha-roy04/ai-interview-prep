@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { draftFromResume, emptyDraft, MAX_DRAFTS, parseDraft } from "@/lib/builder/draft";
 import { applyRewrites, loadReview } from "@/lib/builder/store";
 import { getDb } from "@/lib/db";
+import { MAX_FORM_BYTES, readJson } from "@/lib/read-json";
 import { atsView } from "@/lib/resume/ats";
 import { asProfile, requireOwner, requireResume } from "@/lib/resume/store";
 
@@ -11,7 +12,7 @@ const fail = (error: string, status: number) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   const owner = await requireOwner();
   if (owner instanceof Response) return owner;
-  const body = ((await request.json().catch(() => null)) ?? {}) as { resumeId?: unknown; lines?: unknown };
+  const body = ((await readJson(request, MAX_FORM_BYTES)) ?? {}) as { resumeId?: unknown; lines?: unknown };
   const db = getDb();
   if ((await db.resumeDraft.count({ where: { userId: owner.id } })) >= MAX_DRAFTS) {
     return fail(`You can keep ${MAX_DRAFTS} resumes in the builder. Delete one to start another.`, 409);

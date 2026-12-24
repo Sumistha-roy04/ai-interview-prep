@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { portraitFor } from "@/components/room/interviewer-cast";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { COMPANY_MODES, ROUNDS } from "@/lib/interview/modes";
@@ -119,6 +120,7 @@ export default function Home() {
           </Link>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { isCompanyMode } from "@/lib/interview/modes";
 import { jobName } from "@/lib/jobs/types";
+import { MAX_FORM_BYTES, readJson } from "@/lib/read-json";
 import { askVoice, asProfile, requireResume } from "@/lib/resume/store";
 import { MAX_INTERVIEW_QUESTIONS } from "@/lib/resume/types";
 
@@ -8,7 +9,7 @@ import { MAX_INTERVIEW_QUESTIONS } from "@/lib/resume/types";
 export async function POST(request: Request, ctx: RouteContext<"/api/resumes/[id]/plan">) {
   const resume = await requireResume((await ctx.params).id);
   if (resume instanceof Response) return resume;
-  const { questionIds, company, difficulty } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const { questionIds, company, difficulty } = ((await readJson(request, MAX_FORM_BYTES)) ?? {}) as Record<string, unknown>;
   const ids = Array.isArray(questionIds) ? [...new Set(questionIds.filter((q): q is string => typeof q === "string"))] : [];
   if (!ids.length || ids.length > MAX_INTERVIEW_QUESTIONS) {
     return Response.json({ error: `Pick 1 to ${MAX_INTERVIEW_QUESTIONS} questions.` }, { status: 400 });

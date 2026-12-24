@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { MAX_JD_CHARS, MAX_JOBS, MIN_JD_CHARS } from "@/lib/jobs/types";
+import { MAX_FORM_BYTES, readJson } from "@/lib/read-json";
 import { requireOwner } from "@/lib/resume/store";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -8,7 +9,7 @@ const fail = (error: string, status: number) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   const owner = await requireOwner();
   if (owner instanceof Response) return owner;
-  const { text } = ((await request.json().catch(() => null)) ?? {}) as { text?: unknown };
+  const { text } = ((await readJson(request, MAX_FORM_BYTES)) ?? {}) as { text?: unknown };
   const rawText = typeof text === "string" ? text.replace(/\u0000/g, "").trim() : "";
   if (rawText.length < MIN_JD_CHARS) return fail("Paste the whole job description, including the requirements.", 400);
   if (rawText.length > MAX_JD_CHARS) return fail("That's very long. Paste only the job description itself.", 413);

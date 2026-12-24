@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { parseTurns } from "@/lib/interview/persistence";
+import { MAX_TURNS_BYTES, readJson } from "@/lib/read-json";
 import { checkWriteAccess } from "../auth";
 
 /** Appends transcript turns. Re-sending a turn with the same seq is ignored, so retries are safe. */
@@ -7,7 +8,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/interviews/
   const { id } = await ctx.params;
   const denied = checkWriteAccess(id, request);
   if (denied) return denied;
-  const turns = parseTurns(await request.json().catch(() => null));
+  const turns = parseTurns(await readJson(request, MAX_TURNS_BYTES));
   if (!turns) return Response.json({ error: "invalid turns" }, { status: 400 });
 
   const db = getDb();

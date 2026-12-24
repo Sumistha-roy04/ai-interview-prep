@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { getDb } from "@/lib/db";
 import { isUuid } from "@/lib/interview/persistence";
 import { jobName } from "@/lib/jobs/types";
+import { overLimit, tooMany } from "@/lib/limits/limit";
+import { waitText } from "@/lib/limits/window";
 import { strings } from "@/lib/report/types";
 import { createClient } from "@/lib/supabase/server";
 import { voiceService } from "@/lib/voice/service";
@@ -59,13 +61,17 @@ export async function askVoice<T>(path: string, body: unknown): Promise<T | Resp
   if (res.ok) return (await res.json()) as T;
   if (res.status === 429) {
     const seconds = Number(res.headers.get("retry-after")) || 60;
-    const minutes = Math.ceil(seconds / 60);
-    const wait = minutes >= 90 ? `${Math.round(minutes / 60)} hours` : minutes > 1 ? `${minutes} minutes` : "a minute";
-    return json(`The free AI limit is used up for now. Try again in about ${wait}.`, 429, { "Retry-After": String(seconds) });
+    return json(`The free AI limit is used up for now. Try again in about ${waitText(seconds)}.`, 429, { "Retry-After": String(seconds) });
   }
   if (res.status === 503) return json("The interview service has no AI key yet. Add GROQ_API_KEY to services/voice/.env.", 503);
   console.error(`voice service ${path} failed: ${res.status}`);
   return json("The AI couldn't do that this time. Try again.", 502);
+}
+
+/** The same for work that costs a model call, which each person gets a daily share of. */
+export async function askModel<T>(userId: string, path: string, body: unknown): Promise<T | Response> {
+  const wait = await overLimit("model", { userId });
+  return wait ? tooMany(wait) : askVoice<T>(path, body);
 }
 
 const newBankId = () => `rs-${randomBytes(8).toString("hex")}`;
@@ -85,7 +91,12 @@ type Generated = {
 };
 
 /** Asks the voice service for another batch, stores it, and replies with every question there is now. */
-export async function writeQuestions(resumeId: string, jdId: string | null, path: string, ask: object): Promise<Response> {
+export async function writeQuestions(
+  { id: resumeId, userId }: { id: string; userId: string },
+  jdId: string | null,
+  path: string,
+  ask: object,
+): Promise<Response> {
   const db = getDb();
   const existing = await db.resumeQuestion.findMany({
     where: { resumeId, jdId },
@@ -93,7 +104,7 @@ export async function writeQuestions(resumeId: string, jdId: string | null, path
     select: { prompt: true },
   });
   if (existing.length >= MAX_QUESTIONS) return json("There are plenty of questions here already. Practise those first.", 409);
-  const got = await askVoice<{ questions: Generated[] }>(path, { ...ask, avoid: existing.map((q) => q.prompt) });
+  const got = await askModel<{ questions: Generated[] }>(userId, path, { ...ask, avoid: existing.map((q) => q.prompt) });
   if (got instanceof Response) return got;
   await db.resumeQuestion.createMany({
     data: got.questions.map(({ strong_answer, follow_ups, ...q }) => ({

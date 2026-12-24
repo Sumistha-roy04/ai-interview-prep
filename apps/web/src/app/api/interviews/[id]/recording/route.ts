@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
+import { MAX_FORM_BYTES, readJson } from "@/lib/read-json";
 import { RECORDINGS_BUCKET, isRecordingExt, recordingPath } from "@/lib/replay/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,7 +23,7 @@ async function requireOwn(id: string) {
 export async function POST(request: Request, ctx: RouteContext<"/api/interviews/[id]/recording">) {
   const own = await requireOwn((await ctx.params).id);
   if (own instanceof Response) return own;
-  const { ext, offsetMs } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const { ext, offsetMs } = ((await readJson(request, MAX_FORM_BYTES)) ?? {}) as Record<string, unknown>;
   if (!isRecordingExt(ext) || typeof offsetMs !== "number" || !Number.isInteger(offsetMs) || offsetMs < 0 || offsetMs > MAX_OFFSET_MS) {
     return Response.json({ error: "Invalid recording." }, { status: 400 });
   }

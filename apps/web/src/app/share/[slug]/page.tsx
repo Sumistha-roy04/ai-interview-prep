@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Check } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -87,6 +88,7 @@ export default function SharePage(props: PageProps<"/share/[slug]">) {
           <SharedCard params={props.params} />
         </Suspense>
       </Page>
+      <SiteFooter />
     </>
   );
 }

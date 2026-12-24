@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 import { parseFixes, parseLines, scoreResume } from "@/lib/resume/review";
-import { askVoice, asProfile, requireResume } from "@/lib/resume/store";
+import { askModel, asProfile, requireResume } from "@/lib/resume/store";
 
 /** Scores the resume and rewrites its weak lines. Done once: a resume never changes, so asking again costs no model call. */
 export async function POST(_request: Request, ctx: RouteContext<"/api/resumes/[id]/review">) {
@@ -15,7 +15,7 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/resumes/[i
   const db = getDb();
   if (await db.resumeReview.count({ where: { resumeId: resume.id } })) return Response.json({ ok: true });
 
-  const got = await askVoice<{ bullets: unknown; fixes: unknown; model: string }>("/resume/review", { profile });
+  const got = await askModel<{ bullets: unknown; fixes: unknown; model: string }>(resume.userId, "/resume/review", { profile });
   if (got instanceof Response) return got;
   const lines = parseLines(got.bullets);
   const { overall, criteria, sections } = scoreResume(profile, lines);

@@ -1,6 +1,7 @@
 import { iceServers } from "@/lib/peer/ice";
 import { findRoom, requirePerson, takeSeat } from "@/lib/peer/store";
 import { MAX_NAME } from "@/lib/peer/types";
+import { MAX_FORM_BYTES, readJson } from "@/lib/read-json";
 import { voiceService } from "@/lib/voice/service";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -12,7 +13,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/peer/[code]
   const room = await findRoom((await ctx.params).code);
   if (!room) return fail("Room not found.", 404);
   if (room.session && room.session.status !== "live") return fail("This interview is over.", 410);
-  const body = (await request.json().catch(() => null)) as { name?: unknown } | null;
+  const body = (await readJson(request, MAX_FORM_BYTES)) as { name?: unknown } | null;
   const name = typeof body?.name === "string" ? body.name.replace(/\s+/g, " ").trim().slice(0, MAX_NAME) : "";
   if (!name) return fail("Enter your name.", 400);
 

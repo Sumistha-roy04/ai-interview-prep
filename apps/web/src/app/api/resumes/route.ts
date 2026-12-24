@@ -1,3 +1,4 @@
+import { overLimit, tooMany } from "@/lib/limits/limit";
 import { saveResume } from "@/lib/resume/save";
 import { requireOwner } from "@/lib/resume/store";
 import { MAX_FILE_BYTES } from "@/lib/resume/types";
@@ -8,6 +9,8 @@ const fail = (error: string, status: number) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   const owner = await requireOwner();
   if (owner instanceof Response) return owner;
+  const wait = await overLimit("upload", { userId: owner.id });
+  if (wait) return tooMany(wait);
   // Refuse a large body before reading it; the slack is for the multipart wrapping.
   if (Number(request.headers.get("content-length")) > MAX_FILE_BYTES + 10_000) return fail("Files can be up to 4 MB.", 413);
   const file = (await request.formData().catch(() => null))?.get("file");

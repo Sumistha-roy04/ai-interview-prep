@@ -110,6 +110,7 @@ function Room({
   const [interviewer, setInterviewer] = useState("Maya");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("off");
   const recorderRef = useRef<InterviewRecorder | null>(null);
+  const refusedRef = useRef<string | null>(null); // why the voice service turned this interview down
   const questionIdsRef = useRef<string[]>([]);
   const [recorder, setRecorder] = useState<InterviewRecorder | null>(null); // same object, for the end screen
   const unfinishedRef = useRef({ done: "", latest: "" }); // what the candidate has said since their last full turn
@@ -244,6 +245,7 @@ function Room({
     switch (msg.type) {
       case "ready":
         if (msg.interviewer) setInterviewer(msg.interviewer);
+        if (!msg.live) refusedRef.current = msg.reason ?? null;
         questionIdsRef.current = msg.questions ?? [];
         if (msg.minutes) setTotalMinutes(msg.minutes);
         break;
@@ -397,6 +399,7 @@ function Room({
         if (liveRef.current) setNotice("Lost the connection to the interviewer.");
       }, planId);
       replyDoneRef.current = false;
+      refusedRef.current = null;
       live = await session.connect();
       if (live) {
         liveRef.current = session;
@@ -414,12 +417,13 @@ function Room({
       }
     }
     if (resume && !live) {
-      setNotice("The live interviewer isn't available right now, so this interview can't start. Try again in a minute.");
+      setNotice(refusedRef.current ?? "The live interviewer isn't available right now, so this interview can't start. Try again in a minute.");
       setJoining(false);
       release();
       return;
     }
-    setNotice(null);
+    // The demo looks like an interview, so say why it isn't one.
+    setNotice(!live && refusedRef.current ? `${refusedRef.current} This is the scripted demo instead.` : null);
     setMode(live ? "live" : "scripted");
     if (stream) {
       avatarRef.current?.listenTo(stream, (active) => {
@@ -656,7 +660,7 @@ function Room({
               pending={youCaption}
               empty={
                 mode === "scripted"
-                  ? `This is a scripted demo, because the voice service is offline or has no keys. ${name} asks set questions and waits while you answer.`
+                  ? `This is a scripted demo, because the live interviewer isn't available. ${name} asks set questions and waits while you answer.`
                   : "What you both say will appear here."
               }
               footer={
