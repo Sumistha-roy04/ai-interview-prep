@@ -9,20 +9,25 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .hindi import NAMES
+
 WORKING_S = 8.0  # edits this recent mean they're busy, so thinking aloud doesn't need a reply
 HELD_REPLY_S = 12.0  # ...until they've been still for this long after saying something
 HISTORY_MESSAGES = 30  # these rounds are long; older messages are dropped to stay inside the model's token limit
 
 _NEEDS_REPLY_RE = re.compile(
     r"\?|\b(hint|stuck|help|done|finished|i'm ready|does that|is that|can i|could i|should i|what do you think|"
-    r"what if|let me know|that's it|that's my)\b",
+    r"what if|let me know|that's it|that's my|madad|samajh nahi|ho gaya|kya main|sahi hai|bataiye)\b"
+    r"|हिंट|हिन्ट|मदद|अटक|समझ नहीं|हो गया|हो गई|क्या मैं|क्या हम|क्या य[हे]|क्या लगता|सही है|बताइए|बता दीजिए",
     re.IGNORECASE,
 )
 
 
 def needs_reply(text: str, interviewer: str) -> bool:
     """Whether something said while working is meant for the interviewer rather than thinking aloud."""
-    return bool(_NEEDS_REPLY_RE.search(text)) or interviewer.lower() in text.lower()
+    return bool(_NEEDS_REPLY_RE.search(text)) or any(
+        name.lower() in text.lower() for name in (interviewer, NAMES.get(interviewer, interviewer))
+    )
 
 
 @dataclass

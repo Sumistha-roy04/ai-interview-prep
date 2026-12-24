@@ -5,6 +5,7 @@ import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 from .coding import LANGUAGES
 from .config import settings
 from .evaluation import EvaluateRequest, evaluate
+from .hindi import DEFAULT_VOICE as HINDI_VOICE, LANGUAGES as SPOKEN_LANGUAGES
 from .jd import router as jd_router
 from .llm import GroqLLM
 from .llm_json import QuotaExhausted
@@ -66,6 +68,7 @@ def get_provider() -> TtsProvider:
 
 class TtsRequest(BaseModel):
     text: str = Field(min_length=1, max_length=settings.max_tts_chars)
+    language: Literal["en", "hi"] = "en"
 
 
 class TtsResponse(BaseModel):
@@ -101,7 +104,7 @@ async def tts(req: TtsRequest) -> TtsResponse:
     if not text:
         raise HTTPException(status_code=422, detail="text is empty")
     try:
-        speech = await run_in_threadpool(get_provider().synthesize, text)
+        speech = await run_in_threadpool(get_provider().synthesize, text, HINDI_VOICE if req.language == "hi" else None)
     except Exception:
         log.exception("tts failed")
         raise HTTPException(status_code=502, detail="speech synthesis failed")
@@ -138,8 +141,11 @@ async def evaluate_interview(req: EvaluateRequest) -> dict:
     return result
 
 
-def make_stt():
-    return DeepgramStream(settings.deepgram_api_key, settings.deepgram_model, settings.endpointing_ms, settings.utterance_end_ms)
+def make_stt(language: str = "en"):
+    return DeepgramStream(
+        settings.deepgram_api_key, settings.deepgram_model, settings.endpointing_ms, settings.utterance_end_ms,
+        language=settings.deepgram_hindi_language if language == "hi" else "en",
+    )
 
 
 def make_llm():
@@ -186,8 +192,10 @@ async def session_ws(ws: WebSocket) -> None:
             await ws.send_json(msg)
 
     q = ws.query_params
-    persona = q.get("persona", "normal")
+    persona, language = q.get("persona", "normal"), q.get("language", "en")
     try:
+        if language not in SPOKEN_LANGUAGES:
+            raise ValueError(f"unknown interview language: {language}")
         if persona not in PERSONAS:
             raise ValueError(f"unknown interviewer style: {persona}")
         if plan_id := q.get("plan"):
@@ -203,7 +211,7 @@ async def session_ws(ws: WebSocket) -> None:
         await ws.close(code=1008)
         return
 
-    stt = make_stt()
+    stt = make_stt(language)
     try:
         await stt.connect()
     except Exception:
@@ -217,13 +225,13 @@ async def session_ws(ws: WebSocket) -> None:
     }.get(plan.round_type, settings.interview_minutes)
     session = InterviewSession(
         send, stt, make_llm(), get_provider(), plan=plan, minutes=minutes, judge=make_judge(), runner=make_runner(),
-        stressful=persona == "stress", look=look_at if settings.groq_vision_model else None,
+        stressful=persona == "stress", look=look_at if settings.groq_vision_model else None, language=language,
     )
 
     sid = uuid.uuid4().hex[:8]
     started = time.monotonic()
     last_audio = [time.monotonic()]
-    log.info("session %s opened: %s %s difficulty %s, %s", sid, plan.company, plan.round_type, plan.difficulty, persona)
+    log.info("session %s opened: %s %s difficulty %s, %s, %s", sid, plan.company, plan.round_type, plan.difficulty, persona, language)
 
     async def pump_stt() -> str:
         async for ev in stt.events():

@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     # Live voice loop (week 3). Without both keys the web app falls back to the scripted demo.
     deepgram_api_key: str = ""
     deepgram_model: str = "nova-3"
+    # For Hindi interviews. "multi" follows people who switch between Hindi and English; "hi" expects only Hindi.
+    deepgram_hindi_language: str = "multi"
     # Pause (ms) that ends a phrase, and the gap (ms) after the last word that ends the turn.
     # 1 s rather than 0.7 s: people pause mid-answer, and every false end of turn costs an LLM request.
     endpointing_ms: int = 1000

@@ -12,6 +12,7 @@ import json
 import re
 from dataclasses import dataclass
 
+from . import hindi
 from .question_bank import Question
 
 
@@ -111,7 +112,9 @@ def parse_verdict(text: str) -> Verdict:
     return Verdict(True, say)
 
 
-def long_answer_line(round_type: str) -> str:
+def long_answer_line(round_type: str, language: str = "en") -> str:
+    if language == "hi":
+        return hindi.LONG_ANSWER["behavioral" if round_type == "behavioral" else "other"]
     if round_type == "behavioral":
         return "Sorry to jump in, I want to make sure we have time. Could you get to what you did and how it turned out?"
     return "Let me stop you there for a second, so we keep moving. Can you sum up your approach in a sentence or two?"

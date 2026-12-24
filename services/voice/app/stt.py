@@ -30,7 +30,7 @@ class SttStream(Protocol):
     async def close(self) -> None: ...
 
 
-FILLERS = {"um", "uh", "uhm", "mhm", "hmm", "er", "ah"}
+FILLERS = {"um", "uh", "uhm", "mhm", "hmm", "er", "ah", "उम", "उम्म", "अम्म", "हम्म", "अं"}
 
 
 def parse_message(msg: dict) -> SttEvent | None:
@@ -62,7 +62,7 @@ class DeepgramStream:
 
     MAX_RECONNECTS = 5
 
-    def __init__(self, api_key: str, model: str, endpointing_ms: int, utterance_end_ms: int, connector=None):
+    def __init__(self, api_key: str, model: str, endpointing_ms: int, utterance_end_ms: int, connector=None, language: str = "en"):
         self.api_key = api_key
         self.params = {
             "model": model,
@@ -75,7 +75,7 @@ class DeepgramStream:
             "vad_events": "true",
             "smart_format": "true",
             "filler_words": "true",
-            "language": "en",
+            "language": language,
         }
         self.ws = None
         self._keepalive: asyncio.Task | None = None

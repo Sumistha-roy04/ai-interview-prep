@@ -187,7 +187,7 @@ def test_a_plan_id_starts_that_interview(client, monkeypatch):
             pass
 
     monkeypatch.setattr(main.settings, "deepgram_api_key", "k")
-    monkeypatch.setattr(main, "make_stt", Stt)
+    monkeypatch.setattr(main, "make_stt", lambda language: Stt())
     monkeypatch.setattr(main, "make_llm", lambda: FakeLlm("ok"))
     monkeypatch.setattr(main, "_provider", FakeTts())
     pid = client.post("/plans", json=plan_body()).json()["plan_id"]

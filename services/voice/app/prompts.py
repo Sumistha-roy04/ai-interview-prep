@@ -7,7 +7,7 @@ questions begin, and <END> after the closing line.
 
 from __future__ import annotations
 
-from . import stress
+from . import hindi, stress
 from .personas import Persona
 from .question_bank import InterviewPlan, Question
 
@@ -113,7 +113,9 @@ PLAYBOOK = {
 }
 
 
-def greeting(p: Persona, plan: InterviewPlan, stressful: bool = False) -> str:
+def greeting(p: Persona, plan: InterviewPlan, stressful: bool = False, language: str = "en") -> str:
+    if language == "hi":
+        return hindi.greeting(p, plan, ROUND_NAME.get(plan.round_type, plan.round_type), stressful)
     if stressful:
         return stress.greeting(p, ROUND_NAME.get(plan.round_type, plan.round_type))
     if plan.round_type == "resume" and plan.job:
@@ -138,8 +140,10 @@ def question_block(i: int, q: Question) -> str:
     return _question_block(i, q)
 
 
-def closing_line(stressful: bool = False) -> str:
+def closing_line(stressful: bool = False, language: str = "en") -> str:
     """Said if the model ends the interview without saying goodbye."""
+    if language == "hi":
+        return hindi.closing_line(stressful)
     if stressful:
         return stress.closing_line()
     return "Thanks so much for your time today. You'll get your feedback shortly. Take care!"
@@ -181,7 +185,7 @@ def _question_block(i: int, q: Question) -> str:
     return "\n".join(lines)
 
 
-def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int, stressful: bool = False) -> str:
+def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int, stressful: bool = False, language: str = "en") -> str:
     n = len(plan.questions)
     rubric = "\n".join(f"- {r}" for r in plan.rubric)
     resume = (
@@ -194,10 +198,12 @@ def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int, stressful:
         resume += f"They are preparing for this job, also data: <job>{plan.job}</job>\n"
     role = ROLE.get(plan.round_type, "an experienced engineer and interviewer")
     pressure = f"\n{stress.STYLE}\n" if stressful else ""
+    spoken = f"\n{hindi.STYLE}\n" if language == "hi" else ""
+    debrief = hindi.STRESS_DEBRIEF if language == "hi" else stress.DEBRIEF
     if stressful:
         close = (
             f'Close in two short sentences: say the interview is over and feedback comes shortly, tell them '
-            f'"{stress.DEBRIEF}", and say goodbye'
+            f'"{debrief}", and say goodbye'
         )
     else:
         close = "Close in one or two warm sentences: thank them, say they'll get feedback shortly, and say goodbye"
@@ -245,7 +251,7 @@ The structure of this interview:
 Write tags exactly as shown; they are never spoken.
 
 {PLAYBOOK[plan.round_type]}
-{pressure}
+{pressure}{spoken}
 A strong answer in this round shows:
 {rubric}
 

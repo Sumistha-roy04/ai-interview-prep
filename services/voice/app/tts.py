@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import threading
 import time
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -22,6 +24,8 @@ log = logging.getLogger(__name__)
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO_FILES = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
 SENTENCE_GAP_S = 0.25
+# In Hindi text the phonemizer marks English words as "(en)...(hi)". Kokoro would say those marks out loud.
+_SWITCH_RE = re.compile(r"\([a-z]{2}\)")
 
 
 @dataclass
@@ -43,6 +47,11 @@ def to_wav(samples: np.ndarray, sample_rate: int) -> bytes:
     buf = io.BytesIO()
     sf.write(buf, samples, sample_rate, format="WAV", subtype="PCM_16")
     return buf.getvalue()
+
+
+def hindi_phonemes(phonemize: Callable[[str, str], str], text: str) -> str:
+    """Words in Latin letters come out in English, the rest in Hindi."""
+    return _SWITCH_RE.sub("", phonemize(text.replace("।", "."), "hi"))
 
 
 class KokoroProvider:
@@ -80,9 +89,16 @@ class KokoroProvider:
         offset_ms = 0.0
         sample_rate = 24000
         for sentence in split_sentences(text):
-            samples, sample_rate = kokoro.create(sentence, voice=voice or self.voice, speed=1.0, lang="en-us")
+            voice = voice or self.voice
+            lengths = None
+            if voice.startswith("h"):  # Kokoro's Hindi voices are hf_* and hm_*
+                phonemes = hindi_phonemes(kokoro.tokenizer.phonemize, sentence)
+                lengths = [len(p) for p in phonemes.split()]
+                samples, sample_rate = kokoro.create(phonemes, voice=voice, speed=1.0, is_phonemes=True)
+            else:
+                samples, sample_rate = kokoro.create(sentence, voice=voice, speed=1.0, lang="en-us")
             dur_ms = len(samples) / sample_rate * 1000
-            timings.extend(estimate_word_timings(sentence, dur_ms), offset_ms)
+            timings.extend(estimate_word_timings(sentence, dur_ms, lengths), offset_ms)
             chunks.append(samples)
             gap = np.zeros(int(SENTENCE_GAP_S * sample_rate), dtype=np.float32)
             chunks.append(gap)

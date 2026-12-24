@@ -126,6 +126,7 @@ class EvaluateRequest(BaseModel):
     company: str = Field(default="general", pattern=r"^[a-z_]{2,30}$")
     difficulty: int = Field(default=3, ge=1, le=5)
     persona: Literal["normal", "stress"] = "normal"
+    language: Literal["en", "hi"] = "en"
     question_ids: list[str] = Field(default=[], max_length=10)
     question_context: list[QuestionContext] = Field(default=[], max_length=10)
     turns: list[TurnIn] = Field(max_length=500)
@@ -189,7 +190,10 @@ def split_answers(turns: list[TurnIn]) -> list[Answer]:
 # ---- measured delivery -----------------------------------------------------------------------------
 
 _FILLER_RE = re.compile(
-    r"\b(um+|uh+m?|er+|hmm+|you know|i mean|sort of|kind of|basically|actually|literally)\b", re.IGNORECASE
+    r"\b(?:um+|uh+m?|er+|hmm+|you know|i mean|sort of|kind of|basically|actually|literally)\b"
+    # Whole Hindi words: \b doesn't work next to vowel signs, which Python doesn't count as letters.
+    r"|(?<![\u0900-\u097f])(?:उम्*म?|अम्म+|हम्म+|मतलब|क्या कहते हैं)(?![\u0900-\u097f])",
+    re.IGNORECASE,
 )
 END_OF_TURN_MS = 1000  # silence the speech recogniser waits for before it closes a turn
 
@@ -458,6 +462,13 @@ For each answer write to the candidate as "you", plainly:
     if req.round == "resume":
         system += """ When a resume line was tested, make them about explaining that line better, and say if the answer didn't
 support it. When a job requirement was tested, make them about closing that gap."""
+    if req.language == "hi":
+        system += """
+
+This interview was in Hindi. The candidate may answer in Hindi, English or a mix, in either script; all are normal, so
+never mark an answer down for it, and don't suggest speaking more English. Write everything in English except better_answer:
+write that in everyday spoken Hindi, Hindi words in Devanagari and technical words in English in Latin letters. Quote the
+candidate's own words as they said them. topic stays in English."""
     if req.persona == "stress":
         system += """
 

@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, field
 
 from fastapi.concurrency import run_in_threadpool
 
-from . import stress
+from . import hindi, stress
 from .interject import InterjectLimits, InterjectState, judge_prompt, long_answer_line, parse_verdict
 from .coding import LANGUAGES, for_browser, problem_for
 from .live_coding import FINAL_HINT, HINT_LEADS, MAX_RUNS, MIN_RUN_GAP_S, LiveCoding
@@ -87,18 +87,17 @@ def strip_end_marker(sentence: str) -> tuple[str, bool]:
 INTERJECT_SUPPRESS_S = 1.5  # people take a moment to stop talking when interrupted
 ECHO_OVERLAP = 0.8  # share of transcript words that must match the interviewer's recent speech
 ECHO_WINDOW_S = 2.5  # how long after playback ends an echo can still arrive
-_WORD_RE = re.compile(r"[a-z0-9']+")
 
 
 def _words(text: str) -> list[str]:
-    return _WORD_RE.findall(text.lower())
+    return hindi.WORD_RE.findall(hindi.fold(text.lower()))
 
 
 _GOODBYE_RE = re.compile(r"\b(bye|goodbye|take care|thank(s| you)|have a (good|great|nice))\b", re.IGNORECASE)
 
 
 def _says_goodbye(text: str) -> bool:
-    return bool(_GOODBYE_RE.search(text))
+    return bool(_GOODBYE_RE.search(text) or hindi.GOODBYE_RE.search(text))
 
 
 def _ms(a: float, b: float) -> int:
@@ -119,9 +118,12 @@ class InterviewSession:
         runner: Execute | None = None,
         stressful: bool = False,
         look: LookAt | None = None,
+        language: str = "en",
     ):
         self.plan = plan or build_plan("general", "behavioral", seed=0)
         self.persona: Persona = persona_for(self.plan.company)
+        self.language = language
+        self.voice = hindi.VOICES[self.persona.name] if language == "hi" else self.persona.voice
         self.minutes = minutes
         self.stressful = stressful  # the interviewer interrupts and pushes back (see stress.py)
         self.started_at = clock()
@@ -132,7 +134,7 @@ class InterviewSession:
         self.tts = tts
         self.clock = clock
         self.state = SessionState(
-            history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes, stressful)}]
+            history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes, stressful, language)}]
         )
         self.recent_ai_words: set[str] = set()  # what the interviewer said lately, to spot speaker echo
         self.recent_ai_at = 0.0
@@ -171,13 +173,14 @@ class InterviewSession:
                 "round": self.plan.round_type,
                 "questions": [q.id for q in self.plan.questions],
                 "minutes": self.minutes,
+                "language": self.language,
             }
         )
         self.reply_task = asyncio.create_task(self._greet())
-        self.state.history.append({"role": "assistant", "content": greeting(self.persona, self.plan, self.stressful)})
+        self.state.history.append({"role": "assistant", "content": greeting(self.persona, self.plan, self.stressful, self.language)})
 
     async def _greet(self) -> None:
-        await self._speak_text(greeting(self.persona, self.plan, self.stressful), metrics=None)
+        await self._speak_text(greeting(self.persona, self.plan, self.stressful, self.language), metrics=None)
         await self.send({"type": "reply_done", "turn": 0})
 
     async def on_audio(self, pcm16: bytes) -> None:
@@ -296,7 +299,11 @@ class InterviewSession:
             return
         thinking_aloud = self.workspace is not None and self.workspace.is_working(now)
         if now - s.turn_started_at > ij.limits.long_answer_s and not thinking_aloud and ij.may_interject(now, phase):
-            line = stress.cut_in(sum(ij.per_phase.values())) if self.stressful else long_answer_line(self.plan.round_type)
+            line = (
+                stress.cut_in(sum(ij.per_phase.values()), self.language)
+                if self.stressful
+                else long_answer_line(self.plan.round_type, self.language)
+            )
             await self._interject(line, "long answer")
             return
         words = len(" ".join(s.user_text).split())
@@ -309,8 +316,11 @@ class InterviewSession:
             q = self.pacer.question_index
             question = self.plan.questions[q - 1] if q and q <= len(self.plan.questions) else None
             recent = [m for m in self.state.history if m["role"] != "system"][-6:]
+            extra = "\n".join(
+                note for note, on in ((stress.JUDGE_NOTE, self.stressful), (hindi.JUDGE_NOTE, self.language == "hi")) if on
+            )
             messages = (
-                [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name, stress.JUDGE_NOTE if self.stressful else "")}]
+                [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name, extra)}]
                 + ([{"role": "system", "content": work}] if self.workspace and (work := self.workspace.note(self.clock())) else [])
                 + recent
                 + [{"role": "user", "content": candidate_message(partial + " ...")}]
@@ -506,7 +516,9 @@ class InterviewSession:
             return
         level = c.hints_given
         await self._count_hint()
-        if level < len(c.hints):
+        if level < len(c.hints) and self.language == "hi":
+            self._reply_to_event(hindi.give_hint(c.hints[level]))
+        elif level < len(c.hints):
             self._speak_up(f"{HINT_LEADS[min(level, len(HINT_LEADS) - 1)]} {c.hints[level]}")
         else:
             self._reply_to_event(FINAL_HINT)
@@ -551,7 +563,7 @@ class InterviewSession:
             return
         left = self.minutes * 60 - (now - self.started_at)
         if left < -60:
-            await self._speak_text(closing_line(self.stressful), metrics=None)
+            await self._speak_text(closing_line(self.stressful, self.language), metrics=None)
             await self.send({"type": "reply_done", "turn": self.state.turn})
             await self._end()
             return
@@ -566,10 +578,14 @@ class InterviewSession:
             w.warned_time = True
             minutes = max(1, round((self.pacer.question_s - in_question) / 60))
             unit = "minute" if minutes == 1 else "minutes"
-            self._speak_up(f"Quick time check, we have about {minutes} {unit} left on this one. Where are you with it?")
+            self._speak_up(
+                hindi.time_check(minutes)
+                if self.language == "hi"
+                else f"Quick time check, we have about {minutes} {unit} left on this one. Where are you with it?"
+            )
         elif w.wants_approach:
             w.asked_approach = True
-            self._speak_up(w.approach_line)
+            self._speak_up(hindi.APPROACH[self.plan.round_type] if self.language == "hi" else w.approach_line)
         elif w.held_since is not None and now - max(w.held_since, w.last_edit_at) > HELD_REPLY_S:
             self._start_reply(now, TurnMetrics(turn=self.state.turn))
         elif self.board and self.board.wants_probe(now, self.quiet_since):
@@ -644,7 +660,7 @@ class InterviewSession:
                         await self._speak_sentence(clean, eot, m, spoken, tags)
             if ended and not _says_goodbye(" ".join(spoken)):
                 # Some replies end the interview abruptly; a real interviewer always says goodbye.
-                goodbye = closing_line(self.stressful)
+                goodbye = closing_line(self.stressful, self.language)
                 await self._speak_text(goodbye, metrics=m, eot=eot)
                 spoken.append(goodbye)
         except asyncio.CancelledError:
@@ -716,12 +732,12 @@ class InterviewSession:
         m.sentences += 1
 
     async def _speak_text(self, text: str, metrics: TurnMetrics | None, eot: float | None = None) -> None:
-        text = normalize_for_speech(text)
+        text = normalize_for_speech(text, self.language)
         if metrics is None or not metrics.sentences:
             self.recent_ai_words = set()  # a new reply: forget the previous one
         self.recent_ai_words |= set(_words(text))
         self.recent_ai_at = self.clock() + 60  # stays valid while it plays; playback_done sets the real end
-        speech = await run_in_threadpool(self.tts.synthesize, text, self.persona.voice)
+        speech = await run_in_threadpool(self.tts.synthesize, text, self.voice)
         self.seq += 1
         self.state.ai_speaking = True
         await self.send(

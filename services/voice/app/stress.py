@@ -6,6 +6,7 @@ drops the act at the end. What to press on changes with every reply: left to its
 
 from __future__ import annotations
 
+from . import hindi
 from .interject import InterjectLimits
 from .personas import Persona
 
@@ -54,8 +55,9 @@ def tactic(replies: int) -> str:
     return f"Pressure for this reply: {TACTICS[replies % len(TACTICS)]} Skip it if they seem upset or asked you to ease off."
 
 
-def cut_in(count: int) -> str:
-    return CUT_INS[count % len(CUT_INS)]
+def cut_in(count: int, language: str = "en") -> str:
+    lines = hindi.STRESS_CUT_INS if language == "hi" else CUT_INS
+    return lines[count % len(lines)]
 
 
 def greeting(p: Persona, round_name: str) -> str:
