@@ -7,6 +7,8 @@ const heading = Funnel_Display({ variable: "--font-heading", subsets: ["latin"] 
 const body = Funnel_Sans({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // Preview images need full addresses. Vercel fills in its own when SITE_URL is not set.
+  ...(process.env.SITE_URL ? { metadataBase: new URL(process.env.SITE_URL) } : {}),
   title: "Interview Room · AI mock interviews",
   description:
     "Practice company-style interviews out loud with a lip-synced 3D interviewer who listens, follows up and cuts in.",

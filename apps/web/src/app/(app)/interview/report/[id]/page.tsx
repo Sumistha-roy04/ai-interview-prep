@@ -5,12 +5,14 @@ import { connection } from "next/server";
 import { Play } from "lucide-react";
 import { InterviewReportView } from "@/components/report/InterviewReportView";
 import { SavedReportLoader } from "@/components/report/ReportLoader";
+import { SharePanel } from "@/components/share/SharePanel";
 import { buttonVariants } from "@/components/ui/button";
 import { Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { getDb } from "@/lib/db";
 import { COMPANY_MODES, roundLabel } from "@/lib/interview/modes";
 import { isUuid, savingEnabled } from "@/lib/interview/persistence";
 import { loadReport } from "@/lib/report/store";
+import { shareState } from "@/lib/share/store";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Interview analysis · Interview Room" };
@@ -41,7 +43,7 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
 
   const round = roundLabel(session.roundType);
   const company = COMPANY_MODES.find((c) => c.id === session.companyMode)?.label ?? session.companyMode;
-  const report = await loadReport(id);
+  const [report, share] = await Promise.all([loadReport(id), shareState(id)]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -49,6 +51,7 @@ async function SavedReport({ params }: { params: PageProps<"/interview/report/[i
         description={`${round}, ${company} style, ${session.persona === "stress" ? "stress interview, " : ""}${session.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`}
         actions={
           <>
+            {report && share && <SharePanel sessionId={id} initial={share} strengths={report.strengths} />}
             <Link href={`/interview/report/${id}/replay`} className={buttonVariants({ variant: "outline" })}>
               <Play aria-hidden /> Replay
             </Link>

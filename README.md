@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan and system design whiteboard work. Next: resume builder and share card.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan, system design whiteboard, resume score, resume builder and share card work. Next: Hindi interviews.
 
 | Office | Video call |
 | --- | --- |
@@ -75,6 +75,13 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - The browser mixes the camera, your mic and the interviewer's voice, at about 1.8 MB a minute, and uploads the file straight to a private Supabase Storage bucket. Storage rules only let people into the folder named after their own user id, and the owner can delete a recording at any time.
 - **Job match** at `/jobs`: paste a job description to get a fit score, what's missing, and questions for that job, then start the interview on them. The model only sorts and quotes. The code checks every quote against the posting and the resume and works out the score (must-haves count three times as much as nice-to-haves), so nothing is credited that the resume doesn't say.
 - **ATS check** on every resume: the plain text a simple applicant tracking system reads, the form it would fill in, and what gets in the way (columns, tables, text boxes, missing headings, contact details in the page header). No model involved.
+- **Resume score and rewrite** at `/resume/<id>/review`: a score out of 100, the few changes that would help most, and a better version of each weak line.
+  - The model only judges how much each line shows and suggests wording. Numbers, openings, length, backed-up skills and the totals are worked out in code (`src/lib/resume/review.ts`). The scale is our own.
+  - A rewrite can only use facts from the same project or job. Unknown figures become blanks to fill in, and a rewrite that adds a tool, a number in words or a bigger role is dropped (`services/voice/app/resume_review.py`). One model call per resume.
+- **Resume builder** at `/resume/builder/<id>`: start from an uploaded resume, with the rewrites you picked, or from nothing. It saves as you type and shows the real PDF beside the form.
+  - The PDF ([react-pdf](https://react-pdf.org)) is one column of real text with plain headings and embedded fonts, and a test runs it through the app's own ATS check. Sections can be reordered, and tighter spacing helps it fit one page.
+  - Each line gets one tip, and the builder lists what's missing or left blank before you send it. "Practise with it" files the PDF with your resumes, ready for an interview, a job match or a new score.
+- **Share card**: turn on a public link for one interview's scores, with a LinkedIn preview picture made on the server (`src/app/share/[slug]`). It's off by default and shows only the scores, round, style and date, plus your name and strengths if you choose. Answers, transcript and advice are never on it, and "Stop sharing" ends that link for good. LinkedIn can only read the link once the app is deployed.
 - **Study plan** at `/plan`: pick a company, a time per day and an interview date, and get a task list for every day up to it.
   - It starts with the topics you score lowest on, then covers ones you haven't been scored on. Each gets a short exercise and a question, and comes back 2 and then 4 days later. Mock interviews fall every other day, on the rounds that would raise your score most.
   - Planned interviews tick themselves from your saved interviews. After new scores or missed days you can have the days ahead worked out again; finished tasks stay.
@@ -147,14 +154,15 @@ cd services/voice && python -m pytest -q
 | 2 | Office and video-call rooms, avatar states (idle, listening, thinking, speaking) ✅ |
 | 3 | Live voice loop: streaming STT, LLM, TTS, barge-in, latency logging ✅ |
 | 4 | Question bank, company modes, interview script, saved transcripts ✅ |
-| 5 | Resume upload, resume-aware questions ✅, resume score and bullet rewrite |
+| 5 | Resume upload, resume-aware questions, resume score and bullet rewrite ✅ |
 | 6 | Report, voice analytics, dashboard, launch |
 | 7 | Live coding round: editor, code runner, hint ladder, code snapshots ✅ |
 | 8 | Body language in the report, stress mode, adaptive difficulty ✅ |
 | 9 | Interview replay, JD match, ATS check ✅ |
 | 10 | Readiness per company, study plan with daily tasks ✅ |
 | 11 | System design whiteboard ✅ |
-| 12–14 | Resume builder, share card, Hindi, peer mode, hardening |
+| 12 | Resume builder with PDF export, share card ✅ |
+| 13–14 | Hindi, peer mode, hardening |
 
 ## Credits
 
