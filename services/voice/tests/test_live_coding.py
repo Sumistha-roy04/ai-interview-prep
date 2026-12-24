@@ -16,10 +16,18 @@ QID = "co-arrays-hashing-1"
 TYPED = "def two_sum(nums: list[int], target: int) -> list[int]:\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n"
 
 
-def make(reply="Okay.", runner=execute, shown=True):
+async def cannot_run(_language, _source):
+    return None
+
+
+def make(reply="Okay.", runner=None, browser=execute, shown=True):
     sent, clock = [], Clock()
 
     async def send(msg):
+        if msg["type"] == "run_local":  # play the browser
+            ex = await browser(msg["language"], msg["source"])
+            s.on_run_output({"id": msg["id"], "status": ex.status, "stdout": ex.stdout, "message": ex.message} if ex else {"id": msg["id"], "status": "failed"})
+            return
         sent.append(msg)
 
     question = next(q for q in load_bank() if q.id == QID)
@@ -59,7 +67,7 @@ async def test_problem_appears_when_the_question_is_asked():
     await say(s, "I'm a student.")
     assert types(sent).index("problem") < types(sent).index("speech")
     p = next(m for m in sent if m["type"] == "problem")
-    assert p["question_id"] == QID and p["hints"] == 3 and p["can_run"] and "python" in p["starters"]
+    assert p["question_id"] == QID and p["hints"] == 3 and "python" in p["starters"]
     await say(s, "Okay.")
     assert types(sent).count("problem") == 1
 
@@ -179,7 +187,7 @@ async def test_a_dead_runner_does_not_stop_the_interview():
     async def down(_language, _source):
         raise RunnerUnavailable("503")
 
-    s, sent, _ = await ready(runner=down)
+    s, sent, _ = await ready(runner=down, browser=cannot_run)
     s.on_run()
     await s.run_task
     assert sent[-1]["type"] == "run_result" and sent[-1]["status"] == "unavailable"
@@ -220,8 +228,33 @@ async def test_timeouts_are_told_to_both_sides():
     async def slow(_language, _source):
         return Execution("timeout")
 
-    s, sent, _ = await ready(runner=slow)
+    s, sent, _ = await ready(browser=slow)
     s.on_run()
     await s.run_task
     assert sent[-1]["status"] == "timeout" and "ran out of time" in sent[-1]["message"]
     assert "timeout" in s._private_note()
+
+
+@pytest.mark.asyncio
+async def test_java_goes_to_the_sandbox_and_python_only_if_the_browser_cannot():
+    used = []
+
+    async def sandbox(language, _source):
+        used.append(language)
+        return Execution("timeout")
+
+    for language, browser in (("java", execute), ("python", execute), ("python", cannot_run)):
+        s, sent, _ = await ready(runner=sandbox, browser=browser)
+        s.on_code(language, "class X {}" if language == "java" else SOLUTIONS[QID])
+        s.on_run()
+        await s.run_task
+        await settle(s)
+    assert used == ["java", "python"]
+
+
+@pytest.mark.asyncio
+async def test_run_output_nobody_asked_for_is_ignored():
+    s, sent, _ = await ready()
+    s.on_run_output({"id": 0, "status": "finished", "stdout": ""})
+    s.on_run_output({})
+    assert sent == []

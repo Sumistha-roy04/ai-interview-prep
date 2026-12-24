@@ -1,6 +1,7 @@
-"""Runs a candidate's code on a problem's tests, in Judge0's sandbox (https://github.com/judge0/judge0).
+"""Runs a candidate's code on a problem's tests.
 
-One run is one Judge0 submission whatever the number of tests, because public instances limit submissions.
+Python and JavaScript run in the candidate's own browser during the interview (see session.py). Java and C++, and the
+final check after it, run in Judge0's sandbox (https://github.com/judge0/judge0). One run is one Judge0 submission whatever the number of tests, because public instances limit submissions.
 Nothing the candidate writes is ever executed on this server.
 """
 
@@ -25,6 +26,8 @@ log = logging.getLogger("voice.runner")
 
 # Judge0 CE language ids: Python 3.13, Node 22, JDK 17, GCC 14.
 LANGUAGE_IDS = {"python": 109, "javascript": 102, "java": 91, "cpp": 105}
+BROWSER_LANGUAGES = ("python", "javascript")
+BROWSER_RUN_LIMIT_S = 45.0  # includes downloading Python the first time
 CPU_LIMIT_S = 5
 MEMORY_LIMIT_KB = 512_000
 POLL_S = 0.6

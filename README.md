@@ -41,7 +41,8 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - **Hint ladder**: a nudge, then the technique, then a pointer to the next step in your own code. Hints she gives in conversation count too.
   - **In the analysis**: the final code is run again on the server, and tests passed make up 40% of the score. You get its complexity, problems in the code, the kinds of input it gets wrong, and every version you ran. Snapshots are saved with the transcript.
   - All 37 problems are described once in `services/voice/app/data/coding_problems.json`; starter code and test programs for each language are generated from that (`app/coding.py`, `app/harness.py`).
-  - Code runs in [Judge0](https://github.com/judge0/judge0)'s sandbox, never on our server. One run is one submission. It uses Judge0's public server unless you set `JUDGE0_URL`, so code written in a coding round is sent there. If it's unreachable the interview carries on without running code.
+  - Python and JavaScript run in a web worker in your own browser ([Pyodide](https://pyodide.org) for Python), so a run is instant and an endless loop is simply stopped.
+  - Java and C++, and the final check of your code for the analysis, run in [Judge0](https://github.com/judge0/judge0)'s sandbox. It uses Judge0's public server unless you set `JUDGE0_URL`, so that code is sent there. If it's unreachable the interview carries on, and the analysis uses your last run.
 - **Resume interviews** at `/resume` (signed in): upload a PDF or .docx, see it next to what was read from it (education, skills, projects, internships, experience), and get questions only you could be asked.
   - It flags lines an interviewer would push on (vague wording, numbers with no baseline, skills nothing backs up) and says how to explain each one better. You choose the focus, difficulty and up to five questions.
   - The live interviewer knows the resume, digs into how things worked and what your own part was, and asks once, neutrally, when an answer doesn't match the line. Answers are scored by the same engine as every interview, against the resume line they test, and the score and suggestions show up beside the question.
@@ -69,7 +70,7 @@ apps/web          Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4 +
   └─ data         Prisma 7 + @prisma/adapter-pg on Supabase Postgres (pgvector for JD matching)
 services/voice    Python 3.13 + FastAPI
   └─ POST /tts    text -> WAV + word timings for TalkingHead lip-sync (Kokoro 82M int8)
-  └─ runner       coding rounds: candidate code + generated tests -> Judge0 -> results per test
+  └─ runner       coding rounds: candidate code + generated tests -> browser worker or Judge0 -> results per test
   └─ WS /session  live interview: PCM16 mic in -> Deepgram STT -> Groq LLM (streamed)
                   -> sentence-by-sentence Kokoro TTS -> speech + word timings out; barge-in; latency metrics
 ```

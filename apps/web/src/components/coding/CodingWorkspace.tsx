@@ -90,11 +90,9 @@ export function CodingWorkspace({
           <Button variant="outline" size="sm" onClick={onHint} disabled={hintsLeft <= 0 || !canAskHint}>
             <Lightbulb /> {hintsLeft > 0 ? `Hint (${hintsLeft} left)` : "No hints left"}
           </Button>
-          {problem.can_run && (
-            <Button size="sm" onClick={onRun} disabled={running} title="Ctrl or Cmd + Enter">
-              {running ? <LoaderCircle className="animate-spin" /> : <Play />} {running ? "Running…" : "Run"}
-            </Button>
-          )}
+          <Button size="sm" onClick={onRun} disabled={running} title="Ctrl or Cmd + Enter">
+            {running ? <LoaderCircle className="animate-spin" /> : <Play />} {running ? "Running…" : "Run"}
+          </Button>
         </div>
       </div>
 
@@ -107,9 +105,7 @@ export function CodingWorkspace({
           <RunResults key={run.id} result={run.result} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            {problem.can_run
-              ? `Run your code to check it on the examples and ${problem.hidden_tests} hidden tests.`
-              : "Running code is turned off here. Trace an example out loud instead."}
+            Run your code to check it on the examples and {problem.hidden_tests} hidden tests.
           </p>
         )}
       </section>

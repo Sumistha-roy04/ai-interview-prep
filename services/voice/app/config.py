@@ -34,8 +34,9 @@ class Settings(BaseSettings):
     # Writing and testing code takes longer than talking.
     coding_interview_minutes: int = 25
 
-    # Where candidates' code runs: Judge0's public server by default, or your own. The public one is shared and rate
-    # limited. Empty turns running off; the editor still works and the interviewer still reads the code.
+    # Where Java and C++ code runs, and the final check of any language: Judge0's public server by default, or your own. The public one is shared and rate
+    # limited. Empty turns it off;
+    # Python and JavaScript still run in the candidate's browser.
     judge0_url: str = "https://ce.judge0.com"
     judge0_api_key: str = ""
 

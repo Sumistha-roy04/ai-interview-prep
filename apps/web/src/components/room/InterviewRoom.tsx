@@ -13,6 +13,7 @@ import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type
 import { SelfView } from "./SelfView";
 import { CallBar } from "./CallBar";
 import { CodingWorkspace } from "@/components/coding/CodingWorkspace";
+import { BrowserRunner } from "@/lib/coding/browser-runner";
 import { runLine, type CodeLanguage, type CodeSnapshot, type CodingProblem, type RunResult } from "@/lib/coding/types";
 import { EndScreen } from "./EndScreen";
 import { SetupPanel } from "./SetupPanel";
@@ -92,6 +93,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const [hintsUsed, setHintsUsed] = useState(0);
   const codeRef = useRef<{ language: CodeLanguage; code: string } | null>(null);
   const ranRef = useRef<{ language: CodeLanguage; code: string } | null>(null);
+  const runnerRef = useRef<BrowserRunner | null>(null);
   const savedCodeRef = useRef(""); // the code in the last saved snapshot, so unchanged code isn't stored again
   const hintRef = useRef<CodeSnapshot["hint"]>(undefined); // goes with the interviewer line that gives it
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,6 +107,8 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     const code = hint && codeRef.current ? { ...codeRef.current, hint } : undefined;
     recorderRef.current?.add("ai", reply.text, reply.startedAt, aiQuestionRef.current, code);
   }, []);
+
+  useEffect(() => () => runnerRef.current?.dispose(), []);
 
   // Call timer
   useEffect(() => {
@@ -171,6 +175,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         r.add("user", unfinished, userStartRef.current ?? Date.now(), aiQuestionRef.current);
       }
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      runnerRef.current?.dispose();
       if (r && codeRef.current) r.add("user", "Final code.", Date.now(), aiQuestionRef.current, { ...codeRef.current, event: "final" });
       r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current);
       liveRef.current?.close();
@@ -242,6 +247,11 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         setRun(null);
         setHintsUsed(0);
         setProblem(msg);
+        runnerRef.current ??= new BrowserRunner();
+        break;
+      case "run_local":
+        runnerRef.current ??= new BrowserRunner();
+        void runnerRef.current.run(msg.language, msg.source).then((output) => liveRef.current?.sendRunOutput(msg.id, output));
         break;
       case "hint":
         hintRef.current = { level: msg.level, total: msg.total };
@@ -358,6 +368,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
 
   const onCode = useCallback((language: CodeLanguage, code: string) => {
     codeRef.current = { language, code };
+    if (language === "python") runnerRef.current?.warmUp();
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(() => liveRef.current?.sendCode(language, code), 600);
   }, []);

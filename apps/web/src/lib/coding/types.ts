@@ -20,7 +20,6 @@ export type CodingProblem = {
   starters: Record<CodeLanguage, string>;
   /** Rungs on the hint ladder. */
   hints: number;
-  can_run: boolean;
 };
 
 export type TestResult = {

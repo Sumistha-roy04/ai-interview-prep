@@ -1,3 +1,4 @@
+import type { LocalRun } from "@/lib/coding/browser-runner";
 import { MAX_CODE_CHARS, type CodeLanguage } from "@/lib/coding/types";
 import { voiceServiceUrl } from "@/lib/env";
 import type { InterviewConfig } from "@/lib/interview/modes";
@@ -156,6 +157,10 @@ export class LiveSession {
 
   runCode(language: CodeLanguage, code: string) {
     this.sendJson({ type: "run_code", language, code: code.slice(0, MAX_CODE_CHARS) });
+  }
+
+  sendRunOutput(id: number, output: LocalRun) {
+    this.sendJson({ type: "run_output", id, ...output });
   }
 
   askForHint() {

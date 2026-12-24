@@ -20,14 +20,14 @@ from dataclasses import asdict, dataclass, field
 from fastapi.concurrency import run_in_threadpool
 
 from .interject import InterjectState, judge_prompt, long_answer_line, parse_verdict, LONG_ANSWER_S
-from .coding import for_browser, problem_for
+from .coding import LANGUAGES, for_browser, problem_for
 from .live_coding import APPROACH_LINE, FINAL_HINT, HELD_REPLY_S, HINT_LEADS, HISTORY_MESSAGES, MAX_RUNS, MIN_RUN_GAP_S, LiveCoding, needs_reply
 from .llm import ChatLLM
 from .personas import Persona, persona_for
 from .pacing import Pacer, strip_tags
 from .prompts import candidate_message, closing_line, greeting, interviewer_system, question_block
 from .question_bank import InterviewPlan, adapt_next, build_plan
-from .runner import Execute, RunnerUnavailable, run_tests
+from .runner import BROWSER_LANGUAGES, BROWSER_RUN_LIMIT_S, Execute, Execution, RunnerUnavailable, run_tests
 from .sentences import SentenceBuffer, normalize_for_speech
 from .stt import SttEvent, SttStream
 from .tts import TtsProvider
@@ -142,6 +142,8 @@ class InterviewSession:
         self.runner = runner
         self.coding = LiveCoding() if self.plan.round_type == "coding" else None
         self.run_task: asyncio.Task | None = None
+        self.local_run: asyncio.Future[Execution | None] | None = None  # a run in progress in the browser
+        self.local_id = 0
 
     # ---- inputs ---------------------------------------------------------------------------------
 
@@ -364,7 +366,7 @@ class InterviewSession:
         await self.send(
             {
                 "type": "problem", **for_browser(problem, question.prompt),
-                "hints": self.coding.hint_total, "can_run": self.runner is not None,
+                "hints": self.coding.hint_total,
             }
         )
 
@@ -374,7 +376,7 @@ class InterviewSession:
 
     def on_run(self) -> None:
         c = self.coding
-        if c is None or c.problem is None or self.runner is None or c.running or self.state.ended:
+        if c is None or c.problem is None or c.running or self.state.ended:
             return
         c.running = True
         self.run_task = asyncio.create_task(self._run_code())
@@ -390,12 +392,13 @@ class InterviewSession:
                 return
             c.runs, c.last_run_at = c.runs + 1, now
             try:
-                result = await run_tests(problem, language, code, self.runner)
+                result = await run_tests(problem, language, code, self._execute)
             except RunnerUnavailable:
+                others = "" if language in BROWSER_LANGUAGES else " Python and JavaScript still run."
                 await self.send(
                     {
                         "type": "run_result", "status": "unavailable",
-                        "message": "The code runner isn't answering. Try again in a minute, or trace an example out loud.",
+                        "message": f"The runner for {LANGUAGES[language]} isn't answering. Try again in a minute, or trace an example out loud.{others}",
                     }
                 )
                 return
@@ -407,6 +410,33 @@ class InterviewSession:
                 self._reply_to_event(f"The candidate just ran their code and all {result.total} tests passed. React as you would in person.")
         finally:
             c.running = False
+
+    async def _execute(self, language: str, source: str) -> Execution:
+        """Python and JavaScript run in the candidate's browser; the rest, or a browser that can't, go to the sandbox."""
+        if language in BROWSER_LANGUAGES:
+            self.local_id += 1
+            self.local_run = asyncio.get_running_loop().create_future()
+            await self.send({"type": "run_local", "id": self.local_id, "language": language, "source": source})
+            try:
+                async with asyncio.timeout(BROWSER_RUN_LIMIT_S):
+                    if ex := await self.local_run:
+                        return ex
+            except TimeoutError:
+                log.warning("the browser didn't finish a %s run", language)
+            finally:
+                self.local_run = None
+        if self.runner is None:
+            raise RunnerUnavailable("no sandbox configured")
+        return await self.runner(language, source)
+
+    def on_run_output(self, data: dict) -> None:
+        """What the test program printed in the browser."""
+        run = self.local_run
+        if run is None or run.done() or data.get("id") != self.local_id:
+            return
+        status, stdout, message = data.get("status"), data.get("stdout"), data.get("message")
+        ok = status in ("finished", "timeout", "crashed") and isinstance(stdout, str)
+        run.set_result(Execution(status, stdout, message if isinstance(message, str) else "") if ok else None)
 
     async def on_hint(self) -> None:
         """The candidate pressed the hint button. Prepared hints come first, then one made from their code."""

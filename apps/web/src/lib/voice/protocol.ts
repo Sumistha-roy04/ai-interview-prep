@@ -1,3 +1,4 @@
+import type { LocalLanguage } from "@/lib/coding/browser-runner";
 import type { CodingProblem, RunResult } from "@/lib/coding/types";
 
 /** Messages the voice service sends over /session (see services/voice/app/session.py). */
@@ -43,6 +44,8 @@ export type ServerMessage =
   /** Coding rounds: the problem for the editor, a finished run, and a rung of the hint ladder used. */
   | ({ type: "problem" } & CodingProblem)
   | ({ type: "run_result" } & RunResult)
+  /** Please run this test program in the browser and send back what it printed. */
+  | { type: "run_local"; id: number; language: LocalLanguage; source: string }
   | { type: "hint"; level: number; total: number }
   | { type: "interrupt" }
   | TurnMetrics

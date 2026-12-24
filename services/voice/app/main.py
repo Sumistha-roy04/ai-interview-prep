@@ -160,7 +160,7 @@ MAX_FRAME_BYTES = 64_000  # ~2 s of 16 kHz PCM16; anything bigger is not a mic f
 async def session_ws(ws: WebSocket) -> None:
     """Live interview. Client sends binary PCM16 mono 16 kHz frames plus JSON control messages
     ({"type": "playback_done"} | {"type": "stop"} | {"type": "text_answer"}, and in coding rounds {"type": "code"},
-    {"type": "run_code"} and {"type": "hint"}); server sends JSON events (see session.py)."""
+    {"type": "run_code"}, {"type": "run_output"} and {"type": "hint"}); server sends JSON events (see session.py)."""
     # Browsers don't apply CORS to WebSockets, so check the Origin ourselves.
     origin = ws.headers.get("origin")
     if origin not in settings.cors_origin_list:
@@ -260,6 +260,8 @@ async def session_ws(ws: WebSocket) -> None:
                         session.on_code(language, code)
                         if data["type"] == "run_code":
                             session.on_run()
+                elif data.get("type") == "run_output":
+                    session.on_run_output(data)
                 elif data.get("type") == "hint":
                     await session.on_hint()
                 elif data.get("type") == "stop":
