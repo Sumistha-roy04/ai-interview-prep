@@ -40,6 +40,8 @@ export type InterviewConfig = {
   difficulty: number;
   /** "stress": the interviewer interrupts more, doubts answers and pushes back. */
   persona: InterviewerPersona;
+  /** A question bank topic to include, such as "graphs". Not saved with the interview. */
+  topic?: string;
   /** Set when the questions come from an uploaded resume instead of the question bank. */
   resume?: { id: string; fileName: string; questionIds: string[]; /** The job they were written for. */ job?: string };
 };
@@ -59,17 +61,21 @@ export function roundLabel(round: RoundType): string {
   return [...ROUNDS, RESUME_ROUND].find((r) => r.id === round)?.label ?? round;
 }
 
+const TOPIC = /^[a-z][a-z0-9_]{1,39}$/;
+
 /** Setup choices from a link like /interview/room?round=coding&company=google&difficulty=3; bad values are ignored. */
 export function configFromSearchParams(params: URLSearchParams, base: InterviewConfig = DEFAULT_CONFIG): InterviewConfig {
   const company = params.get("company");
   const round = params.get("round");
   const difficulty = Number(params.get("difficulty"));
   const persona = params.get("persona");
+  const topic = params.get("topic");
   return {
     company: isCompanyMode(company) ? company : base.company,
     round: isRoundType(round) ? round : base.round,
     difficulty: Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5 ? difficulty : base.difficulty,
     persona: isPersona(persona) ? persona : base.persona,
+    ...(topic && isRoundType(round) && TOPIC.test(topic) ? { topic } : {}),
   };
 }
 

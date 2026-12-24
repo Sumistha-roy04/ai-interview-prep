@@ -78,3 +78,24 @@ def test_adapts_the_next_question_to_how_the_candidate_did():
     assert adapt_next(plan2, 1, 3) is None  # an average answer changes nothing
     plan2.adaptive = False
     assert adapt_next(plan2, 1, 5) is None
+
+
+def test_a_plan_can_include_a_topic_to_practise():
+    for seed in range(20):
+        assert build_plan("google", "coding", 3, seed=seed, topic="graphs").questions[0].topic == "graphs"
+        plan = build_plan("google", "technical", 3, seed=seed, topic="os")
+        assert [q.topic for q in plan.questions].count("os") == 1
+        assert len(plan.questions) == QUESTIONS_PER_ROUND["technical"]
+    # A topic from another round is ignored; one that only another company asks about is still used.
+    assert build_plan("google", "coding", topic="os", seed=1).topic is None
+    assert "customer_obsession" in {q.topic for q in build_plan("google", "behavioral", topic="customer_obsession").questions}
+
+
+def test_the_practised_topic_is_never_swapped_out():
+    from app.question_bank import adapt_next
+
+    for seed in range(20):
+        plan = build_plan("general", "technical", 3, seed=seed, topic="networks")
+        for asked, rating in ((1, 5), (2, 1), (3, 5)):
+            adapt_next(plan, asked, rating)
+        assert "networks" in {q.topic for q in plan.questions}

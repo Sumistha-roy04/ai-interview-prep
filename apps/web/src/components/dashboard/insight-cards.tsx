@@ -176,7 +176,7 @@ export function WeaknessCard({ weaknesses, answers }: { weaknesses: Weakness[]; 
                 </div>
                 {w.round ? (
                   <Link
-                    href={interviewHref({ round: w.round })}
+                    href={interviewHref({ round: w.round, topic: w.id })}
                     aria-label={`Practise ${w.label}`}
                     className="rounded-md px-2 py-2 text-sm font-medium text-link outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/60"
                   >

@@ -81,10 +81,10 @@ def health() -> dict:
 
 
 @app.get("/plan")
-def plan_preview(company: str = "general", round: str = "behavioral", difficulty: int = 3, seed: int | None = None) -> dict:
+def plan_preview(company: str = "general", round: str = "behavioral", difficulty: int = 3, seed: int | None = None, topic: str | None = None) -> dict:
     """Preview the questions an interview would use (handy for debugging and the README)."""
     try:
-        plan = build_plan(company, round, difficulty, seed)
+        plan = build_plan(company, round, difficulty, seed, topic=topic)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     # The interviewer's private notes (hints, expected solutions) stay server-side.
@@ -193,7 +193,7 @@ async def session_ws(ws: WebSocket) -> None:
                 raise ValueError("This interview link has expired. Start it again from your resume.")
         else:
             difficulty = int(q.get("difficulty", "3"))
-            plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty)
+            plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty, topic=q.get("topic"))
     except ValueError as e:
         await ws.send_json({"type": "error", "message": str(e)})
         await ws.close(code=1008)

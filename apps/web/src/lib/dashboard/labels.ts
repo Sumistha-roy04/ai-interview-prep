@@ -48,9 +48,11 @@ export const RUBRIC_LABELS: Record<RubricKey, string> = {
   examples: "Practical examples",
 };
 
-export function interviewHref(o: { round: string; company?: string; difficulty?: number }): string {
+/** `topic`: a bank topic the interview should include a question on. */
+export function interviewHref(o: { round: string; topic?: string | null; company?: string; difficulty?: number }): string {
   if (o.round === "resume") return "/resume"; // these start from an uploaded resume, not the room's setup screen
   const q = new URLSearchParams({ round: o.round });
+  if (o.topic) q.set("topic", o.topic);
   if (o.company) q.set("company", o.company);
   if (o.difficulty) q.set("difficulty", String(o.difficulty));
   return `/interview/room?${q}`;

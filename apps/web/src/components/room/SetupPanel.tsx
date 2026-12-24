@@ -4,6 +4,7 @@ import Image from "next/image";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Segmented, Select } from "@/components/ui/form";
+import { topicLabel } from "@/lib/dashboard/labels";
 import { COMPANY_MODES, PERSONAS, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
 import { portraitFor } from "./interviewer-cast";
 import type { ScenePreset } from "./InterviewerAvatar";
@@ -86,7 +87,7 @@ export function SetupPanel({
                   name="round"
                   className="sr-only"
                   checked={config.round === r.id}
-                  onChange={() => onChange({ ...config, round: r.id })}
+                  onChange={() => onChange({ ...config, round: r.id, topic: undefined })}
                 />
                 {/* The part in brackets is in the description below. */}
                 <span className="text-sm font-medium">{r.label.replace(/ \(.*\)$/, "")}</span>
@@ -94,6 +95,16 @@ export function SetupPanel({
             ))}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{ROUNDS.find((r) => r.id === config.round)?.blurb}.</p>
+          {config.topic && (
+            <p className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-muted py-1 pr-1 pl-3 text-sm">
+              <span>
+                Includes a question on <span className="font-semibold">{topicLabel(config.topic)}</span>
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => onChange({ ...config, topic: undefined })}>
+                Any topic
+              </Button>
+            </p>
+          )}
         </fieldset>
       )}
 

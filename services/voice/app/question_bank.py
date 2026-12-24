@@ -94,6 +94,7 @@ class InterviewPlan:
     adaptive: bool = True
     pool: list[Question] = field(default_factory=list, repr=False)
     background: str = ""  # what the interviewer knows about the candidate, from their resume
+    topic: str | None = None  # the one topic they asked to practise; its question is never swapped out
     job: str = ""  # the posting the candidate is preparing for, if there is one
 
     @property
@@ -116,15 +117,18 @@ def load_bank(path: Path = BANK_PATH, notes_path: Path = NOTES_PATH) -> tuple[Qu
 
 
 def build_plan(
-    company: str, round_type: str, difficulty: int = 3, seed: int | None = None, bank: tuple[Question, ...] | None = None
+    company: str, round_type: str, difficulty: int = 3, seed: int | None = None, bank: tuple[Question, ...] | None = None,
+    topic: str | None = None,
 ) -> InterviewPlan:
+    """`topic`: include a question on this one, for practising a weak spot. Ignored if the round has none."""
     if company not in COMPANIES:
         raise ValueError(f"unknown company mode: {company}")
     if round_type not in ROUNDS:
         raise ValueError(f"unknown round: {round_type}")
     difficulty = max(1, min(5, difficulty))
     rng = random.Random(seed)
-    pool = [q for q in (bank or load_bank()) if q.round_type == round_type and company in q.companies]
+    in_round = [q for q in (bank or load_bank()) if q.round_type == round_type]
+    pool = [q for q in in_round if company in q.companies]
     if company == "amazon" and round_type == "behavioral":
         # Amazon loops are built on the Leadership Principles: use LP-specific questions only.
         pool = [q for q in pool if q.companies == ("amazon",)] or pool
@@ -133,16 +137,21 @@ def build_plan(
     rng.shuffle(pool)
     pool.sort(key=lambda q: abs(q.difficulty - difficulty))
     chosen: list[Question] = []
-    topics: set[str] = set()
+    # They asked for this topic, so take it from another company's questions if this one has none.
+    wanted = [q for q in pool if q.topic == topic] or [q for q in in_round if topic and q.topic == topic]
+    focus = min(wanted, key=lambda q: abs(q.difficulty - difficulty), default=None)
+    if focus:
+        chosen.append(focus)
+    topics: set[str] = {q.topic for q in chosen}
     for q in pool:
+        if len(chosen) == QUESTIONS_PER_ROUND[round_type]:
+            break
         if q.topic not in topics:
             chosen.append(q)
             topics.add(q.topic)
-        if len(chosen) == QUESTIONS_PER_ROUND[round_type]:
-            break
     # Easier first, like a real interview warming up.
     chosen.sort(key=lambda q: q.difficulty)
-    return InterviewPlan(company, round_type, difficulty, chosen, pool=pool)
+    return InterviewPlan(company, round_type, difficulty, chosen, pool=pool, topic=focus.topic if focus else None)
 
 
 def adapt_next(plan: InterviewPlan, asked: int, rating: int | None) -> Question | None:
@@ -154,6 +163,8 @@ def adapt_next(plan: InterviewPlan, asked: int, rating: int | None) -> Question 
     if not plan.adaptive or rating is None or asked >= len(plan.questions) or asked < 1:
         return None
     current = plan.questions[asked]
+    if plan.topic and current.topic == plan.topic:
+        return None
     step = 1 if rating >= 4 else -1 if rating <= 2 else 0
     target = max(1, min(5, plan.questions[asked - 1].difficulty + step))
     if step == 0 or current.difficulty == target:
