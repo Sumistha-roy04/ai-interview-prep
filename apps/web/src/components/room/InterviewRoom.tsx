@@ -286,6 +286,7 @@ function Room({
         break;
       case "turn_end":
         setUserCaption("");
+        setCaption({ turn: 0, text: "" }); // live captions go by sentence, so the last reply's would show again
         unfinishedRef.current = { done: "", latest: "" };
         setTranscript((t) => [...t, { who: "you", text: msg.text, cutIn: msg.cut_in }]);
         {
@@ -482,7 +483,7 @@ function Room({
   const inCall = machine.state !== "idle";
   const name = inCall ? interviewer : interviewerFor(config.company);
   const companyLabel = COMPANY_MODES.find((c) => c.id === config.company)!.label;
-  const aiCaption = machine.state === "speaking" && caption.turn === machine.turn ? caption.text : "";
+  const aiCaption = machine.state === "speaking" && (mode === "live" || caption.turn === machine.turn) ? caption.text : "";
   const youCaption = mode === "live" && machine.state !== "speaking" ? userCaption : "";
 
   if (machine.state === "ended") {
