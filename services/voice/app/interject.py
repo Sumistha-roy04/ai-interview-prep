@@ -14,11 +14,17 @@ from dataclasses import dataclass
 
 from .question_bank import Question
 
-MIN_NEW_WORDS = 30  # don't judge fragments
-MIN_CHECK_GAP_S = 15.0  # at most one check per 15 s of speech (Groq free-tier limits are tight)
-MIN_INTERJECT_GAP_S = 45.0
-MAX_PER_QUESTION = 2
-LONG_ANSWER_S = 150.0  # one unbroken answer this long is worth cutting short in any round
+
+@dataclass(frozen=True)
+class InterjectLimits:
+    """How readily the interviewer cuts in. The defaults keep it rare, like a real interviewer."""
+
+    min_new_words: int = 30  # don't judge fragments
+    check_gap_s: float = 15.0  # at most one check per 15 s of speech (Groq free-tier limits are tight)
+    interject_gap_s: float = 45.0
+    per_question: int = 2
+    long_answer_s: float = 150.0  # one unbroken answer this long is worth cutting short in any round
+
 
 WHEN = {
     "coding": (
@@ -56,19 +62,20 @@ WHEN = {
 }
 
 
-def judge_prompt(round_type: str, question: Question | None, interviewer: str) -> str:
+def judge_prompt(round_type: str, question: Question | None, interviewer: str, extra: str = "") -> str:
     q = f"The current question: {question.prompt}" if question else "There's no main question yet."
     notes = ""
     if question and question.notes:
         n = question.notes
         bits = [n.get("solution"), n.get("core"), n.get("signals")]
         notes = "\nPrivate notes on a good answer: " + " ".join(b for b in bits if b)
+    when = "\n".join(t for t in (WHEN.get(round_type, WHEN["behavioral"]), extra) if t)
     return f"""You are {interviewer}, a senior interviewer, silently listening to a candidate who is still talking.
 Decide whether a real interviewer would interrupt right now.
 
 {q}{notes}
 
-{WHEN.get(round_type, WHEN["behavioral"])}
+{when}
 
 Reply with JSON only, on one line:
 {{"interrupt": false}}
@@ -112,8 +119,9 @@ def long_answer_line(round_type: str) -> str:
 
 @dataclass
 class InterjectState:
-    """Limits, so interruptions stay rare like a real interviewer's."""
+    """What has been checked and said so far, held against the limits."""
 
+    limits: InterjectLimits = InterjectLimits()
     words_at_check: int = 0
     last_check_at: float = -1e9
     last_interject_at: float = -1e9
@@ -130,14 +138,14 @@ class InterjectState:
         return (
             not self.checking
             and phase.startswith("Q") and phase != "QA"
-            and words - self.words_at_check >= MIN_NEW_WORDS
-            and now - self.last_check_at >= MIN_CHECK_GAP_S
-            and now - self.last_interject_at >= MIN_INTERJECT_GAP_S
-            and self.per_phase.get(phase, 0) < MAX_PER_QUESTION
+            and words - self.words_at_check >= self.limits.min_new_words
+            and now - self.last_check_at >= self.limits.check_gap_s
+            and now - self.last_interject_at >= self.limits.interject_gap_s
+            and self.per_phase.get(phase, 0) < self.limits.per_question
         )
 
     def may_interject(self, now: float, phase: str) -> bool:
-        return now - self.last_interject_at >= MIN_INTERJECT_GAP_S and self.per_phase.get(phase, 0) < MAX_PER_QUESTION
+        return now - self.last_interject_at >= self.limits.interject_gap_s and self.per_phase.get(phase, 0) < self.limits.per_question
 
     def interjected(self, now: float, phase: str) -> None:
         self.last_interject_at = now

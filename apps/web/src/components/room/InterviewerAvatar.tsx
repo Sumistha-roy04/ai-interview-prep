@@ -32,13 +32,15 @@ type Props = {
   avatarUrl: string;
   preset: ScenePreset;
   state: InterviewerState;
+  /** Unsmiling and without encouraging nods, for stress interviews. */
+  stern?: boolean;
   onReady?: () => void;
   onError?: (message: string) => void;
   onProgress?: (pct: number) => void;
 };
 
 export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(function InterviewerAvatar(
-  { avatarUrl, preset, state, onReady, onError, onProgress },
+  { avatarUrl, preset, state, stern = false, onReady, onError, onProgress },
   ref,
 ) {
   const nodeRef = useRef<HTMLDivElement>(null);
@@ -54,8 +56,8 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
   const [shown, setShown] = useState<string | null>(null);
   const callbacks = useRef({ onReady, onError, onProgress });
   callbacks.current = { onReady, onError, onProgress };
-  const latest = useRef({ preset, state });
-  latest.current = { preset, state };
+  const latest = useRef({ preset, state, stern });
+  latest.current = { preset, state, stern };
 
   // Start TalkingHead once.
   useEffect(() => {
@@ -117,6 +119,7 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
           studioRef.current = buildStudio(head);
           studioRef.current.setPreset(latest.current.preset);
           body.sit();
+          body.setStern(latest.current.stern);
           body.setState(latest.current.state);
           bodyRef.current = body;
           head.opt.update = (dt) => body.update(dt, head.camera);
@@ -142,6 +145,10 @@ export const InterviewerAvatar = forwardRef<InterviewerAvatarHandle, Props>(func
   useEffect(() => {
     bodyRef.current?.setState(state);
   }, [state, shown]);
+
+  useEffect(() => {
+    bodyRef.current?.setStern(stern);
+  }, [stern, shown]);
 
   useImperativeHandle(
     ref,

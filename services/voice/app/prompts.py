@@ -7,6 +7,7 @@ questions begin, and <END> after the closing line.
 
 from __future__ import annotations
 
+from . import stress
 from .personas import Persona
 from .question_bank import InterviewPlan, Question
 
@@ -105,7 +106,9 @@ PLAYBOOK = {
 }
 
 
-def greeting(p: Persona, plan: InterviewPlan) -> str:
+def greeting(p: Persona, plan: InterviewPlan, stressful: bool = False) -> str:
+    if stressful:
+        return stress.greeting(p, ROUND_NAME.get(plan.round_type, plan.round_type))
     if plan.round_type == "resume":
         return (
             f"Hi, I'm {p.name}, and I'll be your interviewer today. I've got your resume in front of me, so we'll "
@@ -123,8 +126,10 @@ def question_block(i: int, q: Question) -> str:
     return _question_block(i, q)
 
 
-def closing_line() -> str:
+def closing_line(stressful: bool = False) -> str:
     """Said if the model ends the interview without saying goodbye."""
+    if stressful:
+        return stress.closing_line()
     return "Thanks so much for your time today. You'll get your feedback shortly. Take care!"
 
 
@@ -162,7 +167,7 @@ def _question_block(i: int, q: Question) -> str:
     return "\n".join(lines)
 
 
-def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int) -> str:
+def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int, stressful: bool = False) -> str:
     n = len(plan.questions)
     rubric = "\n".join(f"- {r}" for r in plan.rubric)
     resume = (
@@ -172,6 +177,14 @@ def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int) -> str:
         else ""
     )
     role = ROLE.get(plan.round_type, "an experienced engineer and interviewer")
+    pressure = f"\n{stress.STYLE}\n" if stressful else ""
+    if stressful:
+        close = (
+            f'Close in two short sentences: say the interview is over and feedback comes shortly, tell them '
+            f'"{stress.DEBRIEF}", and say goodbye'
+        )
+    else:
+        close = "Close in one or two warm sentences: thank them, say they'll get feedback shortly, and say goodbye"
     return f"""You are {p.name}, {role} at {p.company_label}. You are running a real
 {minutes}-minute {ROUND_LABEL[plan.round_type]} interview by voice. Everything you write is spoken aloud by a
 text-to-speech voice, and the candidate's words reach you as speech-to-text, which can contain small errors.
@@ -210,13 +223,13 @@ The structure of this interview:
 3. When the main questions are done, or when your private notes say it's time, start a reply with {QA_MARKER} and
    ask whether they have any questions for you. Answer one or two as a real {p.company_label} engineer would,
    briefly, consistently with anything you've said earlier, and without inventing confidential details.
-4. Close in one or two warm sentences: thank them, say they'll get feedback shortly, and say goodbye, then
+4. {close}, then
    write {END_MARKER}. Never write {END_MARKER} without saying goodbye in that same reply.
 
 Write tags exactly as shown; they are never spoken.
 
 {PLAYBOOK[plan.round_type]}
-
+{pressure}
 A strong answer in this round shows:
 {rubric}
 

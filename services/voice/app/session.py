@@ -19,7 +19,8 @@ from dataclasses import asdict, dataclass, field
 
 from fastapi.concurrency import run_in_threadpool
 
-from .interject import InterjectState, judge_prompt, long_answer_line, parse_verdict, LONG_ANSWER_S
+from . import stress
+from .interject import InterjectLimits, InterjectState, judge_prompt, long_answer_line, parse_verdict
 from .coding import LANGUAGES, for_browser, problem_for
 from .live_coding import APPROACH_LINE, FINAL_HINT, HELD_REPLY_S, HINT_LEADS, HISTORY_MESSAGES, MAX_RUNS, MIN_RUN_GAP_S, LiveCoding, needs_reply
 from .llm import ChatLLM
@@ -113,10 +114,12 @@ class InterviewSession:
         minutes: int = 10,
         judge: ChatLLM | None = None,
         runner: Execute | None = None,
+        stressful: bool = False,
     ):
         self.plan = plan or build_plan("general", "behavioral", seed=0)
         self.persona: Persona = persona_for(self.plan.company)
         self.minutes = minutes
+        self.stressful = stressful  # the interviewer interrupts and pushes back (see stress.py)
         self.started_at = clock()
         self.pacer = Pacer(len(self.plan.questions), minutes, self.started_at, self.plan.round_type)
         self.send = send
@@ -125,7 +128,7 @@ class InterviewSession:
         self.tts = tts
         self.clock = clock
         self.state = SessionState(
-            history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes)}]
+            history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes, stressful)}]
         )
         self.recent_ai_words: set[str] = set()  # what the interviewer said lately, to spot speaker echo
         self.recent_ai_at = 0.0
@@ -134,7 +137,7 @@ class InterviewSession:
         self.seq = 0
         # Mid-answer interjections: a fast model watches the answer while the candidate is still talking.
         self.judge = judge
-        self.interject = InterjectState()
+        self.interject = InterjectState(stress.STRESS_LIMITS if stressful else InterjectLimits())
         self.check_task: asyncio.Task | None = None
         self.suppress_until = 0.0  # right after cutting in, the candidate's trailing words are dropped
         self.ratings: dict[int, int] = {}  # main question number -> the interviewer's latest private rating
@@ -160,10 +163,10 @@ class InterviewSession:
             }
         )
         self.reply_task = asyncio.create_task(self._greet())
-        self.state.history.append({"role": "assistant", "content": greeting(self.persona, self.plan)})
+        self.state.history.append({"role": "assistant", "content": greeting(self.persona, self.plan, self.stressful)})
 
     async def _greet(self) -> None:
-        await self._speak_text(greeting(self.persona, self.plan), metrics=None)
+        await self._speak_text(greeting(self.persona, self.plan, self.stressful), metrics=None)
         await self.send({"type": "reply_done", "turn": 0})
 
     async def on_audio(self, pcm16: bytes) -> None:
@@ -243,6 +246,8 @@ class InterviewSession:
                 parts.append("They're doing well on this one: make your next follow-up harder.")
             elif rating <= 2:
                 parts.append("They're struggling: simplify your next question, or give the next hint as a question.")
+        if self.stressful and current:
+            parts.append(stress.tactic(self.pacer.replies_in_phase + current))
         if current:
             parts.append("Current question and your notes:\n" + question_block(current, self.plan.questions[current - 1]))
         if self.coding and (editor := self.coding.note(self.clock())):
@@ -278,8 +283,9 @@ class InterviewSession:
         if not phase.startswith("Q") or phase == "QA":
             return
         thinking_aloud = self.coding is not None and self.coding.is_typing(now)
-        if now - s.turn_started_at > LONG_ANSWER_S and not thinking_aloud and ij.may_interject(now, phase):
-            await self._interject(long_answer_line(self.plan.round_type), "long answer")
+        if now - s.turn_started_at > ij.limits.long_answer_s and not thinking_aloud and ij.may_interject(now, phase):
+            line = stress.cut_in(sum(ij.per_phase.values())) if self.stressful else long_answer_line(self.plan.round_type)
+            await self._interject(line, "long answer")
             return
         words = len(" ".join(s.user_text).split())
         if ij.may_check(now, words, phase):
@@ -292,7 +298,7 @@ class InterviewSession:
             question = self.plan.questions[q - 1] if q and q <= len(self.plan.questions) else None
             recent = [m for m in self.state.history if m["role"] != "system"][-6:]
             messages = (
-                [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name)}]
+                [{"role": "system", "content": judge_prompt(self.plan.round_type, question, self.persona.name, stress.JUDGE_NOTE if self.stressful else "")}]
                 + ([{"role": "system", "content": editor}] if self.coding and (editor := self.coding.note(self.clock())) else [])
                 + recent
                 + [{"role": "user", "content": candidate_message(partial + " ...")}]
@@ -486,7 +492,7 @@ class InterviewSession:
         now = self.clock()
         left = self.minutes * 60 - (now - self.started_at)
         if left < -60:
-            await self._speak_text(closing_line(), metrics=None)
+            await self._speak_text(closing_line(self.stressful), metrics=None)
             await self.send({"type": "reply_done", "turn": self.state.turn})
             await self._end()
             return
@@ -576,8 +582,9 @@ class InterviewSession:
                         await self._speak_sentence(clean, eot, m, spoken, tags)
             if ended and not _says_goodbye(" ".join(spoken)):
                 # Some replies end the interview abruptly; a real interviewer always says goodbye.
-                await self._speak_text(closing_line(), metrics=m, eot=eot)
-                spoken.append(closing_line())
+                goodbye = closing_line(self.stressful)
+                await self._speak_text(goodbye, metrics=m, eot=eot)
+                spoken.append(goodbye)
         except asyncio.CancelledError:
             m.interrupted = True
             raise

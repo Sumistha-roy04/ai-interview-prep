@@ -62,3 +62,10 @@ def test_plan_preview(client):
     assert body["round"] == "system_design" and len(body["questions"]) == 1
     assert "notes" not in body["questions"][0]  # hints and solutions never leave the server
     assert client.get("/plan", params={"company": "nope"}).status_code == 422
+
+
+def test_session_rejects_an_unknown_interviewer_style(client, monkeypatch):
+    monkeypatch.setattr(main.settings, "deepgram_api_key", "x")
+    monkeypatch.setattr(main.settings, "groq_api_key", "x")
+    with client.websocket_connect("/session?persona=evil", headers={"origin": "http://localhost:3000"}) as ws:
+        assert ws.receive_json() == {"type": "error", "message": "unknown interviewer style: evil"}

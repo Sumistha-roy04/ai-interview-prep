@@ -22,6 +22,7 @@ from .resume import router as resume_router
 from .runner import Judge0
 from .service_auth import require_service
 from .session import InterviewSession
+from .stress import PERSONAS
 from .stt import DeepgramStream
 from .tts import TtsProvider, build_provider
 
@@ -179,7 +180,10 @@ async def session_ws(ws: WebSocket) -> None:
             await ws.send_json(msg)
 
     q = ws.query_params
+    persona = q.get("persona", "normal")
     try:
+        if persona not in PERSONAS:
+            raise ValueError(f"unknown interviewer style: {persona}")
         if plan_id := q.get("plan"):
             # Made ahead of time by the web server (see resume.py).
             plan = plans.get(plan_id)
@@ -204,13 +208,14 @@ async def session_ws(ws: WebSocket) -> None:
 
     minutes = settings.coding_interview_minutes if plan.round_type == "coding" else settings.interview_minutes
     session = InterviewSession(
-        send, stt, make_llm(), get_provider(), plan=plan, minutes=minutes, judge=make_judge(), runner=make_runner()
+        send, stt, make_llm(), get_provider(), plan=plan, minutes=minutes, judge=make_judge(), runner=make_runner(),
+        stressful=persona == "stress",
     )
 
     sid = uuid.uuid4().hex[:8]
     started = time.monotonic()
     last_audio = [time.monotonic()]
-    log.info("session %s opened: %s %s difficulty %s", sid, plan.company, plan.round_type, plan.difficulty)
+    log.info("session %s opened: %s %s difficulty %s, %s", sid, plan.company, plan.round_type, plan.difficulty, persona)
 
     async def pump_stt() -> str:
         async for ev in stt.events():

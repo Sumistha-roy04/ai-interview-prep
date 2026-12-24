@@ -75,6 +75,12 @@ const MOODS: Record<string, MoodTemplate> = {
   "interview-listening": mood({ mouthSmile: 0.55, cheekSquintLeft: 0.2, cheekSquintRight: 0.2, browInnerUp: 0.08, eyeSquintLeft: 0.1, eyeSquintRight: 0.1 }, 0.25),
   "interview-thinking": mood({ mouthPressLeft: 0.2, mouthPressRight: 0.2, browDownLeft: 0.15, browDownRight: 0.15 }, 0.05),
 };
+/** Stress interviews: the same poses without the smile. */
+const STERN: Record<string, MoodTemplate> = {
+  "stern-neutral": mood({ mouthPressLeft: 0.1, mouthPressRight: 0.1, browDownLeft: 0.12, browDownRight: 0.12 }, 0.05),
+  "stern-speaking": mood({ browDownLeft: 0.18, browDownRight: 0.18 }, 0.12),
+  "stern-listening": mood({ mouthPressLeft: 0.18, mouthPressRight: 0.18, browDownLeft: 0.2, browDownRight: 0.2, eyeSquintLeft: 0.18, eyeSquintRight: 0.18 }, 0.05),
+};
 const MOOD_FOR: Record<InterviewerState, string> = {
   idle: "interview-neutral",
   speaking: "interview-speaking",
@@ -90,6 +96,7 @@ export class InterviewerBody {
   private arms!: Record<Side, Arm>;
   private hands!: Record<Side, HandState>;
   private state: InterviewerState = "idle";
+  private stern = false;
   private clock = 0;
   private gesture: (typeof GESTURES)[number] | null = null;
   private gestureUntil = 0;
@@ -105,7 +112,7 @@ export class InterviewerBody {
   private nextSaccade = 0;
 
   constructor(private head: TalkingHead) {
-    Object.assign(head.animMoods, MOODS);
+    Object.assign(head.animMoods, MOODS, STERN);
   }
 
   /** Run on the freshly loaded model, before any pose is applied: the rest pose defines the bone axes. */
@@ -147,13 +154,22 @@ export class InterviewerBody {
 
   setState(state: InterviewerState) {
     this.state = state;
-    this.head.setMood(MOOD_FOR[state]);
+    const name = MOOD_FOR[state];
+    const stern = name.replace("interview-", "stern-");
+    this.head.setMood(this.stern && stern in STERN ? stern : name);
     this.nextGaze = 0;
     if (state === "speaking") this.nextGesture = this.clock + 0.5;
   }
 
-  /** A small "mm-hm" nod. */
+  setStern(stern: boolean) {
+    if (stern === this.stern) return;
+    this.stern = stern;
+    this.setState(this.state);
+  }
+
+  /** A small "mm-hm" nod. A stern interviewer gives nothing away. */
   nod(size = 0.09) {
+    if (this.stern) return;
     this.nodStart = this.clock;
     this.nodSize = size;
   }

@@ -115,6 +115,7 @@ class EvaluateRequest(BaseModel):
     round: str = Field(pattern=r"^[a-z_]{2,30}$")
     company: str = Field(default="general", pattern=r"^[a-z_]{2,30}$")
     difficulty: int = Field(default=3, ge=1, le=5)
+    persona: Literal["normal", "stress"] = "normal"
     question_ids: list[str] = Field(default=[], max_length=10)
     question_context: list[QuestionContext] = Field(default=[], max_length=10)
     turns: list[TurnIn] = Field(max_length=500)
@@ -416,6 +417,14 @@ For each answer write to the candidate as "you", plainly:
 - follow_ups: 1 or 2 questions an interviewer would ask next. suggestions: 1 or 2 concrete things to do differently."""
     if req.round == "resume":
         system += " Make them about explaining that resume line better, and say if the answer didn't support it."
+    if req.persona == "stress":
+        system += """
+
+This was a stress interview: the interviewer doubted, pushed back and cut in on purpose, sometimes on correct answers.
+Don't mark an answer down for being cut short, and don't treat the interviewer's doubt as a sign the answer was wrong."""
+        if with_summary:
+            system += """ In the summary, say how they held up: whether they stayed clear, defended what was right, and changed
+their mind only for a reason. Let that count in confidence too, and make one strength or improvement about it."""
     if with_summary:
         system += """
 
