@@ -1,3 +1,4 @@
+import type { CodeSnapshot } from "@/lib/coding/types";
 import { parseEvaluation, type Evaluation } from "@/lib/report/types";
 import type { InterviewConfig } from "./modes";
 
@@ -9,6 +10,7 @@ type PendingTurn = {
   startMs: number;
   endMs: number;
   questionBankId?: string;
+  code?: CodeSnapshot;
 };
 
 /** Why an analysis couldn't be made just now. `quota`: the model's free daily allowance is used up. */
@@ -90,7 +92,7 @@ export class InterviewRecorder {
    * Records one turn. `startedAt` is a Date.now() timestamp; it is stored relative to the interview start.
    * `questionBankId` is the main question the turn belongs to, as the voice service reports it.
    */
-  add(speaker: "ai" | "user", text: string, startedAt: number, questionBankId?: string | null, endedAt = Date.now()) {
+  add(speaker: "ai" | "user", text: string, startedAt: number, questionBankId?: string | null, code?: CodeSnapshot, endedAt = Date.now()) {
     if (!text.trim()) return;
     const startMs = Math.max(0, startedAt - this.t0);
     const turn: PendingTurn = {
@@ -100,6 +102,7 @@ export class InterviewRecorder {
       startMs,
       endMs: Math.max(startMs, endedAt - this.t0),
       ...(questionBankId ? { questionBankId } : {}),
+      ...(code ? { code } : {}),
     };
     this.log.push(turn);
     this.queue.push(turn);
@@ -158,11 +161,13 @@ export class InterviewRecorder {
   }
 
   private async post(path: string, body: unknown) {
+    const payload = JSON.stringify(body);
     const res = await this.fetchImpl(`/api/interviews/${this.id}/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-interview-token": this.token! },
-      body: JSON.stringify(body),
-      keepalive: true,
+      body: payload,
+      // Lets the last turns finish saving after the page closes. Browsers refuse it above 64 KB, which code can reach.
+      keepalive: payload.length < 20_000,
     });
     if (!res.ok) throw new Error(`save failed: ${res.status}`);
   }

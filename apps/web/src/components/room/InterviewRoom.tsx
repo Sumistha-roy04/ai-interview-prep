@@ -12,6 +12,8 @@ import { isLastLine, lineForTurn } from "@/lib/interview/demo-script";
 import { InterviewerAvatar, type InterviewerAvatarHandle, type ScenePreset, type VoiceSource } from "./InterviewerAvatar";
 import { SelfView } from "./SelfView";
 import { CallBar } from "./CallBar";
+import { CodingWorkspace } from "@/components/coding/CodingWorkspace";
+import { runLine, type CodeLanguage, type CodeSnapshot, type CodingProblem, type RunResult } from "@/lib/coding/types";
 import { EndScreen } from "./EndScreen";
 import { SetupPanel } from "./SetupPanel";
 import { TranscriptPanel, type TranscriptLine } from "./TranscriptPanel";
@@ -83,6 +85,26 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   const unfinishedRef = useRef({ done: "", latest: "" }); // what the candidate has said since their last full turn
   const aiReplyRef = useRef<{ text: string; startedAt: number } | null>(null);
   const userStartRef = useRef<number | null>(null);
+  // Coding rounds: the shared editor.
+  const [problem, setProblem] = useState<CodingProblem | null>(null);
+  const [run, setRun] = useState<{ id: number; result: RunResult } | null>(null);
+  const [running, setRunning] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const codeRef = useRef<{ language: CodeLanguage; code: string } | null>(null);
+  const ranRef = useRef<{ language: CodeLanguage; code: string } | null>(null);
+  const savedCodeRef = useRef(""); // the code in the last saved snapshot, so unchanged code isn't stored again
+  const hintRef = useRef<CodeSnapshot["hint"]>(undefined); // goes with the interviewer line that gives it
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const saveAiReply = useCallback(() => {
+    const reply = aiReplyRef.current;
+    aiReplyRef.current = null;
+    if (!reply) return;
+    const hint = hintRef.current;
+    hintRef.current = undefined;
+    const code = hint && codeRef.current ? { ...codeRef.current, hint } : undefined;
+    recorderRef.current?.add("ai", reply.text, reply.startedAt, aiQuestionRef.current, code);
+  }, []);
 
   // Call timer
   useEffect(() => {
@@ -140,8 +162,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     if (machine.state === "ended") {
       avatarRef.current?.stop();
       const r = recorderRef.current;
-      if (r && aiReplyRef.current) r.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
-      aiReplyRef.current = null;
+      saveAiReply();
       // Leaving mid-answer: keep the unfinished answer, so the analysis covers it too.
       const { done, latest } = unfinishedRef.current;
       const unfinished = `${done} ${latest}`.trim();
@@ -149,12 +170,14 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
       if (r && unfinished.split(/\s+/).length >= 3) {
         r.add("user", unfinished, userStartRef.current ?? Date.now(), aiQuestionRef.current);
       }
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      if (r && codeRef.current) r.add("user", "Final code.", Date.now(), aiQuestionRef.current, { ...codeRef.current, event: "final" });
       r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current);
       liveRef.current?.close();
       liveRef.current = null;
       release();
     }
-  }, [machine.state, release]);
+  }, [machine.state, release, saveAiReply]);
 
   const onServerMessage = useCallback((msg: ServerMessage) => {
     switch (msg.type) {
@@ -187,8 +210,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         break;
       case "reply_done":
         replyDoneRef.current = true;
-        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
-        aiReplyRef.current = null;
+        saveAiReply();
         mayaLineOpenRef.current = false; // the next reply starts a new transcript line
         break;
       case "user_start":
@@ -205,15 +227,41 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         setUserCaption("");
         unfinishedRef.current = { done: "", latest: "" };
         setTranscript((t) => [...t, { who: "you", text: msg.text, cutIn: msg.cut_in }]);
-        recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id);
+        {
+          const code = codeRef.current && codeRef.current.code !== savedCodeRef.current ? codeRef.current : undefined;
+          if (code) savedCodeRef.current = code.code;
+          recorderRef.current?.add("user", msg.text, userStartRef.current ?? Date.now(), msg.question_id, code);
+        }
         userStartRef.current = null;
-        dispatch({ type: "USER_STOP" });
+        dispatch({ type: msg.hold ? "USER_PAUSE" : "USER_STOP" });
+        break;
+      case "problem":
+        aiQuestionRef.current = msg.question_id;
+        codeRef.current = null;
+        savedCodeRef.current = "";
+        setRun(null);
+        setHintsUsed(0);
+        setProblem(msg);
+        break;
+      case "hint":
+        hintRef.current = { level: msg.level, total: msg.total };
+        setHintsUsed(msg.level);
+        break;
+      case "run_result":
+        setRunning(false);
+        setRun((r) => ({ id: (r?.id ?? 0) + 1, result: msg }));
+        if (msg.status !== "unavailable" && ranRef.current) {
+          const snapshot: CodeSnapshot = { ...ranRef.current, event: "run", tests: { passed: msg.passed, total: msg.total } };
+          savedCodeRef.current = snapshot.code;
+          const text = runLine(msg);
+          recorderRef.current?.add("user", text, Date.now(), aiQuestionRef.current, snapshot);
+          setTranscript((t) => [...t, { who: "you", text, snapshot }]);
+        }
         break;
       case "interrupt":
         avatarRef.current?.stop();
         // Save only what the interviewer got to say before being interrupted (best effort: the whole queued reply).
-        if (aiReplyRef.current) recorderRef.current?.add("ai", aiReplyRef.current.text, aiReplyRef.current.startedAt, aiQuestionRef.current);
-        aiReplyRef.current = null;
+        saveAiReply();
         replyDoneRef.current = true;
         mayaLineOpenRef.current = false;
         break;
@@ -227,7 +275,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
         setNotice(msg.message);
         break;
     }
-  }, []);
+  }, [saveAiReply]);
 
   const join = useCallback(async () => {
     setJoining(true);
@@ -308,6 +356,20 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
     return true;
   }, []);
 
+  const onCode = useCallback((language: CodeLanguage, code: string) => {
+    codeRef.current = { language, code };
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => liveRef.current?.sendCode(language, code), 600);
+  }, []);
+
+  const runCode = useCallback(() => {
+    const current = codeRef.current;
+    if (!liveRef.current || !current) return;
+    ranRef.current = current;
+    setRunning(true);
+    liveRef.current.runCode(current.language, current.code);
+  }, []);
+
   const elapsed = startedAt ? now - startedAt : 0;
   const totalMs = totalMinutes ? totalMinutes * 60_000 : null;
   const remainingMs = totalMs !== null ? Math.max(0, totalMs - elapsed) : null;
@@ -325,8 +387,28 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="flex min-w-0 flex-col gap-3">
+    <div
+      className={cn(
+        "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]",
+        problem && "lg:h-[calc(100dvh-7.5rem)] lg:min-h-[40rem] lg:grid-rows-[auto_minmax(0,1fr)]",
+      )}
+    >
+      {/* With a coding problem up, the editor takes the wide column and the interviewer moves to the side. */}
+      {problem && (
+        <CodingWorkspace
+          key={problem.question_id}
+          problem={problem}
+          run={run}
+          running={running}
+          hintsUsed={hintsUsed}
+          canAskHint={machine.state === "listening"}
+          onCode={onCode}
+          onRun={runCode}
+          onHint={() => liveRef.current?.askForHint()}
+          className="order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full"
+        />
+      )}
+      <div className={cn("flex min-w-0 flex-col gap-3", problem && "order-1 lg:order-none lg:col-start-2 lg:row-start-1")}>
         {/* The stage stays 16:9: the backdrops are rendered for that shape. */}
         <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-neutral-800 text-white shadow-elevate">
           <InterviewerAvatar
@@ -352,7 +434,10 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
               stream={media.stream}
               camOn={media.camOn}
               speaking={machine.userSpeaking || localVoice}
-              className="absolute top-2.5 right-2.5 aspect-[4/3] w-20 animate-fade sm:top-4 sm:right-4 sm:w-40 xl:w-48"
+              className={cn(
+                "absolute top-2.5 right-2.5 aspect-[4/3] w-20 animate-fade sm:top-4 sm:right-4 sm:w-40 xl:w-48",
+                problem && "lg:top-2.5 lg:right-2.5 lg:w-20 xl:w-20",
+              )}
             />
           )}
 
@@ -361,6 +446,7 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
               className={cn(
                 "absolute inset-x-0 bottom-2.5 mx-auto w-fit max-w-[88%] rounded-lg bg-[#0b1b1e]/80 px-3 py-1.5 text-center text-xs text-pretty sm:bottom-5 sm:max-w-[70%] sm:px-4 sm:py-2 sm:text-base",
                 !aiCaption && "text-white/85",
+                problem && "lg:bottom-2 lg:max-w-[94%] lg:px-2.5 lg:py-1 lg:text-xs",
               )}
             >
               {!aiCaption && <span className="font-semibold">You: </span>}
@@ -439,8 +525,13 @@ function Room({ initialConfig, onRestart }: { initialConfig: InterviewConfig; on
       </div>
 
       {/* On wide screens the panel matches the stage's height and its transcript scrolls inside. */}
-      <Card className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-        <CardContent className={cn("flex flex-col", inCall && "lg:h-[min(36rem,calc(100dvh-6rem))]")}>
+      <Card
+        className={cn(
+          "min-w-0",
+          problem ? "order-3 lg:order-none lg:col-start-2 lg:row-start-2 lg:h-full lg:min-h-0" : "lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto",
+        )}
+      >
+        <CardContent className={cn("flex flex-col", problem ? "lg:h-full lg:min-h-0" : inCall && "lg:h-[min(36rem,calc(100dvh-6rem))]")}>
           {inCall ? (
             <TranscriptPanel
               lines={transcript}

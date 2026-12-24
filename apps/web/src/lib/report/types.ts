@@ -1,3 +1,5 @@
+import { isCodeLanguage, type CodeLanguage } from "@/lib/coding/types";
+
 /** The seven things every answer is scored on. The keys are stored in turn_scores.rubric_scores. */
 export const CRITERIA = [
   { key: "technical_correctness", label: "Technical correctness" },
@@ -38,6 +40,27 @@ export type Delivery = {
   fillerWords: Record<string, number>;
 };
 
+/** What came of the editor in a live coding round. */
+export type CodeReport = {
+  language: CodeLanguage;
+  code: string;
+  /** False when the starter code was never changed. */
+  written: boolean;
+  /** Null when the code couldn't be run. */
+  passed: number | null;
+  total: number | null;
+  /** What the failing tests check, such as "duplicates". */
+  failing: string[];
+  /** Compiler output or a crash, if the final code doesn't run. */
+  problem: string;
+  runs: number;
+  hintsUsed: number;
+  hintsTotal: number | null;
+  /** The latest runs, oldest first. */
+  attempts: { atMs: number; language: CodeLanguage; code: string; passed: number; total: number }[];
+  review: { summary: string; timeComplexity: string; spaceComplexity: string; issues: string[] } | null;
+};
+
 export type InterviewReport = {
   scored: true;
   overall: number;
@@ -49,6 +72,7 @@ export type InterviewReport = {
   strengths: string[];
   improvements: string[];
   answers: AnswerEvaluation[];
+  code: CodeReport | null;
   /** Answers that couldn't be scored because the model's allowance ran out part-way. */
   unscoredAnswers: number;
   delivery: Delivery;
@@ -72,6 +96,39 @@ export function criterionScores(v: unknown): CriterionScores {
 
 export function fillerWords(v: unknown): Record<string, number> {
   return isObject(v) ? Object.fromEntries(Object.entries(v).map(([word, n]) => [word, count(n)])) : {};
+}
+
+export function codeReport(v: unknown): CodeReport | null {
+  if (!isObject(v) || !isCodeLanguage(v.language) || typeof v.code !== "string") return null;
+  const review = isObject(v.review) ? v.review : null;
+  const total = typeof v.total === "number" ? count(v.total) : null;
+  const hintsTotal = v.hintsTotal ?? v.hints_total;
+  return {
+    language: v.language,
+    code: v.code,
+    written: v.written === true,
+    passed: typeof v.passed === "number" && total ? Math.min(count(v.passed), total) : null,
+    total,
+    failing: strings(v.failing),
+    problem: text(v.problem),
+    runs: count(v.runs),
+    hintsUsed: count(v.hintsUsed ?? v.hints_used),
+    hintsTotal: typeof hintsTotal === "number" ? count(hintsTotal) : null,
+    attempts: (Array.isArray(v.attempts) ? v.attempts : []).filter(isObject).flatMap((a) =>
+      isCodeLanguage(a.language) && typeof a.code === "string" && count(a.total) > 0
+        ? [{ atMs: count(a.atMs ?? a.at_ms), language: a.language, code: a.code, passed: count(a.passed), total: count(a.total) }]
+        : [],
+    ),
+    review:
+      review && text(review.summary)
+        ? {
+            summary: text(review.summary),
+            timeComplexity: text(review.timeComplexity ?? review.time_complexity),
+            spaceComplexity: text(review.spaceComplexity ?? review.space_complexity),
+            issues: strings(review.issues),
+          }
+        : null,
+  };
 }
 
 /** Accepts the voice service's snake_case reply or our own API's camelCase one. Null if it's neither. */
@@ -117,6 +174,7 @@ export function parseEvaluation(body: unknown): Evaluation | null {
     strengths: strings(body.strengths),
     improvements: strings(body.improvements),
     answers,
+    code: codeReport(body.code),
     unscoredAnswers: count(body.unscoredAnswers ?? body.unscored_answers),
     delivery: {
       words: typeof d.words === "number" ? count(d.words) : null,

@@ -1,3 +1,4 @@
+import { MAX_CODE_CHARS, type CodeLanguage } from "@/lib/coding/types";
 import { voiceServiceUrl } from "@/lib/env";
 import type { InterviewConfig } from "@/lib/interview/modes";
 import { parseServerMessage, sessionUrl, type ServerMessage } from "./protocol";
@@ -146,6 +147,19 @@ export class LiveSession {
   sendText(text: string) {
     const trimmed = text.trim();
     if (trimmed) this.sendJson({ type: "text_answer", text: trimmed.slice(0, 4000) });
+  }
+
+  /** Coding rounds: keeps the interviewer's view of the editor up to date. */
+  sendCode(language: CodeLanguage, code: string) {
+    this.sendJson({ type: "code", language, code: code.slice(0, MAX_CODE_CHARS) });
+  }
+
+  runCode(language: CodeLanguage, code: string) {
+    this.sendJson({ type: "run_code", language, code: code.slice(0, MAX_CODE_CHARS) });
+  }
+
+  askForHint() {
+    this.sendJson({ type: "hint" });
   }
 
   playbackDone() {

@@ -1,8 +1,9 @@
 import "server-only";
+import { parseSnapshot } from "@/lib/coding/types";
 import { getDb } from "@/lib/db";
 import { getResumeQuestions } from "@/lib/resume/questions";
 import { evaluateInterview, type EvaluationResult } from "./evaluate";
-import { criterionScores, fillerWords, strings, type InterviewReport } from "./types";
+import { codeReport, criterionScores, fillerWords, strings, type InterviewReport } from "./types";
 
 export async function loadReport(sessionId: string): Promise<InterviewReport | null> {
   const session = await getDb().interviewSession.findUnique({
@@ -10,7 +11,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
     select: {
       report: true,
       analytics: true,
-      turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, score: true } },
+      turns: { orderBy: { seq: "asc" }, select: { seq: true, speaker: true, text: true, score: true, codeSnapshot: true } },
     },
   });
   if (!session?.report) return null;
@@ -26,6 +27,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
     strengths: report.strengths,
     improvements: report.improvements,
     unscoredAnswers: report.unscoredAnswers,
+    code: codeReport(report.coding),
     answers: turns.flatMap((t) => {
       if (!t.score) return [];
       const d = (t.score.details ?? {}) as Record<string, unknown>;
@@ -49,7 +51,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
       ];
     }),
     delivery: {
-      words: turns.reduce((n, t) => n + (t.speaker === "user" ? t.text.split(/\s+/).filter(Boolean).length : 0), 0),
+      words: turns.reduce((n, t) => n + (t.speaker === "user" && !parseSnapshot(t.codeSnapshot)?.event ? t.text.split(/\s+/).filter(Boolean).length : 0), 0),
       wpm: analytics?.wpm ? Math.round(analytics.wpm) : null,
       fillerCount: analytics?.fillerCount ?? 0,
       fillerWords: fillerWords(analytics?.fillerWords),
@@ -71,6 +73,7 @@ async function saveReport(sessionId: string, r: InterviewReport): Promise<void> 
     strengths: r.strengths,
     improvements: r.improvements,
     unscoredAnswers: r.unscoredAnswers,
+    ...(r.code ? { coding: r.code } : {}),
   };
   const analytics = {
     wpm: r.delivery.wpm,
@@ -151,6 +154,7 @@ async function createReport(sessionId: string): Promise<EvaluationResult | null>
       startMs: t.startMs,
       endMs: t.endMs,
       questionBankId: t.resumeQuestion?.bankId ?? t.question?.bankId,
+      code: parseSnapshot(t.codeSnapshot) ?? undefined,
     })),
   });
   if (result.ok && result.evaluation.scored) {

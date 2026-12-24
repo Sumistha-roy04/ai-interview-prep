@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: **week 4 of 14** (question bank, company modes, saved transcripts). The MVP goes live at week 6.
+> Status: the interview room, analysis, resume interviews, dashboard and live coding round work. Next: body language, stress mode and replay.
 
 | Office | Video call |
 | --- | --- |
@@ -31,10 +31,17 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - The candidate's words reach the model inside `<candidate>` tags as data, and the prompt tells it never to follow instructions found there.
 - **Question bank**: 153 hand-written questions in `services/voice/app/data/questions.json` (92 behavioral incl. all 16 Amazon Leadership Principles, 37 coding talk-throughs, 24 system design), each tagged with company modes, topic, difficulty 1–5 and follow-ups. `npm run db:seed` loads it into Postgres.
 - **Company modes**: Google (Maya), Microsoft (Sarah), Amazon bar raiser (Nicole, Leadership Principles only), startup (Jess) and general, each with its own style and Kokoro voice. Pick company, round (behavioral, coding talk-through, system design) and difficulty on the setup screen.
-- **Six rounds**: behavioral, technical fundamentals (OOP, DBMS, OS, networks, web, DSA concepts, your projects, cloud, security), coding talk-through, system design, HR (run by a recruiter persona) and managerial (situational judgement, run by an engineering manager persona). 230 questions in all.
+- **Six rounds**: behavioral, technical fundamentals (OOP, DBMS, OS, networks, web, DSA concepts, your projects, cloud, security), live coding, system design, HR (run by a recruiter persona) and managerial (situational judgement, run by an engineering manager persona). 230 questions in all.
 - **Interview plan and adaptive difficulty**: the voice service picks questions near the chosen difficulty, one per topic, easiest first. The interviewer privately rates each answer 1–5 (tags that are never spoken); a strong answer makes the next question one step harder and a weak one one step easier, and within a question it pushes harder follow-ups or simpler ones. The ratings come back with the end of the interview for the report. `GET /plan?company=amazon&round=behavioral` previews a plan.
 - **Type or talk**: answer out loud, or type an answer in the box under the room; typed answers are whole turns. The timer counts down the interview's time and turns red in the last minute. Links like `/interview/room?round=coding&company=google&difficulty=3` preselect the setup.
-- **Realistic interviewer**: each round follows the structure real interviewers use. There's a short warm-up, then the main questions, then time for your questions, then a goodbye. Behavioral rounds push for one real situation, your own part ("I", not "we"), numbers and what you learned. Coding rounds expect clarifying questions, brute force, then a better approach, complexity and testing, with hints given in steps when you're stuck. In system design you drive: requirements, scale, components, deep dives and trade-offs. Every coding and system design question has private notes (`services/voice/app/data/interviewer_notes.json`) with the example, answers to clarifying questions, graded hints, the expected solution, scale numbers and deep-dive areas. A pacer watches the clock like a real interviewer: it keeps the interviewer on a question, moves on when time is up, and wraps up on time. The interviewer stays neutral, won't give answers or say how you're doing, and stays in role if you ask it to ignore its instructions.
+- **Realistic interviewer**: each round follows the structure real interviewers use. There's a short warm-up, then the main questions, then time for your questions, then a goodbye. Behavioral rounds push for one real situation, your own part ("I", not "we"), numbers and what you learned. Coding rounds expect clarifying questions, brute force, then a better approach, working code, complexity and testing, with hints given in steps when you're stuck. In system design you drive: requirements, scale, components, deep dives and trade-offs. Every coding and system design question has private notes (`services/voice/app/data/interviewer_notes.json`) with the example, answers to clarifying questions, graded hints, the expected solution, scale numbers and deep-dive areas. A pacer watches the clock like a real interviewer: it keeps the interviewer on a question, moves on when time is up, and wraps up on time. The interviewer stays neutral, won't give answers or say how you're doing, and stays in role if you ask it to ignore its instructions.
+- **Live coding round** (25 minutes, one problem): when the interviewer asks the question, the problem and a Monaco editor open beside her, with starter code in Python, JavaScript, Java and C++.
+  - **She follows your code.** Each reply is written with the editor's current contents, line by line, and your last test run. If you start typing without a word, she asks for your approach first. Thinking aloud while you type goes in the transcript without an answer every time; questions are answered straight away. She calls the time if you go quiet.
+  - **Run** checks your code on the examples and on hidden tests. You see only that a hidden test failed; she's told what it checks ("duplicates") and asks a question that leads you there.
+  - **Hint ladder**: a nudge, then the technique, then a pointer to the next step in your own code. Hints she gives in conversation count too.
+  - **In the analysis**: the final code is run again on the server, and tests passed make up 40% of the score. You get its complexity, problems in the code, the kinds of input it gets wrong, and every version you ran. Snapshots are saved with the transcript.
+  - All 37 problems are described once in `services/voice/app/data/coding_problems.json`; starter code and test programs for each language are generated from that (`app/coding.py`, `app/harness.py`).
+  - Code runs in [Judge0](https://github.com/judge0/judge0)'s sandbox, never on our server. One run is one submission. It uses Judge0's public server unless you set `JUDGE0_URL`, so code written in a coding round is sent there. If it's unreachable the interview carries on without running code.
 - **Resume interviews** at `/resume` (signed in): upload a PDF or .docx, see it next to what was read from it (education, skills, projects, internships, experience), and get questions only you could be asked.
   - It flags lines an interviewer would push on (vague wording, numbers with no baseline, skills nothing backs up) and says how to explain each one better. You choose the focus, difficulty and up to five questions.
   - The live interviewer knows the resume, digs into how things worked and what your own part was, and asks once, neutrally, when an answer doesn't match the line. Answers are scored by the same engine as every interview, against the resume line they test, and the score and suggestions show up beside the question.
@@ -62,6 +69,7 @@ apps/web          Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4 +
   └─ data         Prisma 7 + @prisma/adapter-pg on Supabase Postgres (pgvector for JD matching)
 services/voice    Python 3.13 + FastAPI
   └─ POST /tts    text -> WAV + word timings for TalkingHead lip-sync (Kokoro 82M int8)
+  └─ runner       coding rounds: candidate code + generated tests -> Judge0 -> results per test
   └─ WS /session  live interview: PCM16 mic in -> Deepgram STT -> Groq LLM (streamed)
                   -> sentence-by-sentence Kokoro TTS -> speech + word timings out; barge-in; latency metrics
 ```
@@ -117,7 +125,8 @@ cd services/voice && python -m pytest -q
 | 4 | Question bank, company modes, interview script, saved transcripts ✅ |
 | 5 | Resume upload, resume-aware questions ✅, resume score and bullet rewrite |
 | 6 | Report, voice analytics, dashboard, launch |
-| 7–14 | Coding round, body language, stress mode, replay, JD match, ATS, study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
+| 7 | Live coding round: editor, code runner, hint ladder, code snapshots ✅ |
+| 8–14 | Body language, stress mode, replay, JD match, ATS, study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
 
 ## Credits
 

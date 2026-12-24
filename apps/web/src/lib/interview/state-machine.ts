@@ -6,6 +6,8 @@
  *   listening ──USER_START──▶ listening (userSpeaking = true, avatar nods)
  *   listening ──USER_STOP──▶ thinking          (only after the user actually said something)
  *   thinking ──REPLY_READY──▶ speaking
+ *   listening ──REPLY_READY──▶ speaking        (the interviewer speaks up unprompted: a hint, a time check)
+ *   listening ──USER_PAUSE──▶ listening        (thinking aloud while coding; no reply is coming)
  *   speaking ──USER_START (barge-in)──▶ listening
  *   any ──END──▶ ended
  *
@@ -18,6 +20,7 @@ export type InterviewEvent =
   | { type: "SPEECH_END" }
   | { type: "USER_START" }
   | { type: "USER_STOP" }
+  | { type: "USER_PAUSE" }
   | { type: "REPLY_READY" }
   | { type: "END" };
 
@@ -56,6 +59,8 @@ export function interviewReducer(m: InterviewMachine, e: InterviewEvent): Interv
 
     case "listening":
       if (e.type === "USER_START") return { ...m, userSpeaking: true, userHasAnswered: true };
+      if (e.type === "USER_PAUSE") return { ...m, userSpeaking: false, userHasAnswered: false };
+      if (e.type === "REPLY_READY") return { ...m, state: "speaking", turn: m.turn + 1, userSpeaking: false, interrupted: false };
       if (e.type === "USER_STOP")
         return m.userHasAnswered ? { ...m, state: "thinking", userSpeaking: false } : { ...m, userSpeaking: false };
       return m;

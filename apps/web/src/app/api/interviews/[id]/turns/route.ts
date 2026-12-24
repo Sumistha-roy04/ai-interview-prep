@@ -31,9 +31,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/interviews/
   const byResumeId = new Map(resumeQuestions.map((q) => [q.bankId, q.id]));
   const byBankId = new Map(questions.map((q) => [q.bankId, q.id]));
   const { count } = await db.turn.createMany({
-    data: turns.map(({ questionBankId, ...t }) => ({
+    data: turns.map(({ questionBankId, code, ...t }) => ({
       sessionId: id,
       ...t,
+      ...(code ? { codeSnapshot: code } : {}),
       questionId: questionBankId ? (byBankId.get(questionBankId) ?? null) : null,
       resumeQuestionId: questionBankId ? (byResumeId.get(questionBankId) ?? null) : null,
     })),

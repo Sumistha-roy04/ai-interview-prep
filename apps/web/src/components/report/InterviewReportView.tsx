@@ -5,6 +5,7 @@ import { ProgressBar, ScoreRing, Stat } from "@/components/ui/progress";
 import { CRITERIA, outOfTen, topicLabel, type AnswerEvaluation, type InterviewReport } from "@/lib/report/types";
 import { scoreTone, scoreWord } from "@/lib/score";
 import { cn } from "@/lib/utils";
+import { CodeSection } from "./CodeSection";
 
 /** The finished analysis: verdict and the first thing to fix, then every answer, then delivery. */
 export function InterviewReportView({ report }: { report: InterviewReport }) {
@@ -48,6 +49,8 @@ export function InterviewReportView({ report }: { report: InterviewReport }) {
           <Points title="Also work on" items={rest} className="text-base" />
         </div>
       )}
+
+      {report.code && <CodeSection code={report.code} />}
 
       <section aria-labelledby="answers" className="flex flex-col gap-3">
         <h2 id="answers" className="font-display text-xl font-semibold">

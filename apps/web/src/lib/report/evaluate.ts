@@ -35,6 +35,7 @@ export async function evaluateInterview(input: EvaluationInput): Promise<Evaluat
         start_ms: t.startMs,
         end_ms: t.endMs,
         question_id: t.questionBankId ?? null,
+        code: t.code ?? null,
       })),
     });
     if (res.status === 429) {

@@ -29,6 +29,13 @@ describe("interviewReducer", () => {
     expect(run(["JOIN", "SPEECH_END", "USER_START", "USER_STOP", "USER_START"]).state).toBe("listening");
   });
 
+  it("lets the interviewer speak up while the candidate is coding quietly", () => {
+    expect(run(["JOIN", "SPEECH_END", "REPLY_READY"])).toMatchObject({ state: "speaking", turn: 2 });
+    const aloud = run(["JOIN", "SPEECH_END", "USER_START", "USER_PAUSE"]);
+    expect(aloud).toMatchObject({ state: "listening", userSpeaking: false });
+    expect(run(["USER_STOP"], aloud).state).toBe("listening");
+  });
+
   it("ignores everything after END", () => {
     const ended = run(["JOIN", "END"]);
     expect(ended.state).toBe("ended");

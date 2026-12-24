@@ -59,3 +59,16 @@ describe("turn question ids", () => {
     expect(parseTurns({ turns: [{ ...base, questionBankId: "DROP TABLE" }] })).toBeNull();
   });
 });
+
+describe("code snapshots", () => {
+  const base = { seq: 1, speaker: "user", text: "Ran the code", startMs: 0, endMs: 10 };
+  const code = { language: "python", code: "x = 1", event: "run", tests: { passed: 2, total: 6 } };
+  it("keeps a valid snapshot and drops unknown fields", () => {
+    expect(parseTurns({ turns: [{ ...base, code: { ...code, extra: 1 } }] })?.[0].code).toEqual(code);
+    expect(parseTurns({ turns: [{ ...base, code: null }] })?.[0].code).toBeUndefined();
+  });
+  it.each([{ language: "cobol" }, { code: "a".repeat(8001) }, { tests: { passed: 7, total: 6 } }, { event: "x" }, { hint: { level: 0, total: 3 } }])(
+    "rejects %j",
+    (bad) => expect(parseTurns({ turns: [{ ...base, code: { ...code, ...bad } }] })).toBeNull(),
+  );
+});

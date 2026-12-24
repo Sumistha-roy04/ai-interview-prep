@@ -33,6 +33,20 @@ const reply = {
 };
 
 describe("parseEvaluation", () => {
+  it("reads the code of a live coding round the same way from the service and from storage", () => {
+    const code = {
+      language: "python", code: "x", written: true, passed: 4, total: 6, failing: ["zeros"], problem: "", runs: 2, hints_used: 1,
+      hints_total: 3, attempts: [{ at_ms: 5, language: "python", code: "y", passed: 1, total: 6 }, { language: "cobol" }],
+      review: { summary: "Fine.", time_complexity: "O(n)", space_complexity: "O(1)", issues: [] },
+    };
+    const first = parseEvaluation({ ...reply, code });
+    if (!first?.scored) throw new Error("expected a report");
+    expect(first.code).toMatchObject({ passed: 4, hintsUsed: 1, hintsTotal: 3, review: { timeComplexity: "O(n)" } });
+    expect(first.code?.attempts).toHaveLength(1);
+    expect(parseEvaluation(JSON.parse(JSON.stringify(first)))).toEqual(first);
+    expect(parseEvaluation(reply)).toMatchObject({ code: null });
+  });
+
   it("reads the voice service's reply and keeps scores in range", () => {
     const r = parseEvaluation(reply);
     if (!r?.scored) throw new Error("expected a report");

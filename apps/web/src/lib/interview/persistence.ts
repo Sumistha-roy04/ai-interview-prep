@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { parseSnapshot, type CodeSnapshot } from "@/lib/coding/types";
 
 /**
  * Saving interviews. A browser that creates a session gets a token = HMAC(secret, sessionId) and must
@@ -28,6 +29,8 @@ export type TurnInput = {
   startMs: number;
   endMs: number;
   questionBankId?: string;
+  /** Coding rounds: the editor when this turn happened. */
+  code?: CodeSnapshot;
 };
 
 /** Question bank ids: a two-letter round prefix, then the topic and a number (see questions.json). */
@@ -48,12 +51,18 @@ export function parseTurns(body: unknown): TurnInput[] | null {
   const out: TurnInput[] = [];
   for (const t of turns) {
     if (!t || typeof t !== "object") return null;
-    const { seq, speaker, text, startMs, endMs, questionBankId } = t as Record<string, unknown>;
+    const { seq, speaker, text, startMs, endMs, questionBankId, code } = t as Record<string, unknown>;
     if (!isInt(seq, 1, MAX_SEQ) || (speaker !== "ai" && speaker !== "user")) return null;
     if (typeof text !== "string" || !text.trim() || text.length > MAX_TURN_CHARS) return null;
     if (!isInt(startMs, 0, MAX_MS) || !isInt(endMs, 0, MAX_MS) || endMs < startMs) return null;
     if (questionBankId !== undefined && questionBankId !== null && (typeof questionBankId !== "string" || !BANK_ID.test(questionBankId))) return null;
-    out.push({ seq, speaker, text: text.trim(), startMs, endMs, ...(questionBankId ? { questionBankId } : {}) });
+    const snapshot = code === undefined || code === null ? undefined : parseSnapshot(code);
+    if (snapshot === null) return null;
+    out.push({
+      seq, speaker, text: text.trim(), startMs, endMs,
+      ...(questionBankId ? { questionBankId } : {}),
+      ...(snapshot ? { code: snapshot } : {}),
+    });
   }
   return out;
 }

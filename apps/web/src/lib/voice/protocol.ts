@@ -1,3 +1,5 @@
+import type { CodingProblem, RunResult } from "@/lib/coding/types";
+
 /** Messages the voice service sends over /session (see services/voice/app/session.py). */
 export type SpeechMessage = {
   type: "speech";
@@ -36,7 +38,12 @@ export type ServerMessage =
   | { type: "user_start" }
   | { type: "transcript"; final: boolean; text: string }
   /** `cut_in`: the turn ended because the interviewer interrupted, not because the candidate finished. */
-  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean; question_id?: string | null }
+  /** `hold`: they were thinking aloud while typing, so no reply is coming yet. */
+  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean; hold?: boolean; question_id?: string | null }
+  /** Coding rounds: the problem for the editor, a finished run, and a rung of the hint ladder used. */
+  | ({ type: "problem" } & CodingProblem)
+  | ({ type: "run_result" } & RunResult)
+  | { type: "hint"; level: number; total: number }
   | { type: "interrupt" }
   | TurnMetrics
   /** `ratings`: the interviewer's private 1-5 rating of each main question, for the report. */

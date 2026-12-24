@@ -10,7 +10,7 @@ export const COMPANY_MODES = [
 export const ROUNDS = [
   { id: "behavioral", label: "Behavioral", blurb: "3 real-situation questions with follow-ups" },
   { id: "technical", label: "Technical (CS fundamentals)", blurb: "4 questions on OOP, DBMS, OS, networks and your projects" },
-  { id: "coding", label: "Coding (talk-through)", blurb: "1 problem in depth, explain your approach out loud" },
+  { id: "coding", label: "Coding (live editor)", blurb: "1 problem in depth: explain your approach, then write and run the code" },
   { id: "system_design", label: "System design", blurb: "1 design problem, in depth" },
   { id: "hr", label: "HR", blurb: "4 questions on you, your motivation and fit" },
   { id: "managerial", label: "Managerial", blurb: "3 situations that test judgement and ownership" },
@@ -18,6 +18,9 @@ export const ROUNDS = [
 
 /** Rounds that test technical skill, as opposed to communication, judgement and fit. */
 export const TECHNICAL_ROUNDS: readonly RoundType[] = ["technical", "coding", "system_design"];
+
+/** Mirrors interview_minutes and coding_interview_minutes in services/voice/app/config.py. */
+export const roundMinutes = (round: RoundType): number => (round === "coding" ? 25 : 10);
 
 export type CompanyMode = (typeof COMPANY_MODES)[number]["id"];
 /** A resume interview isn't in ROUNDS: it needs questions from an uploaded resume, so it starts from /resume. */

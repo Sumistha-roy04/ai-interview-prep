@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { languageLabel, type CodeSnapshot } from "@/lib/coding/types";
 import { cn } from "@/lib/utils";
 
 export type TranscriptLine = {
@@ -8,6 +9,8 @@ export type TranscriptLine = {
   text: string;
   /** On an interviewer line: they interrupted. On yours: you were interrupted. */
   cutIn?: boolean;
+  /** Something that happened in the editor, with the code as it was. */
+  snapshot?: CodeSnapshot;
 };
 
 /** The conversation so far, newest at the bottom. `footer` stays pinned under it. */
@@ -51,6 +54,12 @@ export function TranscriptPanel({
             <li key={i} className="animate-rise">
               <Speaker name={line.who === "ai" ? interviewer : "You"} ai={line.who === "ai"} note={line.who === "ai" && line.cutIn ? "cut in" : undefined} />
               {line.text}
+              {line.snapshot && (
+                <details className="mt-1">
+                  <summary className="w-fit text-link">{languageLabel(line.snapshot.language)} code at this point</summary>
+                  <pre className="mt-1.5 max-h-56 overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">{line.snapshot.code}</pre>
+                </details>
+              )}
               {line.who === "you" && line.cutIn && " …"}
             </li>
           ))}

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Segmented, Select } from "@/components/ui/form";
-import { COMPANY_MODES, ROUNDS, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
+import { COMPANY_MODES, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
 import { portraitFor } from "./interviewer-cast";
 import type { ScenePreset } from "./InterviewerAvatar";
 
@@ -120,7 +120,7 @@ export function SetupPanel({
           {joining ? "Connecting…" : ready ? "Join interview" : `${interviewerFor(config.company)} is on the way…`}
         </Button>
         <p className="text-sm text-muted-foreground">
-          Takes about 10 minutes. Answer out loud, with headphones if you can, or type. Your camera stays on this device; only the
+          Takes about {roundMinutes(config.round)} minutes. Answer out loud, with headphones if you can, or type. Your camera stays on this device; only the
           text transcript is saved.
         </p>
       </div>
