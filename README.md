@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan, system design whiteboard, resume score, resume builder and share card work. Next: Hindi interviews.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check, study plan, system design whiteboard, resume score, resume builder, share card and Hindi interviews work. Next: a mock room for two people.
 
 | Office | Video call |
 | --- | --- |
@@ -48,6 +48,11 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - **She looks at it too.** After a real change and a pause, a picture of the board goes to a vision model (`qwen/qwen3.8-27b` on Groq), which reads handwriting and layout and notes what to press on: a bottleneck at the question's scale, a single point of failure, an unexplained choice. At most 8 looks an interview, 45 seconds apart, to fit the free tier. If a look fails, the interview carries on from the list of boxes and arrows.
   - If you draw without a word, she asks for the plan. If you stop and go quiet, she asks about something on the board, but silence after her own question is left alone.
   - **In the analysis**: your final drawing, what holds up, and where it would break. What you drew during each answer counts with what you said.
+- **Hindi interviews**: choose हिन्दी on the setup screen (or add `&language=hi` to a link), in any round and with every option above.
+  - The interviewer speaks everyday Hindi with technical words in English, the way tech interviews in India are held. Answer in Hindi, English or a mix.
+  - Deepgram listens in its multilingual mode (`DEEPGRAM_HINDI_LANGUAGE`). Kokoro's Hindi voices speak, and each word is pronounced by the script it's written in: "आपने hash map क्यों चुना?" has a Hindi sentence with an English "hash map" in it.
+  - Lip-sync reads Devanagari directly (`src/lib/speech/hindi.ts`), and captions and transcripts are in Devanagari.
+  - Feedback is written in English, with the sample answers in Hindi. Mixing languages never costs marks. What changes from English is in one place, `services/voice/app/hindi.py`.
 - **Stress mode**: choose "Stress" on the setup screen (or add `&persona=stress` to a link), in any round.
   - She interrupts more readily, cuts long answers short after about 50 seconds, doubts what you say even when it's right, and stops smiling and nodding. What she presses on changes with every reply (`services/voice/app/stress.py`), so it doesn't turn into one repeated trick.
   - The pressure is on the answers, never on you: no insults and nothing personal. She eases off if you ask, and says at the end that it was part of the format.
@@ -162,7 +167,8 @@ cd services/voice && python -m pytest -q
 | 10 | Readiness per company, study plan with daily tasks ✅ |
 | 11 | System design whiteboard ✅ |
 | 12 | Resume builder with PDF export, share card ✅ |
-| 13–14 | Hindi, peer mode, hardening |
+| 13 | Hindi interviews ✅, mock room for two people |
+| 14 | Hardening |
 
 ## Credits
 

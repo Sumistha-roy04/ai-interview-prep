@@ -20,6 +20,7 @@ import soundfile as sf
 from .timing import WordTimings, estimate_word_timings, split_sentences
 
 log = logging.getLogger(__name__)
+logging.getLogger("phonemizer").setLevel(logging.ERROR)  # warns about every sentence that has English words in it
 
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO_FILES = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
