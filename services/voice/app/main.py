@@ -19,6 +19,7 @@ from .hindi import DEFAULT_VOICE as HINDI_VOICE, LANGUAGES as SPOKEN_LANGUAGES
 from .jd import router as jd_router
 from .llm import GroqLLM
 from .llm_json import QuotaExhausted
+from .peer import build_router as build_peer_router
 from .plans import plans
 from .question_bank import build_plan
 from .resume import router as resume_router
@@ -164,6 +165,9 @@ def make_judge():
 def make_runner():
     return Judge0(settings.judge0_url, settings.judge0_api_key) if settings.judge0_url else None
 
+
+# Looked up on each call, so tests can put stand-ins in their place.
+app.include_router(build_peer_router(lambda language: make_stt(language), lambda: make_runner()))
 
 MAX_FRAME_BYTES = 64_000  # ~2 s of 16 kHz PCM16; anything bigger is not a mic frame
 
