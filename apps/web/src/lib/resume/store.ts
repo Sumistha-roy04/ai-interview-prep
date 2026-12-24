@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { voiceService } from "@/lib/voice/service";
 import { MAX_INTERVIEW_QUESTIONS, type QuestionView, type ResumeProfile } from "./types";
 
-export const MAX_RESUMES = 10;
 export const MAX_QUESTIONS = 60; // per resume, and per job matched with a resume
 
 const json = (error: string, status: number, headers?: HeadersInit) => Response.json({ error }, { status, headers });

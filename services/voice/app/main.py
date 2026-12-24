@@ -20,6 +20,7 @@ from .llm_json import QuotaExhausted
 from .plans import plans
 from .question_bank import build_plan
 from .resume import router as resume_router
+from .resume_review import router as review_router
 from .runner import Judge0
 from .service_auth import require_service
 from .session import InterviewSession
@@ -50,6 +51,7 @@ app.add_middleware(
 )
 
 app.include_router(resume_router)
+app.include_router(review_router)
 app.include_router(jd_router)
 
 _provider: TtsProvider | None = None

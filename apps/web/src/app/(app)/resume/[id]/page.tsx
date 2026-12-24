@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ScanText } from "lucide-react";
+import { Gauge, ScanText } from "lucide-react";
+import { StartDraft } from "@/components/builder/StartDraft";
 import { DeleteButton, ReadResumeButton } from "@/components/resume/ResumeActions";
 import { ProfileView, WeakLines } from "@/components/resume/ProfileView";
 import { QuestionStudio } from "@/components/resume/QuestionStudio";
@@ -32,6 +33,14 @@ async function Resume({ params }: { params: PageProps<"/resume/[id]">["params"] 
         description={truncated ? "This resume is long, so only about the first two pages were read." : undefined}
         actions={
           <>
+            {profile && (
+              <>
+                <Link href={`/resume/${resume.id}/review`} className={buttonVariants({ variant: "outline" })}>
+                  <Gauge aria-hidden /> Score and rewrite
+                </Link>
+                <StartDraft resumeId={resume.id} label="Edit in the builder" />
+              </>
+            )}
             <Link href={`/resume/${resume.id}/ats`} className={buttonVariants({ variant: "outline" })}>
               <ScanText aria-hidden /> ATS check
             </Link>

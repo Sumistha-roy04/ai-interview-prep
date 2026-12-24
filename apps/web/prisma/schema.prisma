@@ -65,6 +65,7 @@ model User {
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   resumes          Resume[]
+  resumeDrafts     ResumeDraft[]
   jobDescriptions  JobDescription[]
   sessions         InterviewSession[]
   studyPlan        StudyPlan?
@@ -91,6 +92,7 @@ model Resume {
   file        ResumeFile?
   questions   ResumeQuestion[]
   reviews     ResumeReview[]
+  drafts      ResumeDraft[]
   jdMatches   JdMatch[]
   sessions    InterviewSession[]
 
@@ -136,13 +138,31 @@ model ResumeQuestion {
   @@map("resume_questions")
 }
 
+/// A resume being written in the builder. The PDF is made from `content` when it's asked for.
+model ResumeDraft {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  resumeId    String?  @map("resume_id") @db.Uuid // the upload it started from
+  title       String
+  content     Json     // Draft in lib/builder/draft.ts
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume      Resume?  @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([resumeId])
+  @@map("resume_drafts")
+}
+
 model ResumeReview {
   id                String   @id @default(uuid()) @db.Uuid
   resumeId          String   @map("resume_id") @db.Uuid
   overallScore      Int      @map("overall_score")
-  sectionScores     Json     @map("section_scores")
-  suggestions       Json
-  rewrittenBullets  Json?    @map("rewritten_bullets")
+  sectionScores     Json     @map("section_scores") // criteria and sections, see lib/resume/review.ts
+  suggestions       Json     // ReviewFix[]
+  rewrittenBullets  Json?    @map("rewritten_bullets") // ReviewedLine[], every line with its rating
   model             String
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
 
@@ -311,6 +331,8 @@ model Report {
   readinessByCompany   Json?    @map("readiness_by_company")
   shareSlug            String?  @unique @map("share_slug")
   isPublic             Boolean  @default(false) @map("is_public")
+  shareName            String?  @map("share_name") // shown on the public card; null leaves the name out
+  shareStrengths       Boolean  @default(false) @map("share_strengths")
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   session              InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
