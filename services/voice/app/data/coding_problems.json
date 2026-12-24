@@ -1,0 +1,284 @@
+{
+ "version": 1,
+ "problems": {
+  "co-arrays-hashing-1": {"name": "two_sum", "params": [["nums", "int[]"], ["target", "int"]], "returns": "int[]", "compare": "unordered", "tests": [
+    {"args": [[2, 7, 11, 15], 9], "expect": [0, 1], "sample": true},
+    {"args": [[3, 2, 4], 6], "expect": [1, 2], "sample": true},
+    {"args": [[3, 3], 6], "expect": [0, 1], "label": "the same value twice"},
+    {"args": [[-1, -2, -3, -4, -5], -8], "expect": [2, 4], "label": "negative numbers"},
+    {"args": [[0, 4, 3, 0], 0], "expect": [0, 3], "label": "zeros"},
+    {"args": [[5, 75, 25, 1, 9], 100], "expect": [1, 2], "label": "pair in the middle"}
+  ]},
+  "co-arrays-hashing-2": {"name": "group_anagrams", "params": [["words", "str[]"]], "returns": "str[][]", "compare": "groups", "tests": [
+    {"args": [["eat", "tea", "tan", "ate", "nat", "bat"]], "expect": [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]], "sample": true},
+    {"args": [["a"]], "expect": [["a"]], "sample": true},
+    {"args": [[""]], "expect": [[""]], "label": "an empty word"},
+    {"args": [[]], "expect": [], "label": "no words"},
+    {"args": [["ab", "ba", "ab"]], "expect": [["ab", "ba", "ab"]], "label": "repeated words"},
+    {"args": [["aab", "abb", "bba"]], "expect": [["aab"], ["abb", "bba"]], "label": "same letters, different counts"}
+  ]},
+  "co-arrays-hashing-3": {"name": "longest_consecutive", "params": [["nums", "int[]"]], "returns": "int", "tests": [
+    {"args": [[100, 4, 200, 1, 3, 2]], "expect": 4, "sample": true},
+    {"args": [[0, 3, 7, 2, 5, 8, 4, 6, 0, 1]], "expect": 9, "sample": true},
+    {"args": [[]], "expect": 0, "label": "empty array"},
+    {"args": [[1, 2, 0, 1]], "expect": 3, "label": "duplicates"},
+    {"args": [[-2, -1, 0, 1]], "expect": 4, "label": "negative numbers"},
+    {"args": [[10]], "expect": 1, "label": "one element"}
+  ]},
+  "co-arrays-hashing-4": {"name": "top_k_frequent", "params": [["nums", "int[]"], ["k", "int"]], "returns": "int[]", "compare": "unordered", "tests": [
+    {"args": [[1, 1, 1, 2, 2, 3], 2], "expect": [1, 2], "sample": true},
+    {"args": [[1], 1], "expect": [1], "sample": true},
+    {"args": [[4, 4, 4, 6, 6, 5], 1], "expect": [4], "label": "k is one"},
+    {"args": [[-1, -1, 2], 1], "expect": [-1], "label": "negative numbers"},
+    {"args": [[3, 1, 2], 3], "expect": [1, 2, 3], "label": "k equals the number of distinct values"}
+  ]},
+  "co-arrays-hashing-5": {"name": "product_except_self", "params": [["nums", "int[]"]], "returns": "int[]", "tests": [
+    {"args": [[1, 2, 3, 4]], "expect": [24, 12, 8, 6], "sample": true},
+    {"args": [[2, 3]], "expect": [3, 2], "sample": true},
+    {"args": [[-1, 1, 0, -3, 3]], "expect": [0, 0, 9, 0, 0], "label": "one zero"},
+    {"args": [[0, 4, 0]], "expect": [0, 0, 0], "label": "two zeros"},
+    {"args": [[-1, -2, -3]], "expect": [6, 3, 2], "label": "negative numbers"}
+  ]},
+  "co-two-pointers-1": {"name": "is_palindrome", "params": [["s", "str"]], "returns": "bool", "tests": [
+    {"args": ["A man, a plan, a canal: Panama"], "expect": true, "sample": true},
+    {"args": ["race a car"], "expect": false, "sample": true},
+    {"args": [""], "expect": true, "label": "empty string"},
+    {"args": [".,"], "expect": true, "label": "only punctuation"},
+    {"args": ["0P"], "expect": false, "label": "digits and letters"},
+    {"args": ["No lemon, no melon"], "expect": true, "label": "mixed case and spaces"}
+  ]},
+  "co-two-pointers-2": {"name": "max_area", "params": [["heights", "int[]"]], "returns": "int", "tests": [
+    {"args": [[1, 8, 6, 2, 5, 4, 8, 3, 7]], "expect": 49, "sample": true},
+    {"args": [[1, 1]], "expect": 1, "sample": true},
+    {"args": [[4, 3, 2, 1, 4]], "expect": 16, "label": "tallest lines at the ends"},
+    {"args": [[1, 2, 1]], "expect": 2, "label": "three lines"},
+    {"args": [[1, 2, 4, 3]], "expect": 4, "label": "best pair is inside"},
+    {"args": [[0, 0]], "expect": 0, "label": "zero heights"}
+  ]},
+  "co-two-pointers-3": {"name": "three_sum", "params": [["nums", "int[]"]], "returns": "int[][]", "compare": "groups", "tests": [
+    {"args": [[-1, 0, 1, 2, -1, -4]], "expect": [[-1, -1, 2], [-1, 0, 1]], "sample": true},
+    {"args": [[0, 1, 1]], "expect": [], "sample": true},
+    {"args": [[0, 0, 0, 0]], "expect": [[0, 0, 0]], "label": "many zeros"},
+    {"args": [[]], "expect": [], "label": "empty array"},
+    {"args": [[-2, 0, 0, 2, 2]], "expect": [[-2, 0, 2]], "label": "duplicate triplets"},
+    {"args": [[3, -2, 1, 0]], "expect": [], "label": "no triplet"}
+  ]},
+  "co-sliding-window-1": {"name": "length_of_longest_substring", "params": [["s", "str"]], "returns": "int", "tests": [
+    {"args": ["abcabcbb"], "expect": 3, "sample": true},
+    {"args": ["bbbbb"], "expect": 1, "sample": true},
+    {"args": [""], "expect": 0, "label": "empty string"},
+    {"args": ["abba"], "expect": 2, "label": "the repeat is behind the window"},
+    {"args": ["a b!a"], "expect": 4, "label": "spaces and symbols"},
+    {"args": ["pwwkew"], "expect": 3, "label": "repeat in the middle"}
+  ]},
+  "co-sliding-window-2": {"name": "min_window", "params": [["s", "str"], ["t", "str"]], "returns": "str", "tests": [
+    {"args": ["ADOBECODEBANC", "ABC"], "expect": "BANC", "sample": true},
+    {"args": ["a", "a"], "expect": "a", "sample": true},
+    {"args": ["a", "aa"], "expect": "", "label": "t needs a letter twice"},
+    {"args": ["aaflslflsldkalskaaa", "aaa"], "expect": "aaa", "label": "repeated letters in t"},
+    {"args": ["abc", "d"], "expect": "", "label": "no window"},
+    {"args": ["aB", "b"], "expect": "", "label": "case matters"}
+  ]},
+  "co-sliding-window-3": {"name": "max_profit", "params": [["prices", "int[]"]], "returns": "int", "tests": [
+    {"args": [[7, 1, 5, 3, 6, 4]], "expect": 5, "sample": true},
+    {"args": [[7, 6, 4, 3, 1]], "expect": 0, "sample": true},
+    {"args": [[5]], "expect": 0, "label": "one day"},
+    {"args": [[2, 4, 1]], "expect": 2, "label": "the lowest price comes last"},
+    {"args": [[3, 3, 3]], "expect": 0, "label": "flat prices"},
+    {"args": [[2, 1, 2, 1, 0, 1, 2]], "expect": 2, "label": "several lows"}
+  ]},
+  "co-stack-1": {"name": "is_balanced", "params": [["s", "str"]], "returns": "bool", "tests": [
+    {"args": ["([])"], "expect": true, "sample": true},
+    {"args": ["(]"], "expect": false, "sample": true},
+    {"args": [""], "expect": true, "label": "empty string"},
+    {"args": ["]"], "expect": false, "label": "starts with a closer"},
+    {"args": ["(("], "expect": false, "label": "never closed"},
+    {"args": ["([)]"], "expect": false, "label": "wrong order"},
+    {"args": ["()[]{}"], "expect": true, "label": "side by side"}
+  ]},
+  "co-stack-2": {"class": "MinStack", "ctor": [], "methods": [["push", [["val", "int"]], "void"], ["pop", [], "void"], ["top", [], "int"], ["get_min", [], "int"]], "tests": [
+    {"ctor": [], "ops": [["push", -2], ["push", 0], ["push", -3], ["get_min"], ["pop"], ["top"], ["get_min"]], "expect": [null, null, null, -3, null, 0, -2], "sample": true},
+    {"ctor": [], "ops": [["push", 1], ["push", 1], ["pop"], ["get_min"]], "expect": [null, null, null, 1], "label": "the minimum pushed twice"},
+    {"ctor": [], "ops": [["push", 3], ["push", 5], ["get_min"], ["pop"], ["get_min"]], "expect": [null, null, 3, null, 3], "label": "larger values on top"},
+    {"ctor": [], "ops": [["push", 2], ["pop"], ["push", 7], ["get_min"], ["top"]], "expect": [null, null, null, 7, 7], "label": "emptied and reused"}
+  ]},
+  "co-stack-3": {"name": "daily_temperatures", "params": [["temps", "int[]"]], "returns": "int[]", "tests": [
+    {"args": [[73, 74, 75, 71, 69, 72, 76, 73]], "expect": [1, 1, 4, 2, 1, 1, 0, 0], "sample": true},
+    {"args": [[30, 40, 50, 60]], "expect": [1, 1, 1, 0], "sample": true},
+    {"args": [[90, 80, 70]], "expect": [0, 0, 0], "label": "always colder"},
+    {"args": [[50]], "expect": [0], "label": "one day"},
+    {"args": [[70, 70, 71]], "expect": [2, 1, 0], "label": "equal temperatures"}
+  ]},
+  "co-binary-search-1": {"name": "search", "params": [["nums", "int[]"], ["target", "int"]], "returns": "int", "tests": [
+    {"args": [[4, 5, 6, 7, 0, 1, 2], 0], "expect": 4, "sample": true},
+    {"args": [[4, 5, 6, 7, 0, 1, 2], 3], "expect": -1, "sample": true},
+    {"args": [[1], 0], "expect": -1, "label": "one element, absent"},
+    {"args": [[1, 3], 3], "expect": 1, "label": "not rotated"},
+    {"args": [[3, 1], 1], "expect": 1, "label": "two elements"},
+    {"args": [[5, 1, 3], 5], "expect": 0, "label": "target is first"},
+    {"args": [[6, 7, 1, 2, 3, 4, 5], 6], "expect": 0, "label": "target in the short half"}
+  ]},
+  "co-binary-search-2": {"name": "min_eating_speed", "params": [["piles", "int[]"], ["h", "int"]], "returns": "int", "tests": [
+    {"args": [[3, 6, 7, 11], 8], "expect": 4, "sample": true},
+    {"args": [[30, 11, 23, 4, 20], 5], "expect": 30, "sample": true},
+    {"args": [[30, 11, 23, 4, 20], 6], "expect": 23, "label": "one spare hour"},
+    {"args": [[1], 10], "expect": 1, "label": "far more time than needed"},
+    {"args": [[1000000000], 2], "expect": 500000000, "label": "very large pile"},
+    {"args": [[2, 2], 2], "expect": 2, "label": "no spare hours"}
+  ]},
+  "co-linked-list-1": {"name": "reverse_list", "params": [["head", "list"]], "returns": "list", "tests": [
+    {"args": [[1, 2, 3, 4, 5]], "expect": [5, 4, 3, 2, 1], "sample": true},
+    {"args": [[1, 2]], "expect": [2, 1], "sample": true},
+    {"args": [[]], "expect": [], "label": "empty list"},
+    {"args": [[7]], "expect": [7], "label": "one node"}
+  ]},
+  "co-linked-list-2": {"name": "detect_cycle", "params": [["head", "cycle_list"]], "returns": "cycle_node", "tests": [
+    {"args": [{"values": [3, 2, 0, -4], "pos": 1}], "expect": 1, "sample": true},
+    {"args": [{"values": [1, 2], "pos": 0}], "expect": 0, "sample": true},
+    {"args": [{"values": [1], "pos": -1}], "expect": -1, "label": "no cycle"},
+    {"args": [{"values": [], "pos": -1}], "expect": -1, "label": "empty list"},
+    {"args": [{"values": [1], "pos": 0}], "expect": 0, "label": "a node linked to itself"},
+    {"args": [{"values": [1, 1, 1, 1], "pos": 2}], "expect": 2, "label": "repeated values"}
+  ]},
+  "co-linked-list-3": {"class": "LRUCache", "ctor": [["capacity", "int"]], "methods": [["get", [["key", "int"]], "int"], ["put", [["key", "int"], ["value", "int"]], "void"]], "tests": [
+    {"ctor": [2], "ops": [["put", 1, 1], ["put", 2, 2], ["get", 1], ["put", 3, 3], ["get", 2], ["get", 3]], "expect": [null, null, 1, null, -1, 3], "sample": true},
+    {"ctor": [1], "ops": [["put", 1, 1], ["put", 2, 2], ["get", 1], ["get", 2]], "expect": [null, null, -1, 2], "label": "capacity one"},
+    {"ctor": [2], "ops": [["put", 1, 1], ["put", 2, 2], ["put", 1, 9], ["put", 3, 3], ["get", 1], ["get", 2]], "expect": [null, null, null, null, 9, -1], "label": "updating a key makes it recent"},
+    {"ctor": [2], "ops": [["get", 5]], "expect": [-1], "label": "missing key"}
+  ]},
+  "co-trees-1": {"name": "max_depth", "params": [["root", "tree"]], "returns": "int", "tests": [
+    {"args": [[3, 9, 20, null, null, 15, 7]], "expect": 3, "sample": true},
+    {"args": [[1, null, 2]], "expect": 2, "sample": true},
+    {"args": [[]], "expect": 0, "label": "empty tree"},
+    {"args": [[0]], "expect": 1, "label": "one node"},
+    {"args": [[1, 2, null, 3, null, 4]], "expect": 4, "label": "a tree that is one long branch"}
+  ]},
+  "co-trees-2": {"name": "is_valid_bst", "params": [["root", "tree"]], "returns": "bool", "tests": [
+    {"args": [[2, 1, 3]], "expect": true, "sample": true},
+    {"args": [[5, 1, 4, null, null, 3, 6]], "expect": false, "sample": true},
+    {"args": [[5, 4, 6, null, null, 3, 7]], "expect": false, "label": "a grandchild breaks the rule"},
+    {"args": [[1, 1]], "expect": false, "label": "equal values"},
+    {"args": [[2147483647]], "expect": true, "label": "the largest 32-bit value"},
+    {"args": [[-2147483648, null, 2147483647]], "expect": true, "label": "both 32-bit limits"},
+    {"args": [[]], "expect": true, "label": "empty tree"}
+  ]},
+  "co-trees-3": {"name": "lowest_common_ancestor", "params": [["root", "tree"], ["p", "int"], ["q", "int"]], "returns": "int", "tests": [
+    {"args": [[6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], 2, 8], "expect": 6, "sample": true},
+    {"args": [[6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], 2, 4], "expect": 2, "sample": true},
+    {"args": [[2, 1], 2, 1], "expect": 2, "label": "one is the root"},
+    {"args": [[6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], 5, 3], "expect": 4, "label": "deep in the tree"},
+    {"args": [[6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], 9, 7], "expect": 8, "label": "larger value given first"}
+  ]},
+  "co-trees-4": {"codec": true, "tests": [
+    {"args": [[1, 2, 3, null, null, 4, 5]], "expect": [1, 2, 3, null, null, 4, 5], "sample": true},
+    {"args": [[1, 2]], "expect": [1, 2], "sample": true},
+    {"args": [[]], "expect": [], "label": "empty tree"},
+    {"args": [[-1, -20, 300]], "expect": [-1, -20, 300], "label": "negative and multi-digit values"},
+    {"args": [[1, null, 2, null, 3]], "expect": [1, null, 2, null, 3], "label": "right-only branch"},
+    {"args": [[5, 5, 5, null, 5]], "expect": [5, 5, 5, null, 5], "label": "repeated values"}
+  ]},
+  "co-trees-5": {"name": "level_order", "params": [["root", "tree"]], "returns": "int[][]", "tests": [
+    {"args": [[3, 9, 20, null, null, 15, 7]], "expect": [[3], [9, 20], [15, 7]], "sample": true},
+    {"args": [[1]], "expect": [[1]], "sample": true},
+    {"args": [[]], "expect": [], "label": "empty tree"},
+    {"args": [[1, 2, null, 3]], "expect": [[1], [2], [3]], "label": "left-only branch"},
+    {"args": [[1, 2, 3, null, 4, 5]], "expect": [[1], [2, 3], [4, 5]], "label": "gaps in a level"}
+  ]},
+  "co-heap-1": {"name": "find_kth_largest", "params": [["nums", "int[]"], ["k", "int"]], "returns": "int", "tests": [
+    {"args": [[3, 2, 1, 5, 6, 4], 2], "expect": 5, "sample": true},
+    {"args": [[3, 2, 3, 1, 2, 4, 5, 5, 6], 4], "expect": 4, "sample": true},
+    {"args": [[1], 1], "expect": 1, "label": "one element"},
+    {"args": [[2, 2, 2], 2], "expect": 2, "label": "all equal"},
+    {"args": [[-1, -5, -3], 3], "expect": -5, "label": "negative numbers, k is the length"}
+  ]},
+  "co-heap-2": {"name": "merge_k_lists", "params": [["lists", "list[]"]], "returns": "list", "tests": [
+    {"args": [[[1, 4, 5], [1, 3, 4], [2, 6]]], "expect": [1, 1, 2, 3, 4, 4, 5, 6], "sample": true},
+    {"args": [[[1], [0]]], "expect": [0, 1], "sample": true},
+    {"args": [[]], "expect": [], "label": "no lists"},
+    {"args": [[[]]], "expect": [], "label": "one empty list"},
+    {"args": [[[], [1], []]], "expect": [1], "label": "some empty lists"},
+    {"args": [[[-3, -1], [-2]]], "expect": [-3, -2, -1], "label": "negative values"}
+  ]},
+  "co-heap-3": {"class": "MedianFinder", "ctor": [], "methods": [["add_num", [["num", "int"]], "void"], ["find_median", [], "float"]], "tests": [
+    {"ctor": [], "ops": [["add_num", 1], ["add_num", 2], ["find_median"], ["add_num", 3], ["find_median"]], "expect": [null, null, 1.5, null, 2], "sample": true},
+    {"ctor": [], "ops": [["add_num", 5], ["find_median"]], "expect": [null, 5], "label": "one number"},
+    {"ctor": [], "ops": [["add_num", -1], ["add_num", -2], ["add_num", -3], ["find_median"], ["add_num", -4], ["find_median"]], "expect": [null, null, null, -2, null, -2.5], "label": "negative, decreasing numbers"},
+    {"ctor": [], "ops": [["add_num", 2], ["add_num", 2], ["find_median"]], "expect": [null, null, 2], "label": "duplicates"}
+  ]},
+  "co-graphs-1": {"name": "num_islands", "params": [["grid", "int[][]"]], "returns": "int", "tests": [
+    {"args": [[[1, 1, 0, 0, 0], [1, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 1]]], "expect": 3, "sample": true},
+    {"args": [[[1, 1, 1], [0, 1, 0], [1, 1, 1]]], "expect": 1, "sample": true},
+    {"args": [[[0, 0], [0, 0]]], "expect": 0, "label": "all water"},
+    {"args": [[[1, 0], [0, 1]]], "expect": 2, "label": "land touching only at a corner"},
+    {"args": [[[1]]], "expect": 1, "label": "one cell"},
+    {"args": [[[1, 0, 1, 1, 0, 1]]], "expect": 3, "label": "a single row"}
+  ]},
+  "co-graphs-2": {"name": "can_finish", "params": [["num_courses", "int"], ["prerequisites", "int[][]"]], "returns": "bool", "tests": [
+    {"args": [2, [[1, 0]]], "expect": true, "sample": true},
+    {"args": [2, [[1, 0], [0, 1]]], "expect": false, "sample": true},
+    {"args": [3, []], "expect": true, "label": "no prerequisites"},
+    {"args": [4, [[1, 0], [2, 1], [3, 2], [1, 3]]], "expect": false, "label": "a longer cycle"},
+    {"args": [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], "expect": true, "label": "two paths to the same course"},
+    {"args": [1, [[0, 0]]], "expect": false, "label": "a course that needs itself"}
+  ]},
+  "co-graphs-3": {"name": "clone_graph", "params": [["node", "graph"]], "returns": "graph", "tests": [
+    {"args": [[[2, 4], [1, 3], [2, 4], [1, 3]]], "expect": [[2, 4], [1, 3], [2, 4], [1, 3]], "sample": true},
+    {"args": [[[2], [1]]], "expect": [[2], [1]], "sample": true},
+    {"args": [[[]]], "expect": [[]], "label": "one node, no neighbours"},
+    {"args": [[]], "expect": [], "label": "empty graph"},
+    {"args": [[[2, 3], [1, 3], [1, 2]]], "expect": [[2, 3], [1, 3], [1, 2]], "label": "a triangle"}
+  ]},
+  "co-graphs-4": {"name": "ladder_length", "params": [["begin_word", "str"], ["end_word", "str"], ["words", "str[]"]], "returns": "int", "tests": [
+    {"args": ["hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"]], "expect": 5, "sample": true},
+    {"args": ["a", "c", ["a", "b", "c"]], "expect": 2, "sample": true},
+    {"args": ["hit", "cog", ["hot", "dot", "dog", "lot", "log"]], "expect": 0, "label": "the end word isn't in the list"},
+    {"args": ["hot", "dog", ["hot", "dog"]], "expect": 0, "label": "no path"},
+    {"args": ["cat", "cot", ["cot"]], "expect": 2, "label": "one step"}
+  ]},
+  "co-intervals-1": {"name": "merge", "params": [["intervals", "int[][]"]], "returns": "int[][]", "compare": "unordered", "tests": [
+    {"args": [[[1, 3], [2, 6], [8, 10], [15, 18]]], "expect": [[1, 6], [8, 10], [15, 18]], "sample": true},
+    {"args": [[[1, 4], [4, 5]]], "expect": [[1, 5]], "sample": true},
+    {"args": [[[6, 8], [1, 9], [2, 4]]], "expect": [[1, 9]], "label": "unsorted, one inside another"},
+    {"args": [[[1, 4]]], "expect": [[1, 4]], "label": "one interval"},
+    {"args": [[[1, 4], [0, 0]]], "expect": [[0, 0], [1, 4]], "label": "unsorted, no overlap"}
+  ]},
+  "co-intervals-2": {"name": "min_meeting_rooms", "params": [["intervals", "int[][]"]], "returns": "int", "tests": [
+    {"args": [[[0, 30], [5, 10], [15, 20]]], "expect": 2, "sample": true},
+    {"args": [[[7, 10], [2, 4]]], "expect": 1, "sample": true},
+    {"args": [[[1, 10], [10, 20]]], "expect": 1, "label": "back to back"},
+    {"args": [[]], "expect": 0, "label": "no meetings"},
+    {"args": [[[1, 5], [2, 6], [3, 7], [4, 8]]], "expect": 4, "label": "all overlap"},
+    {"args": [[[9, 10], [4, 9], [4, 17]]], "expect": 2, "label": "unsorted"}
+  ]},
+  "co-dynamic-programming-1": {"name": "climb_stairs", "params": [["n", "int"]], "returns": "int", "tests": [
+    {"args": [3], "expect": 3, "sample": true},
+    {"args": [2], "expect": 2, "sample": true},
+    {"args": [1], "expect": 1, "label": "one step"},
+    {"args": [10], "expect": 89, "label": "a larger number"},
+    {"args": [45], "expect": 1836311903, "label": "the largest input, needs an efficient solution"}
+  ]},
+  "co-dynamic-programming-2": {"name": "coin_change", "params": [["coins", "int[]"], ["amount", "int"]], "returns": "int", "tests": [
+    {"args": [[1, 2, 5], 11], "expect": 3, "sample": true},
+    {"args": [[2], 3], "expect": -1, "sample": true},
+    {"args": [[1, 3, 4], 6], "expect": 2, "label": "greedy gives the wrong answer"},
+    {"args": [[1], 0], "expect": 0, "label": "zero amount"},
+    {"args": [[186, 419, 83, 408], 6249], "expect": 20, "label": "large amount, needs an efficient solution"},
+    {"args": [[5, 10], 3], "expect": -1, "label": "every coin is too big"}
+  ]},
+  "co-dynamic-programming-3": {"name": "length_of_lis", "params": [["nums", "int[]"]], "returns": "int", "tests": [
+    {"args": [[10, 9, 2, 5, 3, 7, 101, 18]], "expect": 4, "sample": true},
+    {"args": [[0, 1, 0, 3, 2, 3]], "expect": 4, "sample": true},
+    {"args": [[7, 7, 7, 7]], "expect": 1, "label": "all equal"},
+    {"args": [[5, 4, 3]], "expect": 1, "label": "decreasing"},
+    {"args": [[1]], "expect": 1, "label": "one element"},
+    {"args": [[4, 10, 4, 3, 8, 9]], "expect": 3, "label": "greedy from the start fails"}
+  ]},
+  "co-dynamic-programming-4": {"name": "word_break", "params": [["s", "str"], ["words", "str[]"]], "returns": "bool", "tests": [
+    {"args": ["leetcode", ["leet", "code"]], "expect": true, "sample": true},
+    {"args": ["catsandog", ["cats", "dog", "sand", "and", "cat"]], "expect": false, "sample": true},
+    {"args": ["applepenapple", ["apple", "pen"]], "expect": true, "label": "a word used twice"},
+    {"args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", ["a", "aa", "aaa", "aaaa"]], "expect": false, "label": "repeats work without memoisation"},
+    {"args": ["cars", ["car", "ca", "rs"]], "expect": true, "label": "the longest first word is wrong"}
+  ]}
+ }
+}
