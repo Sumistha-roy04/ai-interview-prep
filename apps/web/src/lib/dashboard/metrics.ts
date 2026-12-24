@@ -15,9 +15,9 @@ const round = (x: number | null) => (x === null ? null : Math.round(x));
 export const scored = (interviews: InterviewRecord[]): Scored[] =>
   interviews.filter((i): i is Scored => i.report !== null).sort((a, b) => b.at.getTime() - a.at.getTime());
 
-/** Days on which the student answered at least one question. */
-export const activeDays = (interviews: InterviewRecord[]) =>
-  new Set(interviews.filter((i) => i.answersGiven > 0).map((i) => i.day));
+/** Days on which the student answered at least one question, plus any others given (days with a ticked task). */
+export const activeDays = (interviews: InterviewRecord[], others: string[] = []) =>
+  new Set([...interviews.filter((i) => i.answersGiven > 0).map((i) => i.day), ...others]);
 
 export type Readiness = {
   score: number;
@@ -134,6 +134,9 @@ function byTopic(interviews: InterviewRecord[], keep: (round: string) => boolean
   }));
 }
 
+/** Every topic answered so far, from any round. */
+export const topicScores = (interviews: InterviewRecord[]): Skill[] => byTopic(interviews, () => true);
+
 export type TechnicalSkills = { overall: number | null; rounds: Skill[]; topics: Skill[] };
 
 export function technicalSkills(interviews: InterviewRecord[]): TechnicalSkills {
@@ -178,7 +181,7 @@ export const WEAK_BELOW = 65;
 
 /** Topics and answer qualities scoring under 65, lowest first. */
 export function weaknesses(interviews: InterviewRecord[], limit = 5): Weakness[] {
-  const topics = byTopic(interviews, () => true).map((t) => ({ ...t, kind: "topic" as const, round: t.round ?? null }));
+  const topics = topicScores(interviews).map((t) => ({ ...t, kind: "topic" as const, round: t.round ?? null }));
   const answers = scored(interviews).flatMap((i) => i.answers);
   const skills = (Object.keys(RUBRIC_LABELS) as RubricKey[]).flatMap((key) => {
     const scores = answers.map((a) => a.rubric[key]).filter((x): x is number => x !== undefined);

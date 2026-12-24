@@ -5,8 +5,8 @@ import { interview, TODAY } from "./fixtures";
 import { isManualTaskKey, nextRound, recommendations, todaysTasks, type BankQuestion } from "./plan";
 
 const questions: BankQuestion[] = [
-  { id: "co-graphs-1", topic: "graphs", round: "coding", prompt: "Count the islands." },
-  { id: "be-project-1", topic: "project", round: "behavioral", prompt: "Tell me about a project." },
+  { id: "co-graphs-1", topic: "graphs", round: "coding", difficulty: 2, companies: ["google"], prompt: "Count the islands." },
+  { id: "be-project-1", topic: "project", round: "behavioral", difficulty: 2, companies: ["google"], prompt: "Tell me about a project." },
 ];
 const base = { interviews: [], drives: [], questions, completed: new Set<string>(), today: TODAY };
 const yesterday = addDays(TODAY, -1);

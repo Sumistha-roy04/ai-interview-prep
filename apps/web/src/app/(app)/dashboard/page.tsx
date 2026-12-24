@@ -16,13 +16,17 @@ import { ReadinessCard, StreakCard } from "@/components/dashboard/overview-cards
 import { PlacementCard } from "@/components/dashboard/placement-card";
 import { TaskList } from "@/components/dashboard/task-list";
 import { TimeZoneSync } from "@/components/dashboard/time-zone";
+import { CompanyScores } from "@/components/plan/readiness";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { dayOf, TIME_ZONE_COOKIE, validTimeZone } from "@/lib/dashboard/dates";
 import { loadDashboard } from "@/lib/dashboard/load";
 import { activeDays, communicationSkills, readiness, scored, speech, streak, technicalSkills, weaknesses, weekly } from "@/lib/dashboard/metrics";
-import { recommendations, todaysTasks } from "@/lib/dashboard/plan";
+import { driveTask, recommendations, todaysTasks, type Task } from "@/lib/dashboard/plan";
+import { planProgress } from "@/lib/study/progress";
+import { companyReadiness, TARGETS } from "@/lib/study/readiness";
+import { loadPlan } from "@/lib/study/store";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Dashboard · Interview Room" };
@@ -53,10 +57,26 @@ async function Overview() {
   const savedZone = (await cookies()).get(TIME_ZONE_COOKIE)?.value;
   const tz = validTimeZone(savedZone);
   const today = dayOf(new Date(), tz);
-  const { interviews, drives, questions, completed, targetCompanies } = await loadDashboard(data.user.id, tz, today);
+  const [{ interviews, drives, questions, completions, targetCompanies }, saved] = await Promise.all([
+    loadDashboard(data.user.id, tz),
+    loadPlan(data.user.id),
+  ]);
 
   const practised = interviews.filter((i) => i.answersGiven > 0).length;
-  const tasks = todaysTasks({ interviews, drives: drives ?? [], questions, completed, today });
+  const plan = saved && saved !== "not_migrated" ? saved : null;
+  const progress = plan && planProgress(plan, interviews, new Set(completions.map((c) => c.taskKey)), today);
+  const active = plan && progress && !progress.over && progress.today.length > 0 ? { plan, progress } : null;
+  let tasks: Task[];
+  if (active) {
+    // One list a day: the study plan's, plus a drive that's close.
+    const doneToday = interviews.filter((i) => i.day === today && i.answersGiven > 0);
+    const planned = active.plan.tasks.find((t) => t.day === active.progress.index && t.kind === "interview");
+    const drive = driveTask(drives ?? [], doneToday, today, planned?.round ?? null);
+    tasks = [...active.progress.today, ...(drive ? [drive] : [])];
+  } else {
+    const completed = new Set(completions.filter((c) => c.day === today).map((c) => c.taskKey));
+    tasks = todaysTasks({ interviews, drives: drives ?? [], questions, completed, today });
+  }
   const left = tasks.filter((t) => !t.done).length;
   const communication = communicationSkills(interviews);
 
@@ -64,10 +84,16 @@ async function Overview() {
     <Card>
       <CardHeader>
         <CardTitle>Today&apos;s tasks</CardTitle>
-        <CardDescription>{left === 0 ? "All done for today." : `${left} of ${tasks.length} left`}</CardDescription>
+        <CardDescription>
+          {active && `Day ${active.progress.index + 1} of ${active.plan.days} in your study plan. `}
+          {left === 0 ? "All done for today." : `${left} of ${tasks.length} left`}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <TaskList tasks={tasks} />
+        <Link href="/plan" className="mt-4 flex w-fit items-center gap-1.5 text-sm font-medium text-link hover:underline">
+          {active ? "See the whole plan" : "Make a study plan"} <ArrowRight aria-hidden className="size-4" />
+        </Link>
       </CardContent>
     </Card>
   );
@@ -77,8 +103,8 @@ async function Overview() {
     <div className="stagger flex flex-col gap-6">
       <TimeZoneSync current={savedZone ?? null} />
       <div className="grid items-stretch gap-6 lg:grid-cols-3">
-        <ReadinessCard readiness={readiness(interviews, today)} practised={practised} startHref={tasks[0].href ?? "/interview/room"} />
-        <StreakCard streak={streak(activeDays(interviews), today)} />
+        <ReadinessCard readiness={readiness(interviews, today)} practised={practised} startHref={tasks.find((t) => t.href)?.href ?? "/interview/room"} />
+        <StreakCard streak={streak(activeDays(interviews, completions.map((c) => c.day)), today)} />
       </div>
       {scored(interviews).length === 0 ? (
         // One honest note instead of six empty panels.
@@ -103,6 +129,7 @@ async function Overview() {
             <WeeklyCard weeks={weekly(interviews, today)} />
             {tasksCard}
           </div>
+          <CompanyScores companies={TARGETS.map((c) => companyReadiness(interviews, c))} />
           <div className={row}>
             <TechnicalCard skills={technicalSkills(interviews)} />
             <CommunicationCard skills={communication.skills} overall={communication.overall} speech={speech(interviews)} />

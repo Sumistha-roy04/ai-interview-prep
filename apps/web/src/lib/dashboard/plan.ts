@@ -4,7 +4,7 @@ import { aRound, companyLabel, interviewHref, isTechnical, roundLabel } from "./
 import { scored, weaknesses, type Weakness } from "./metrics";
 import type { Drive, InterviewRecord } from "./types";
 
-export type BankQuestion = { id: string; topic: string; round: string; prompt: string };
+export type BankQuestion = { id: string; topic: string; round: string; difficulty: number; companies: string[]; prompt: string };
 
 export type Task = {
   key: string;
@@ -17,7 +17,7 @@ export type Task = {
 };
 
 const COMPANY_MODES = ["google", "microsoft", "amazon", "startup"];
-const modeFor = (company: string) => COMPANY_MODES.find((m) => company.toLowerCase().includes(m)) ?? "general";
+export const modeFor = (company: string) => COMPANY_MODES.find((m) => company.toLowerCase().includes(m)) ?? "general";
 
 /** Stable pick: the same day and list always give the same item. */
 function pick<T>(items: T[], seed: string): T | undefined {
@@ -27,9 +27,9 @@ function pick<T>(items: T[], seed: string): T | undefined {
 }
 
 /** The next round worth practising: the weakest topic's round, then one never tried, then the lowest scoring. */
-export function nextRound(interviews: InterviewRecord[], weak: Weakness[]): { round: string; why: string } {
+export function nextRound(interviews: InterviewRecord[], weak: Weakness[]): { round: string; topic?: string; why: string } {
   const topic = weak.find((w) => w.kind === "topic" && w.round);
-  if (topic) return { round: topic.round!, why: `${topic.label} is your lowest topic at ${topic.score}` };
+  if (topic) return { round: topic.round!, topic: topic.id, why: `${topic.label} is your lowest topic at ${topic.score}` };
   const tried = new Set(interviews.filter((i) => i.answersGiven > 0).map((i) => i.round));
   const untried = ["behavioral", "technical", "coding", "hr", "system_design", "managerial"].find((r) => !tried.has(r));
   if (untried) return { round: untried, why: tried.size ? `You haven't tried ${aRound(untried)} round yet` : "A good first round" };
@@ -39,12 +39,34 @@ export function nextRound(interviews: InterviewRecord[], weak: Weakness[]): { ro
     : { round: "behavioral", why: "Keep your practice going" };
 }
 
-const nextDifficulty = (interviews: InterviewRecord[], round: string) => {
+/** One step up after a strong score in that round, one down after a weak one. */
+export const nextDifficulty = (interviews: InterviewRecord[], round: string) => {
   const last = scored(interviews).find((i) => i.round === round);
   if (!last) return 2;
   const step = last.report.overall >= 80 ? 1 : last.report.overall < 50 ? -1 : 0;
   return Math.min(5, Math.max(1, last.difficulty + step));
 };
+
+/** The nearest open drive in the next two weeks, as something to practise for. `alreadyDoing` is today's other round. */
+export function driveTask(drives: Drive[], doneToday: InterviewRecord[], today: string, alreadyDoing: string | null): Task | null {
+  const drive = nearestDrive(drives, today);
+  if (!drive || daysBetween(today, drive.date) > 14) return null;
+  const mode = modeFor(drive.company);
+  const round = alreadyDoing === "hr" ? "technical" : "hr";
+  return {
+    key: `drive:${drive.id}`,
+    title: `Practise for ${drive.company}`,
+    detail: `${drive.role}, ${relativeDay(drive.date, today)} (${formatDay(drive.date)})`,
+    href: interviewHref({ round, company: mode }),
+    done: doneToday.some((i) => i.round === round && i.company === mode),
+    completion: "auto",
+  };
+}
+
+export function nearestDrive(drives: Drive[], today: string): (Drive & { date: string }) | null {
+  const open = drives.filter((d): d is Drive & { date: string } => d.status !== "closed" && d.date !== null && daysBetween(today, d.date) >= 0);
+  return open.sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+}
 
 /**
  * The list is worked out from activity before today, so it stays the same all day while the ticks change.
@@ -67,26 +89,13 @@ export function todaysTasks(o: {
     key: `interview:${next.round}`,
     title: before.some((i) => i.answersGiven > 0) ? `Do ${aRound(next.round)} interview` : "Do your first mock interview",
     detail: next.why,
-    href: interviewHref({ round: next.round, difficulty: nextDifficulty(before, next.round) }),
+    href: interviewHref({ round: next.round, topic: next.topic, difficulty: nextDifficulty(before, next.round) }),
     done: doneToday.some((i) => i.round === next.round),
     completion: "auto",
   });
 
-  const drive = o.drives
-    .filter((d) => d.status !== "closed" && d.date !== null && daysBetween(o.today, d.date) >= 0 && daysBetween(o.today, d.date) <= 14)
-    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
-  if (drive) {
-    const mode = modeFor(drive.company);
-    const round = next.round === "hr" ? "technical" : "hr";
-    tasks.push({
-      key: `drive:${drive.id}`,
-      title: `Practise for ${drive.company}`,
-      detail: `${drive.role}, ${relativeDay(drive.date!, o.today)} (${formatDay(drive.date!)})`,
-      href: interviewHref({ round, company: mode }),
-      done: doneToday.some((i) => i.round === round && i.company === mode),
-      completion: "auto",
-    });
-  }
+  const drive = driveTask(o.drives, doneToday, o.today, next.round);
+  if (drive) tasks.push(drive);
 
   const last = scored(before)[0];
   if (last && daysBetween(last.day, o.today) <= 7) {
@@ -119,7 +128,7 @@ export function todaysTasks(o: {
 
 /** Keys the student may tick by hand; anything else is refused by the server. */
 export const isManualTaskKey = (key: unknown): key is string =>
-  typeof key === "string" && /^(review|question):[a-zA-Z0-9-]{1,80}$/.test(key);
+  typeof key === "string" && /^(review|question|study):[a-zA-Z0-9-]{1,80}$/.test(key);
 
 export const reportHref = (id: string) => `/interview/report/${id}`;
 
@@ -140,7 +149,7 @@ export function recommendations(interviews: InterviewRecord[], today: string, li
       id: `topic:${weak.id}`,
       text: `Practise ${/^[A-Z]{2}/.test(weak.label) ? weak.label : weak.label.charAt(0).toLowerCase() + weak.label.slice(1)} next. It is your lowest topic, averaging ${weak.score} over ${weak.samples} ${weak.samples === 1 ? "answer" : "answers"}.`,
       source: isTechnical(weak.round!) ? "From your technical answers" : "From your interview answers",
-      href: interviewHref({ round: weak.round!, difficulty: nextDifficulty(interviews, weak.round!) }),
+      href: interviewHref({ round: weak.round!, topic: weak.id, difficulty: nextDifficulty(interviews, weak.round!) }),
       action: "Start practice",
     });
   }

@@ -67,7 +67,7 @@ model User {
   resumes          Resume[]
   jobDescriptions  JobDescription[]
   sessions         InterviewSession[]
-  studyPlans       StudyPlan[]
+  studyPlan        StudyPlan?
   placementDrives  PlacementDrive[]
   taskCompletions  TaskCompletion[]
   hostedPeerRooms  PeerRoom[] @relation("PeerHost")
@@ -319,29 +319,37 @@ model Report {
 
 model StudyPlan {
   id          String      @id @default(uuid()) @db.Uuid
-  userId      String      @map("user_id") @db.Uuid
+  userId      String      @unique @map("user_id") @db.Uuid // one plan each; a new one replaces it
+  company     CompanyMode @default(general)
   startDate   DateTime    @map("start_date") @db.Date
-  weakTopics  String[]    @map("weak_topics")
+  days        Int         @default(14)
+  dailyMinutes Int        @default(30) @map("daily_minutes")
+  interviewDate DateTime? @map("interview_date") @db.Date
+  weakTopics  String[]    @map("weak_topics") // the topics it works on, most urgent first
+  builtAt     DateTime    @default(now()) @map("built_at") @db.Timestamptz // when the days ahead were last worked out
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   tasks       StudyTask[]
 
-  @@index([userId])
   @@map("study_plans")
 }
 
 model StudyTask {
-  id      String    @id @default(uuid()) @db.Uuid
-  planId  String    @map("plan_id") @db.Uuid
-  day     Int
-  topic   String
-  task    String
-  done    Boolean   @default(false)
+  id         String     @id @default(uuid()) @db.Uuid
+  planId     String     @map("plan_id") @db.Uuid
+  day        Int        // 0 is the plan's start date
+  position   Int
+  kind       String     // interview, drill, question or review
+  roundType  RoundType? @map("round_type")
+  topic      String?    // a question topic, or the answer quality a review works on
+  difficulty Int?
+  minutes    Int
+  task       String     // the question or exercise; empty for interviews
 
-  plan    StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan       StudyPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
 
-  @@index([planId, day])
+  @@unique([planId, day, position])
   @@map("study_tasks")
 }
 
@@ -362,7 +370,7 @@ model PlacementDrive {
   @@map("placement_drives")
 }
 
-/// A daily task the student ticked by hand. Tasks themselves are worked out from activity, not stored.
+/// A task the student ticked by hand. Keys are "study:<id>" for the study plan, else a task the dashboard worked out.
 model TaskCompletion {
   userId       String   @map("user_id") @db.Uuid
   day          DateTime @db.Date // in the student's time zone

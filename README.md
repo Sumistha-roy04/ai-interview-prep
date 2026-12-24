@@ -2,7 +2,7 @@
 
 An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style interview by voice in a virtual office, then you get a scored report, voice analytics and resume feedback.
 
-> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match and ATS check work. Next: study plan.
+> Status: the interview room, analysis, resume interviews, dashboard, live coding round, stress mode, body language feedback, replay, job match, ATS check and study plan work. Next: system design whiteboard.
 
 | Office | Video call |
 | --- | --- |
@@ -70,6 +70,12 @@ An AI mock-interview platform: a lip-synced 3D interviewer runs a FAANG-style in
   - The browser mixes the camera, your mic and the interviewer's voice, at about 1.8 MB a minute, and uploads the file straight to a private Supabase Storage bucket. Storage rules only let people into the folder named after their own user id, and the owner can delete a recording at any time.
 - **Job match** at `/jobs`: paste a job description to get a fit score, what's missing, and questions for that job, then start the interview on them. The model only sorts and quotes. The code checks every quote against the posting and the resume and works out the score (must-haves count three times as much as nice-to-haves), so nothing is credited that the resume doesn't say.
 - **ATS check** on every resume: the plain text a simple applicant tracking system reads, the form it would fill in, and what gets in the way (columns, tables, text boxes, missing headings, contact details in the page header). No model involved.
+- **Study plan** at `/plan`: pick a company, a time per day and an interview date, and get a task list for every day up to it.
+  - It starts with the topics you score lowest on, then covers ones you haven't been scored on. Each gets a short exercise and a question, and comes back 2 and then 4 days later. Mock interviews fall every other day, on the rounds that would raise your score most.
+  - Planned interviews tick themselves from your saved interviews. After new scores or missed days you can have the days ahead worked out again; finished tasks stay.
+  - It's worked out in code from your scores and the question bank (`src/lib/study/schedule.ts`), with no model call, so it's instant and repeatable.
+  - Practice links can ask for one topic (`/interview/room?round=coding&topic=graphs`), and the interview then includes a question on it.
+- **Readiness per company**: recent round scores weighted by the rounds each company uses. Interviews in the company's own mode count double, easy ones count for less, and an untested round counts as 0. The weights are our own estimate (`src/lib/study/readiness.ts`).
 - **Database schema** for every planned feature (14 tables, Prisma 7), with an initial migration that adds range checks and turns on row-level security.
 - **CI** on GitHub Actions: lint, typecheck, unit tests and build for the web app; pytest for the voice service.
 
@@ -141,7 +147,8 @@ cd services/voice && python -m pytest -q
 | 7 | Live coding round: editor, code runner, hint ladder, code snapshots ✅ |
 | 8 | Body language in the report, stress mode, adaptive difficulty ✅ |
 | 9 | Interview replay, JD match, ATS check ✅ |
-| 10–14 | Study plan, whiteboard, resume builder, share card, Hindi, peer mode, hardening |
+| 10 | Readiness per company, study plan with daily tasks ✅ |
+| 11–14 | Whiteboard, resume builder, share card, Hindi, peer mode, hardening |
 
 ## Credits
 

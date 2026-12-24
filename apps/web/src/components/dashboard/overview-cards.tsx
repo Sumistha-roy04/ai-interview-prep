@@ -60,7 +60,7 @@ export function StreakCard({ streak }: { streak: Streak }) {
   const { current, best, practisedToday, week } = streak;
   const note =
     current === 0
-      ? "Answer at least one interview question today to start a streak."
+      ? "Answer an interview question or finish a task today to start a streak."
       : practisedToday
         ? "You've practised today."
         : "Practise today to keep it going.";

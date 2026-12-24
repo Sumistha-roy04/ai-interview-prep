@@ -58,6 +58,7 @@ export function Segmented<T extends string | number>({
               type="radio"
               className="sr-only"
               name={name}
+              value={o.value}
               checked={value === o.value}
               onChange={() => onChange(o.value)}
             />

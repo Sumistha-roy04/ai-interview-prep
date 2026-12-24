@@ -12,10 +12,12 @@ export type DashboardData = {
   questions: BankQuestion[];
   /** Null when the placement tables haven't been created yet, so the rest of the dashboard still works. */
   drives: Drive[] | null;
-  completed: Set<string>;
+  /** Every task ticked by hand, on any day. */
+  completions: { day: string; taskKey: string }[];
 };
 
 const MAX_INTERVIEWS = 200;
+const MAX_COMPLETIONS = 3000;
 const TABLE_MISSING = "P2021";
 
 async function ifTableExists<T>(query: Promise<T>): Promise<T | null> {
@@ -28,7 +30,7 @@ async function ifTableExists<T>(query: Promise<T>): Promise<T | null> {
 }
 
 /** Everything the dashboard shows about one student. Every query is limited to `userId`. */
-export async function loadDashboard(userId: string, tz: string, today: string): Promise<DashboardData> {
+export async function loadDashboard(userId: string, tz: string): Promise<DashboardData> {
   const db = getDb();
   const [user, sessions, questions, drives, completions] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { name: true, targetCompanies: true } }),
@@ -57,9 +59,9 @@ export async function loadDashboard(userId: string, tz: string, today: string): 
         },
       },
     }),
-    db.question.findMany({ select: { bankId: true, topic: true, roundType: true, prompt: true } }),
+    db.question.findMany({ select: { bankId: true, topic: true, roundType: true, difficulty: true, companies: true, prompt: true } }),
     ifTableExists(db.placementDrive.findMany({ where: { userId }, orderBy: [{ keyDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }], take: 100 })),
-    ifTableExists(db.taskCompletion.findMany({ where: { userId, day: new Date(`${today}T00:00:00Z`) }, select: { taskKey: true } })),
+    ifTableExists(db.taskCompletion.findMany({ where: { userId }, orderBy: { day: "desc" }, take: MAX_COMPLETIONS, select: { day: true, taskKey: true } })),
   ]);
 
   return {
@@ -82,7 +84,7 @@ export async function loadDashboard(userId: string, tz: string, today: string): 
         answers: s.turns.flatMap((t) => (t.score ? [toAnswer(t.score, t.score.topic ?? t.question?.topic ?? null)] : [])),
       };
     }),
-    questions: questions.map((q) => ({ id: q.bankId, topic: q.topic, round: q.roundType, prompt: q.prompt })),
+    questions: questions.map((q) => ({ id: q.bankId, topic: q.topic, round: q.roundType, difficulty: q.difficulty, companies: q.companies, prompt: q.prompt })),
     drives:
       drives?.map((d) => ({
         id: d.id,
@@ -92,6 +94,6 @@ export async function loadDashboard(userId: string, tz: string, today: string): 
         url: d.url,
         status: d.status,
       })) ?? null,
-    completed: new Set(completions?.map((c) => c.taskKey) ?? []),
+    completions: completions?.map((c) => ({ day: c.day.toISOString().slice(0, 10), taskKey: c.taskKey })) ?? [],
   };
 }

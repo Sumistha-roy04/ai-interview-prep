@@ -73,11 +73,19 @@ export async function setTaskDone(taskKey: string, done: boolean): Promise<Actio
   const tz = validTimeZone((await cookies()).get(TIME_ZONE_COOKIE)?.value);
   const day = new Date(`${dayOf(new Date(), tz)}T00:00:00Z`);
   const db = getDb();
+  const study = taskKey.startsWith("study:") ? taskKey.slice("study:".length) : null;
+  if (study !== null) {
+    // Planned interviews tick themselves, and nobody can tick a task from someone else's plan.
+    const task = isUuid(study)
+      ? await db.studyTask.findFirst({ where: { id: study, kind: { not: "interview" }, plan: { userId: user.id } }, select: { id: true } })
+      : null;
+    if (!task) return { ok: false, error: "That task isn't in your plan any more. Reload the page." };
+  }
   if (done) {
     await ensureProfile(user);
     await db.taskCompletion.createMany({ data: [{ userId: user.id, day, taskKey }], skipDuplicates: true });
   } else {
-    await db.taskCompletion.deleteMany({ where: { userId: user.id, day, taskKey } });
+    await db.taskCompletion.deleteMany({ where: { userId: user.id, taskKey, ...(study === null ? { day } : {}) } });
   }
   refresh();
   return { ok: true };
