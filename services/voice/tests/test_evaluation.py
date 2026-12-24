@@ -82,6 +82,16 @@ def test_wrong_or_off_topic_answers_are_capped():
     assert answer_overall(dict.fromkeys(CRITERIA), "hr") is None
 
 
+def test_a_company_leans_on_what_it_cares_about_but_only_a_little():
+    no_example = {**dict.fromkeys(CRITERIA, 80), "practical_examples": 20}
+    general, amazon = (answer_overall(no_example, "behavioral", c) for c in ("general", "amazon"))
+    assert general - 5 <= amazon < general
+    assert answer_overall(dict.fromkeys(CRITERIA, 70), "behavioral", "google") == 70
+    req = EvaluateRequest(round="behavioral", company="amazon", turns=turns(("ai", "A project?"), ("user", LONG)))
+    prompt = build_messages(req, split_answers(req.turns), range(0, 1), True, delivery(req.turns))[0]["content"]
+    assert "Leadership Principle" in prompt
+
+
 @pytest.mark.asyncio
 async def test_report_scores_are_computed_from_the_answers():
     req = EvaluateRequest(round="behavioral", turns=turns(("ai", "Hi, how are you?"), ("user", "Good, thanks"), ("ai", "A project?"), ("user", LONG), ("ai", "And?"), ("user", LONG)))

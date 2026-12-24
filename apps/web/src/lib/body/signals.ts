@@ -17,6 +17,8 @@ export type Sample = {
   face: boolean;
   smiling: boolean;
   posture: { tilt: number; height: number; centre: number } | null;
+  /** The middle of the shoulders and the distance between them, in frame heights. */
+  shoulders: { x: number; y: number; width: number } | null;
   /** Typing or coding: eyes belong on the keyboard and the editor, so eye contact isn't counted. */
   busy: boolean;
 };
@@ -44,6 +46,10 @@ const LEAN_DEG = 8;
 const SLOUCH = 0.82; // of the starting height of the head above the shoulders
 const EDGE = 0.24; // the middle of the shoulders this close to a side of the picture is off-centre
 
+// The shoulders moving this much of their own width between two frames is shifting in the chair, not breathing or talking.
+const SHIFT = 0.06;
+const MAX_STEP_MS = 1000; // frames further apart than this can't be compared
+
 const MIN_SAMPLES = 30;
 const MIN_BUCKET_MS = 30_000;
 const MIN_PER_BUCKET = 8;
@@ -65,6 +71,7 @@ export function readSample(raw: RawSample, busy: boolean): Sample {
     };
   }
   let posture: Sample["posture"] = null;
+  let shoulders: Sample["shoulders"] = null;
   if (raw.pose && raw.pose.left.seen >= SHOULDERS_SEEN && raw.pose.right.seen >= SHOULDERS_SEEN) {
     const { nose, left, right } = raw.pose;
     const dx = Math.abs(left.x - right.x) * raw.aspect;
@@ -76,6 +83,7 @@ export function readSample(raw: RawSample, busy: boolean): Sample {
         height: ((left.y + right.y) / 2 - nose.y) / width,
         centre: (left.x + right.x) / 2,
       };
+      shoulders = { x: ((left.x + right.x) / 2) * raw.aspect, y: (left.y + right.y) / 2, width };
     }
   }
   return {
@@ -84,6 +92,7 @@ export function readSample(raw: RawSample, busy: boolean): Sample {
     face: raw.face !== null,
     smiling: (of("mouthSmileLeft") + of("mouthSmileRight")) / 2 > SMILE,
     posture,
+    shoulders,
     busy,
   };
 }
@@ -91,6 +100,15 @@ export function readSample(raw: RawSample, busy: boolean): Sample {
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 const clamp = (v: number, limit: number) => Math.min(limit, Math.max(-limit, v));
 const pct = (n: number, of: number) => Math.round((n / of) * 100);
+
+/** For each pair of neighbouring frames, whether the candidate shifted between them. Reaching for the keyboard doesn't count. */
+function shifts(samples: Sample[]): boolean[] {
+  return samples.slice(1).flatMap((s, i) => {
+    const [a, b] = [samples[i].shoulders, s.shoulders];
+    if (!a || !b || s.busy || samples[i].busy || s.at - samples[i].at > MAX_STEP_MS) return [];
+    return [Math.hypot(b.x - a.x, b.y - a.y) > SHIFT * a.width];
+  });
+}
 
 /** Turns every sample of an interview into the report. Null when the camera never showed enough to go on. */
 export function summarise(samples: Sample[]): BodyReport | null {
@@ -113,6 +131,7 @@ export function summarise(samples: Sample[]): BodyReport | null {
   const share = (of: Sample[], is: (s: Sample) => boolean, min = MIN_SAMPLES) =>
     of.length >= min ? pct(of.filter(is).length, of.length) : null;
 
+  const moved = shifts(samples);
   const first = samples[0].at;
   const total = samples.at(-1)!.at - first;
   const bucketMs = Math.max(1, Math.ceil(total / MAX_TIMELINE / MIN_BUCKET_MS)) * MIN_BUCKET_MS;
@@ -131,6 +150,7 @@ export function summarise(samples: Sample[]): BodyReport | null {
     eyeContactPct: share(looking, contact),
     posturePct: share(seated, upright),
     smilePct: share(faces, (s) => s.smiling),
+    stillPct: moved.length >= MIN_SAMPLES ? 100 - pct(moved.filter(Boolean).length, moved.length) : null,
     slouchPct: share(seated, slouched) ?? 0,
     leanPct: share(seated, leaning) ?? 0,
     offCentrePct: share(seated, offCentre) ?? 0,

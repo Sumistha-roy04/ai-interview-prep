@@ -1,4 +1,5 @@
 import type { LocalLanguage } from "@/lib/coding/browser-runner";
+import type { TurnSpeech } from "./delivery";
 import type { CodingProblem, RunResult } from "@/lib/coding/types";
 
 /** Messages the voice service sends over /session (see services/voice/app/session.py). */
@@ -40,7 +41,7 @@ export type ServerMessage =
   | { type: "transcript"; final: boolean; text: string }
   /** `cut_in`: the turn ended because the interviewer interrupted, not because the candidate finished. */
   /** `hold`: they were thinking aloud while typing, so no reply is coming yet. */
-  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean; hold?: boolean; question_id?: string | null }
+  | { type: "turn_end"; turn: number; text: string; cut_in?: boolean; hold?: boolean; question_id?: string | null; speech?: TurnSpeech | null }
   /** Coding rounds: the problem for the editor, a finished run, and a rung of the hint ladder used. */
   | ({ type: "problem" } & CodingProblem)
   | ({ type: "run_result" } & RunResult)
@@ -57,7 +58,7 @@ export type ServerMessage =
   | { type: "end"; filler_count: number; ratings?: QuestionRating[] }
   | { type: "error"; message: string };
 
-export function sessionUrl(httpBase: string, config?: { company: string; round: string; difficulty: number; persona: string; language?: string; topic?: string }, planId?: string): string {
+export function sessionUrl(httpBase: string, config?: { company: string; round: string; difficulty: number; persona: string; language?: string; topic?: string; quick?: boolean }, planId?: string): string {
   const u = new URL("/session", httpBase);
   if (planId) {
     // The plan already holds the company, round, difficulty and questions.
@@ -67,6 +68,7 @@ export function sessionUrl(httpBase: string, config?: { company: string; round: 
     u.searchParams.set("round", config.round);
     u.searchParams.set("difficulty", String(config.difficulty));
     if (config.topic) u.searchParams.set("topic", config.topic);
+    if (config.quick) u.searchParams.set("quick", "1");
   }
   if (config) u.searchParams.set("persona", config.persona);
   if (config?.language) u.searchParams.set("language", config.language);

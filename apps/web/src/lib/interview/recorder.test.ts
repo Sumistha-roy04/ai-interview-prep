@@ -98,7 +98,7 @@ describe("InterviewRecorder", () => {
   });
 
   it("sends what the camera measured with the end, and adds it to an analysis that wasn't saved", async () => {
-    const body = { seconds: 60, eyeContactPct: 80, posturePct: 90, smilePct: 10, slouchPct: 0, leanPct: 0, offCentrePct: 0, outOfViewPct: 0, timeline: [] };
+    const body = { seconds: 60, eyeContactPct: 80, posturePct: 90, smilePct: 10, stillPct: 95, slouchPct: 0, leanPct: 0, offCentrePct: 0, outOfViewPct: 0, timeline: [] };
     for (const saving of [true, false]) {
       const sent: Record<string, string> = {};
       const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
@@ -108,9 +108,10 @@ describe("InterviewRecorder", () => {
       });
       const r = new InterviewRecorder(undefined, fetchImpl as unknown as typeof fetch);
       await r.start(cfg);
-      await r.end([], body);
-      expect(await r.evaluate()).toMatchObject({ scored: true, body });
-      if (saving) expect(JSON.parse(sent["/api/interviews/abc/end"]).body).toEqual(body);
+      const voice = { pauses: 3, avgPauseMs: 800, longestPauseMs: 1000, waitMs: 1200, toneSemitones: 2.4 };
+      await r.end([], body, voice);
+      expect(await r.evaluate()).toMatchObject({ scored: true, body, voice });
+      if (saving) expect(JSON.parse(sent["/api/interviews/abc/end"])).toMatchObject({ body, voice });
     }
   });
 });

@@ -29,6 +29,8 @@ import { LiveSession } from "@/lib/voice/live-session";
 import { COMPANY_MODES, DEFAULT_CONFIG, interviewerFor, type InterviewConfig } from "@/lib/interview/modes";
 import { requestResumePlan } from "@/lib/resume/client";
 import { InterviewRecorder, type SaveStatus } from "@/lib/interview/recorder";
+import { voiceReport, type TurnSpeech } from "@/lib/voice/delivery";
+import { ToneMeter } from "@/lib/voice/tone";
 import { medianLatencyMs, type ServerMessage, type TurnMetrics } from "@/lib/voice/protocol";
 
 type Mode = "live" | "scripted";
@@ -80,7 +82,7 @@ function Room({
 }) {
   const avatarRef = useRef<InterviewerAvatarHandle>(null);
   const [machine, dispatch] = useReducer(interviewReducer, initialMachine);
-  const media = useLocalMedia();
+  const media = useLocalMedia({ cameraOptional: true });
   const [preset, setPreset] = useState<ScenePreset>("office");
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -134,6 +136,8 @@ function Room({
   const boardSeenRef = useRef("");
   const trackerRef = useRef<BodyTracker | null>(null); // eye contact, posture and smile, from the webcam
   const [outOfView, setOutOfView] = useState(false);
+  const toneRef = useRef<ToneMeter | null>(null);
+  const spokenRef = useRef<TurnSpeech[]>([]); // pauses in each spoken turn
   const recordingRef = useRef<CallRecording | null>(null);
   const [recording, setRecording] = useState(false);
   const [clip, setClip] = useState<Promise<Clip | null> | null>(null);
@@ -153,6 +157,7 @@ function Room({
     () => () => {
       runnerRef.current?.dispose();
       trackerRef.current?.dispose();
+      toneRef.current?.stop();
       void recordingRef.current?.stop();
     },
     [],
@@ -161,6 +166,8 @@ function Room({
   const workOpen = problem !== null || design !== null; // the editor or the whiteboard is on screen
   const handsBusy = workOpen || typed !== "";
   useEffect(() => trackerRef.current?.setBusy(handsBusy), [handsBusy]);
+
+  useEffect(() => toneRef.current?.setListening(machine.state === "listening"), [machine.state]);
 
   // Call timer
   useEffect(() => {
@@ -222,6 +229,8 @@ function Room({
       const r = recorderRef.current;
       const body = trackerRef.current?.stop() ?? null;
       trackerRef.current = null;
+      const voice = voiceReport(spokenRef.current, toneRef.current?.stop() ?? null);
+      toneRef.current = null;
       saveAiReply();
       // Leaving mid-answer: keep the unfinished answer, so the analysis covers it too.
       const { done, latest } = unfinishedRef.current;
@@ -234,7 +243,7 @@ function Room({
       runnerRef.current?.dispose();
       if (r && codeRef.current) r.add("user", "Final code.", Date.now(), aiQuestionRef.current, { code: { ...codeRef.current, event: "final" } });
       if (r && drawnRef.current) r.add("user", "Final whiteboard.", Date.now(), aiQuestionRef.current, { board: finalBoard(drawnRef.current, boardSeenRef.current) });
-      r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current, body);
+      r?.end(askedIdsRef.current.length ? askedIdsRef.current : questionIdsRef.current, body, voice);
       liveRef.current?.close();
       liveRef.current = null;
       release();
@@ -291,6 +300,7 @@ function Room({
         setCaption({ turn: 0, text: "" }); // live captions go by sentence, so the last reply's would show again
         unfinishedRef.current = { done: "", latest: "" };
         setTranscript((t) => [...t, { who: "you", text: msg.text, cutIn: msg.cut_in }]);
+        if (msg.speech) spokenRef.current.push(msg.speech);
         {
           const code = codeRef.current && codeRef.current.code !== savedCodeRef.current ? codeRef.current : undefined;
           if (code) savedCodeRef.current = code.code;
@@ -375,14 +385,14 @@ function Room({
     await ctx?.resume();
     const stream = await media.request();
 
-    // Live interview if the voice service has its Deepgram + Groq keys and we have a mic; otherwise the scripted demo.
+    // Live interview if the voice service has its Deepgram + Groq keys; otherwise the scripted demo. Without a mic,
+    // answers are typed.
     let live = false;
     const resume = config.resume;
     let planId: string | undefined;
     if (resume) {
       // Questions from a resume are handed to the voice service first; the scripted demo can't stand in for them.
-      const problem = !stream ? "Allow the microphone to start this interview." : null;
-      const plan = problem ? { error: problem } : await requestResumePlan(resume.id, resume.questionIds, config);
+      const plan = await requestResumePlan(resume.id, resume.questionIds, config);
       if ("error" in plan) {
         setNotice(plan.error);
         setJoining(false);
@@ -391,7 +401,7 @@ function Room({
       }
       planId = plan.planId;
     }
-    if (stream && ctx) {
+    if (ctx) {
       // Ready before the connection is: the greeting can arrive while the mic is still being set up.
       const recorder = new InterviewRecorder(setSaveStatus);
       recorderRef.current = recorder;
@@ -405,10 +415,13 @@ function Room({
         liveRef.current = session;
         void recorder.start(config);
         setRecorder(recorder);
-        await session.streamMic(stream);
-        trackerRef.current = new BodyTracker(setOutOfView);
-        trackerRef.current.start(stream);
-        if (record && canRecord) {
+        if (stream) {
+          await session.streamMic(stream);
+          trackerRef.current = new BodyTracker(setOutOfView);
+          trackerRef.current.start(stream);
+          toneRef.current = new ToneMeter(stream, ctx);
+        }
+        if (stream && record && canRecord) {
           recordingRef.current = CallRecording.start(stream, avatarRef.current?.voiceOutput() ?? null, ctx);
           setRecording(recordingRef.current !== null);
         }
@@ -491,7 +504,7 @@ function Room({
   const youCaption = mode === "live" && machine.state !== "speaking" ? userCaption : "";
 
   if (machine.state === "ended") {
-    return <EndScreen interviewer={interviewer} elapsed={elapsed} recorder={recorder} clip={clip} onRestart={onRestart} />;
+    return <EndScreen interviewer={interviewer} elapsed={elapsed} recorder={recorder} clip={clip} signedIn={canRecord} onRestart={onRestart} />;
   }
 
   return (
@@ -546,6 +559,16 @@ function Room({
               {inCall ? STATE_LABEL[machine.state] : companyLabel}
             </span>
           </div>
+
+          {!inCall && (
+            <button
+              type="button"
+              onClick={() => setPreset(preset === "office" ? "call" : "office")}
+              className="absolute top-2.5 right-2.5 rounded-lg bg-[#0b1b1e]/75 px-3 py-1.5 text-xs font-medium outline-none backdrop-blur-sm hover:bg-[#0b1b1e] focus-visible:ring-[3px] focus-visible:ring-ring/60 sm:top-4 sm:right-4 sm:text-sm"
+            >
+              Switch to {preset === "office" ? "video call" : "office"}
+            </button>
+          )}
 
           {inCall && (
             <SelfView
@@ -612,7 +635,7 @@ function Room({
         {inCall && (media.status === "denied" || media.status === "unavailable") && (
           <Notice>
             {media.status === "denied" ? "Your camera and mic are blocked" : "No camera or mic was found"}, so {name} can&apos;t
-            hear you. {media.status === "denied" ? "Allow them in your browser's address bar" : "Plug one in"}, then leave and join again.
+            hear you. {mode === "live" && "You can type your answers instead. "}To talk, {media.status === "denied" ? "allow them in your browser's address bar" : "plug one in"}, then leave and join again.
           </Notice>
         )}
         {mode && (
@@ -702,8 +725,6 @@ function Room({
             <SetupPanel
               config={config}
               onChange={setConfig}
-              preset={preset}
-              onPreset={setPreset}
               canRecord={canRecord}
               record={record}
               onRecord={onRecord}

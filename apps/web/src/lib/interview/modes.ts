@@ -19,8 +19,12 @@ export const ROUNDS = [
 /** Rounds that test technical skill, as opposed to communication, judgement and fit. */
 export const TECHNICAL_ROUNDS: readonly RoundType[] = ["technical", "coding", "system_design"];
 
+/** Mirrors QUICK_ROUNDS in services/voice/app/question_bank.py: a quick interview has no time to build anything. */
+export const canBeQuick = (round: RoundType): boolean => ["behavioral", "technical", "hr", "managerial"].includes(round);
+
 /** Mirrors the *_minutes settings in services/voice/app/config.py. */
-export const roundMinutes = (round: RoundType): number => (round === "coding" || round === "system_design" ? 25 : 10);
+export const roundMinutes = (round: RoundType, quick = false): number =>
+  round === "coding" || round === "system_design" ? 25 : quick && canBeQuick(round) ? 5 : 10;
 
 export type CompanyMode = (typeof COMPANY_MODES)[number]["id"];
 /** A resume interview isn't in ROUNDS: it needs questions from an uploaded resume, so it starts from /resume. */
@@ -51,6 +55,8 @@ export type InterviewConfig = {
   language: InterviewLanguage;
   /** A question bank topic to include, such as "graphs". Not saved with the interview. */
   topic?: string;
+  /** Five minutes and two questions, for a first try. Not saved with the interview. */
+  quick?: boolean;
   /** Set when the questions come from an uploaded resume instead of the question bank. */
   resume?: { id: string; fileName: string; questionIds: string[]; /** The job they were written for. */ job?: string };
 };
@@ -83,13 +89,15 @@ export function configFromSearchParams(params: URLSearchParams, base: InterviewC
   const persona = params.get("persona");
   const language = params.get("language");
   const topic = params.get("topic");
+  const chosen = isRoundType(round) ? round : base.round;
   return {
     company: isCompanyMode(company) ? company : base.company,
-    round: isRoundType(round) ? round : base.round,
+    round: chosen,
     difficulty: Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5 ? difficulty : base.difficulty,
     persona: isPersona(persona) ? persona : base.persona,
     language: isLanguage(language) ? language : base.language,
     ...(topic && isRoundType(round) && TOPIC.test(topic) ? { topic } : {}),
+    ...(params.get("quick") === "1" && canBeQuick(chosen) ? { quick: true } : {}),
   };
 }
 

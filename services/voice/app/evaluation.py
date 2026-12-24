@@ -36,6 +36,21 @@ CRITERIA = (
 TECHNICAL_ROUNDS = {"coding", "system_design", "technical"}
 WEIGHTS_TECHNICAL = dict(zip(CRITERIA, (3.0, 2.5, 1.5, 0.75, 0.5, 1.5, 0.75)))
 WEIGHTS_PEOPLE = dict(zip(CRITERIA, (1.0, 1.0, 2.0, 1.5, 1.5, 2.0, 2.0)))
+# What each company presses on hardest, on top of the round's own weights. Our own reading of how they describe their
+# interviews, kept small: the same answer should score nearly the same everywhere.
+COMPANY_WEIGHTS: dict[str, dict[str, float]] = {
+    "google": {"conceptual_understanding": 1.3, "clarity": 1.2},
+    "microsoft": {"communication": 1.4, "clarity": 1.2},
+    "amazon": {"practical_examples": 1.4, "completeness": 1.2},
+    "startup": {"practical_examples": 1.3, "relevance": 1.2},
+}
+COMPANY_FOCUS = {
+    "google": "This is a Google-style interview: look for structured thinking and for ambiguity being cleared up first.",
+    "microsoft": "This is a Microsoft-style interview: look for collaboration and for learning from what went wrong.",
+    "amazon": "This is an Amazon-style interview: look for ownership, real examples with data, and the Leadership "
+    "Principle behind each question.",
+    "startup": "This is a startup interview: look for ownership, speed and practical choices over theory.",
+}
 WEAK_BELOW = 60
 
 ANSWERS_PER_CALL = 5
@@ -427,7 +442,7 @@ def build_messages(
     kind = req.round.replace("_", " ")
     pace = f"{d['wpm']} words a minute" if d["wpm"] else "not measured"
     system = f"""You are a senior interviewer writing up a {kind} interview (difficulty {req.difficulty} of 5) for the
-candidate, who is practising and wants honest, specific feedback. {ROUND_FOCUS.get(req.round, "")}
+candidate, who is practising and wants honest, specific feedback. {ROUND_FOCUS.get(req.round, "")} {COMPANY_FOCUS.get(req.company, "")}
 
 Score each answer from 0 to 10 on: technical_correctness (facts, algorithms, complexity are right),
 conceptual_understanding (knows why, not only what), relevance (answers what was asked), clarity (easy to follow),
@@ -536,9 +551,10 @@ def _score(v: object) -> int | None:
     return round(max(0, min(10, v)) * 10)
 
 
-def answer_overall(scores: dict[str, int | None], round_type: str) -> int | None:
+def answer_overall(scores: dict[str, int | None], round_type: str, company: str = "general") -> int | None:
     technical = round_type in TECHNICAL_ROUNDS
-    weights = WEIGHTS_TECHNICAL if technical else WEIGHTS_PEOPLE
+    base, extra = WEIGHTS_TECHNICAL if technical else WEIGHTS_PEOPLE, COMPANY_WEIGHTS.get(company, {})
+    weights = {c: w * extra.get(c, 1.0) for c, w in base.items()}
     known = {c: s for c, s in scores.items() if s is not None}
     if not known:
         return None
@@ -584,7 +600,7 @@ def _answer_result(raw: dict, answer: Answer, req: EvaluateRequest) -> dict | No
     if req.round == "coding":
         # Nobody tells stories while solving a problem; some models give this a 0 instead of leaving it out.
         scores["practical_examples"] = None
-    overall = answer_overall(scores, req.round)
+    overall = answer_overall(scores, req.round, req.company)
     if overall is None:
         return None
     return {

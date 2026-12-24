@@ -6,6 +6,8 @@ export type BodyReport = {
   eyeContactPct: number | null;
   posturePct: number | null;
   smilePct: number | null;
+  /** Share of the time spent settled, not shifting or rocking. Null too when it was measured before this existed. */
+  stillPct: number | null;
   /** How the rest of the posture time was spent: sunk below the starting height, leaning over, or out to one side. */
   slouchPct: number;
   leanPct: number;
@@ -32,6 +34,7 @@ export function parseBody(v: unknown): BodyReport | null {
     eyeContactPct: pct(v.eyeContactPct),
     posturePct: pct(v.posturePct),
     smilePct: pct(v.smilePct),
+    stillPct: pct(v.stillPct),
     slouchPct: pct(v.slouchPct) ?? 0,
     leanPct: pct(v.leanPct) ?? 0,
     offCentrePct: pct(v.offCentrePct) ?? 0,

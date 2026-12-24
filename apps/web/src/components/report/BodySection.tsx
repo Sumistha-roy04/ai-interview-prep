@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendChart } from "@/components/ui/charts";
 import { ProgressBar } from "@/components/ui/progress";
-import { eyeContactNote, lowPoint, postureNote, smileNote } from "@/lib/body/notes";
+import { eyeContactNote, lowPoint, postureNote, smileNote, stillNote } from "@/lib/body/notes";
 import type { BodyReport } from "@/lib/body/types";
 import { formatDuration } from "@/lib/interview/format";
 
@@ -10,6 +10,7 @@ export function BodySection({ body }: { body: BodyReport }) {
   const measures = [
     { label: "Eye contact", value: body.eyeContactPct, note: eyeContactNote(body) },
     { label: "Upright posture", value: body.posturePct, note: postureNote(body) },
+    { label: "Sitting still", value: body.stillPct, note: stillNote(body) },
     { label: "Smiling", value: body.smilePct, note: smileNote(body) },
   ];
   const low = lowPoint(body);
@@ -22,7 +23,7 @@ export function BodySection({ body }: { body: BodyReport }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <div className="grid gap-6 sm:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {measures.map((m) => (
             <div key={m.label} className="flex flex-col gap-2">
               {m.value === null ? (

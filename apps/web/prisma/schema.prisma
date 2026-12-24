@@ -309,6 +309,7 @@ model SessionAnalytics {
   smilePct           Float?  @map("smile_pct")
   nervousnessScore   Float?  @map("nervousness_score")
   bodyLanguage       Json?   @map("body_language") // BodyReport in lib/body/types.ts
+  voice              Json?   // VoiceReport in lib/voice/delivery.ts
 
   session            InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 

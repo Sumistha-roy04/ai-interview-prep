@@ -344,3 +344,36 @@ async def test_typed_answers_are_whole_turns():
     t = types(sent)
     assert t[:2] == ["user_start", "turn_end"] and "speech" in t
     assert s.state.history[1]["content"] == "<candidate>I built a chat app with WebSockets.</candidate>"
+
+
+@pytest.mark.asyncio
+async def test_each_turn_says_how_long_the_candidate_paused():
+    s, sent, stt, llm = make()
+    await s.start()
+    await settle(s)
+    s.on_playback_done()  # at 100.0
+    await s.on_audio(b"\0\0" * 160)  # the stream's clock starts here too
+    s.clock.t = 110.0
+    await s.on_stt_event(SttEvent("final", text="I built a", words=[(2.0, 2.2), (2.3, 2.5), (2.6, 2.8)]))
+    await s.on_stt_event(SttEvent("final", text="booking app", speech_final=True, words=[(3.7, 4.1), (4.2, 4.5)]))
+    await settle(s)
+    assert next(m for m in sent if m["type"] == "turn_end")["speech"] == {"pauses_ms": [900], "wait_ms": 2000}
+
+    sent.clear()
+    await s.on_text_answer("A typed answer has no pauses")
+    await settle(s)
+    assert next(m for m in sent if m["type"] == "turn_end")["speech"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_dropped_stream_is_not_counted_as_a_pause():
+    s, sent, *_ = make()
+    await s.start()
+    await settle(s)
+    s.on_playback_done()
+    await s.on_audio(b"\0\0" * 160)
+    await s.on_stt_event(SttEvent("final", text="I built", words=[(20.0, 20.2), (20.3, 20.5)]))
+    await s.on_stt_event(SttEvent("reconnected"))
+    await s.on_stt_event(SttEvent("final", text="an app", speech_final=True, words=[(5.0, 5.2), (5.3, 5.5)]))
+    await settle(s)
+    assert next(m for m in sent if m["type"] == "turn_end")["speech"]["pauses_ms"] == []

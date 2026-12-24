@@ -25,6 +25,13 @@ export function smileNote({ smilePct: v }: BodyReport): string {
   return "Warm. Let it rest when the topic is serious";
 }
 
+export function stillNote({ stillPct: v }: BodyReport): string {
+  if (v === null) return "Too little to go on";
+  if (v >= 90) return "Settled. Moving a little as you talk is natural";
+  if (v >= 75) return "You shifted now and then. Put both feet flat on the floor";
+  return "You moved around a lot. Rest your forearms on the desk and let your hands do the talking";
+}
+
 /** The stretch with clearly less eye contact than the rest, if there was one. */
 export function lowPoint({ eyeContactPct, timeline }: BodyReport): BodyPoint | null {
   const known = timeline.filter((p) => p.eyeContact !== null);

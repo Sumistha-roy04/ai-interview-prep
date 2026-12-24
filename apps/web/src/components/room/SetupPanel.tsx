@@ -5,9 +5,8 @@ import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Segmented, Select } from "@/components/ui/form";
 import { topicLabel } from "@/lib/dashboard/labels";
-import { COMPANY_MODES, LANGUAGES, PERSONAS, ROUNDS, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
+import { COMPANY_MODES, LANGUAGES, PERSONAS, ROUNDS, canBeQuick, interviewerFor, roundMinutes, type InterviewConfig } from "@/lib/interview/modes";
 import { portraitFor } from "./interviewer-cast";
-import type { ScenePreset } from "./InterviewerAvatar";
 
 const LEVELS = ["Warm-up", "Easy", "Medium", "Hard", "Very hard"];
 
@@ -17,8 +16,6 @@ const choice =
 export function SetupPanel({
   config,
   onChange,
-  preset,
-  onPreset,
   canRecord,
   record,
   onRecord,
@@ -28,8 +25,6 @@ export function SetupPanel({
 }: {
   config: InterviewConfig;
   onChange: (c: InterviewConfig) => void;
-  preset: ScenePreset;
-  onPreset: (p: ScenePreset) => void;
   /** Signed in, so there is an account to save a recording to. */
   canRecord: boolean;
   record: boolean;
@@ -87,14 +82,16 @@ export function SetupPanel({
                   name="round"
                   className="sr-only"
                   checked={config.round === r.id}
-                  onChange={() => onChange({ ...config, round: r.id, topic: undefined })}
+                  onChange={() => onChange({ ...config, round: r.id, topic: undefined, quick: config.quick && canBeQuick(r.id) })}
                 />
                 {/* The part in brackets is in the description below. */}
                 <span className="text-sm font-medium">{r.label.replace(/ \(.*\)$/, "")}</span>
               </label>
             ))}
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{ROUNDS.find((r) => r.id === config.round)?.blurb}.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {config.quick ? "2 questions with follow-ups, then your analysis" : ROUNDS.find((r) => r.id === config.round)?.blurb}.
+          </p>
           {config.topic && (
             <p className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-muted py-1 pr-1 pl-3 text-sm">
               <span>
@@ -122,16 +119,19 @@ export function SetupPanel({
             ))}
           </Select>
         </Field>
-        <Segmented
-          label="Room"
-          name="room"
-          value={preset}
-          onChange={onPreset}
-          options={[
-            { value: "office", label: "Office" },
-            { value: "call", label: "Call" },
-          ]}
-        />
+        {!config.resume && canBeQuick(config.round) && (
+          <Segmented
+            label="Length"
+            name="length"
+            value={config.quick ? "quick" : "full"}
+            onChange={(length) => onChange({ ...config, quick: length === "quick" })}
+            disabled={joining}
+            options={[
+              { value: "quick", label: "5 min" },
+              { value: "full", label: "10 min" },
+            ]}
+          />
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -188,9 +188,9 @@ export function SetupPanel({
           {joining ? "Connecting…" : ready ? "Join interview" : `${interviewerFor(config.company)} is on the way…`}
         </Button>
         <p className="text-sm text-muted-foreground">
-          Takes about {roundMinutes(config.round)} minutes. Answer out loud, with headphones if you can, or type.{" "}
-          {record && canRecord ? "The video is saved to your account when you finish." : "Your video never leaves this device."} The transcript is saved, with your eye contact, posture and smile as percentages; turn
-          the camera off to skip those.
+          Takes about {roundMinutes(config.round, config.quick)} minutes. Answer out loud, with headphones if you can, or type.{" "}
+          {record && canRecord ? "The video is saved to your account when you finish." : "Your video never leaves this device."} The transcript is saved, with numbers for how you
+          spoke and sat, but no sound or video; turn the camera off to skip the second.
         </p>
       </div>
     </div>

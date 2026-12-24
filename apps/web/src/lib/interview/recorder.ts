@@ -2,6 +2,7 @@ import type { BoardSnapshot } from "@/lib/board/types";
 import type { BodyReport } from "@/lib/body/types";
 import type { CodeSnapshot } from "@/lib/coding/types";
 import { parseEvaluation, type Evaluation } from "@/lib/report/types";
+import type { VoiceReport } from "@/lib/voice/delivery";
 import type { InterviewConfig } from "./modes";
 
 export type SaveStatus = "off" | "saving" | "saved" | "error";
@@ -44,6 +45,7 @@ export class InterviewRecorder {
   private config: InterviewConfig | null = null;
   private questionIds: string[] = [];
   private body: BodyReport | null = null;
+  private voice: VoiceReport | null = null;
   private starting: Promise<unknown> = Promise.resolve();
   private markEnded!: () => void;
   private readonly ended = new Promise<void>((resolve) => (this.markEnded = resolve));
@@ -122,13 +124,14 @@ export class InterviewRecorder {
     void this.flush();
   }
 
-  async end(questionIds: string[] = [], body: BodyReport | null = null) {
+  async end(questionIds: string[] = [], body: BodyReport | null = null, voice: VoiceReport | null = null) {
     this.questionIds = questionIds;
     this.body = body;
+    this.voice = voice;
     await this.starting;
     if (this.id) {
       await this.flush();
-      await this.post("end", { questionIds, body }).catch(() => this.set("error"));
+      await this.post("end", { questionIds, body, voice }).catch(() => this.set("error"));
     }
     this.markEnded();
   }
@@ -154,8 +157,8 @@ export class InterviewRecorder {
       throw new EvaluationError("unavailable");
     });
     const evaluation = await readEvaluation(res);
-    // An unsaved interview's camera numbers never went to the server.
-    return evaluation.scored ? { ...evaluation, body: evaluation.body ?? this.body } : evaluation;
+    // An unsaved interview's camera and voice numbers never went to the server.
+    return evaluation.scored ? { ...evaluation, body: evaluation.body ?? this.body, voice: evaluation.voice ?? this.voice } : evaluation;
   }
 
   flush(): Promise<void> {

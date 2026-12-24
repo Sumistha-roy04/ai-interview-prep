@@ -169,3 +169,11 @@ def test_speech_requests_are_limited(client, monkeypatch):
     monkeypatch.setattr(limits, "_tts", PerClient(per_s=0, burst=2))
     codes = [client.post("/tts", json={"text": "Hello."}).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+def test_a_quick_interview_is_five_minutes_with_two_questions(client):
+    with client.websocket_connect("/session?round=behavioral&quick=1", headers=ORIGIN) as ws:
+        ready = until(ws, "ready")
+        assert ready["minutes"] == 5 and len(ready["questions"]) == 2
+    with client.websocket_connect("/session?round=coding&quick=1", headers=ORIGIN) as ws:
+        assert ws.receive_json()["type"] == "error"

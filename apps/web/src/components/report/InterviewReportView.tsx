@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProgressBar, ScoreRing, Stat } from "@/components/ui/progress";
 import { CRITERIA, outOfTen, topicLabel, type AnswerEvaluation, type InterviewReport } from "@/lib/report/types";
 import { scoreTone, scoreWord } from "@/lib/score";
+import { pauseNote, seconds, tone, waitNote } from "@/lib/voice/delivery";
 import { langOf } from "@/lib/speech/hindi";
 import { cn } from "@/lib/utils";
 import { BoardSection } from "./BoardSection";
@@ -162,6 +163,8 @@ function Quote({ title, text, strong }: { title: string; text: string; strong?: 
 function SpeakingStats({ report }: { report: InterviewReport }) {
   const { words, wpm, fillerCount, fillerWords } = report.delivery;
   const per100 = words ? Math.round((fillerCount / words) * 1000) / 10 : null;
+  const voice = report.voice;
+  const pitch = voice && tone(voice);
   const top = Object.entries(fillerWords)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
@@ -181,6 +184,22 @@ function SpeakingStats({ report }: { report: InterviewReport }) {
             {per100 !== null && <p className="text-sm text-muted-foreground">{per100} in every 100 words</p>}
           </div>
           <Stat label="Words spoken or typed" value={words ?? "–"} />
+          {voice && pitch && (
+            <>
+              <div className="flex flex-col gap-1">
+                <Stat label="Pauses in your answers" value={voice.pauses} />
+                <p className="text-sm text-muted-foreground">{pauseNote(voice)}</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Stat label="Time before you answer" value={voice.waitMs === null ? "–" : seconds(voice.waitMs)} />
+                <p className="text-sm text-muted-foreground">{waitNote(voice)}</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Stat label="Tone of voice" value={pitch.label} />
+                <p className="text-sm text-muted-foreground">{pitch.note}</p>
+              </div>
+            </>
+          )}
         </div>
         {top.length > 0 && (
           <p className="text-sm text-muted-foreground">

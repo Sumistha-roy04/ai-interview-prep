@@ -24,6 +24,7 @@ from .live_coding import FINAL_HINT, HINT_LEADS, MAX_RUNS, MIN_RUN_GAP_S, LiveCo
 from .llm import ChatLLM
 from .personas import Persona, persona_for
 from .pacing import Pacer, strip_tags
+from .pauses import PauseTracker
 from .prompts import candidate_message, closing_line, greeting, interviewer_system, question_block
 from .question_bank import InterviewPlan, adapt_next, build_plan
 from .runner import BROWSER_LANGUAGES, BROWSER_RUN_LIMIT_S, Execute, Execution, RunnerUnavailable, run_tests
@@ -136,6 +137,7 @@ class InterviewSession:
         self.state = SessionState(
             history=[{"role": "system", "content": interviewer_system(self.persona, self.plan, minutes, stressful, language)}]
         )
+        self.pauses = PauseTracker()
         self.recent_ai_words: set[str] = set()  # what the interviewer said lately, to spot speaker echo
         self.recent_ai_at = 0.0
         self.audio_t0: float | None = None  # wall time of the first audio frame, to map Deepgram timestamps
@@ -207,6 +209,7 @@ class InterviewSession:
     def on_playback_done(self) -> None:
         self.state.ai_speaking = False
         self.quiet_since = self.clock()
+        self.pauses.asked(self.quiet_since)
         self.recent_ai_at = self.clock()  # echo can trail the end of playback a little
 
     async def on_stt_event(self, ev: SttEvent) -> None:
@@ -216,6 +219,7 @@ class InterviewSession:
         if ev.kind == "reconnected":
             # A new Deepgram stream counts time from zero again.
             self.audio_t0 = None
+            self.pauses.stream_restarted()
             return
         if ev.kind in ("interim", "final") and self.clock() < self.suppress_until:
             return
@@ -239,6 +243,7 @@ class InterviewSession:
 
         if ev.kind == "final" and ev.text:
             s.user_text.append(ev.text)
+            self.pauses.heard(ev, self.audio_t0)
             s.filler_count += ev.filler_count
             if not ev.speech_final:
                 await self._maybe_interject()
@@ -352,7 +357,7 @@ class InterviewSession:
         self.interject.interjected(now, self.pacer.phase)
         self.suppress_until = now + INTERJECT_SUPPRESS_S
         log.info("interjection on turn %d (%s): %s", s.turn, why, say)
-        await self.send({"type": "turn_end", "turn": s.turn, "text": text, "cut_in": True, "question_id": self.current_question_id()})
+        await self.send({"type": "turn_end", "turn": s.turn, "text": text, "cut_in": True, "question_id": self.current_question_id(), "speech": self.pauses.finish()})
         self._add_user_text(text)
         m = TurnMetrics(turn=s.turn, interjection=True)
         self.reply_task = asyncio.create_task(self._speak_interjection(say, now, m))
@@ -613,7 +618,10 @@ class InterviewSession:
         metrics = TurnMetrics(turn=s.turn, eot_ms=_ms(s.last_word_wall, eot) if s.last_word_wall else None)
         hold = self._holds_reply(text, eot)
         await self.send(
-            {"type": "turn_end", "turn": s.turn, "text": text, "question_id": self.current_question_id(), **({"hold": True} if hold else {})}
+            {
+                "type": "turn_end", "turn": s.turn, "text": text, "question_id": self.current_question_id(),
+                "speech": self.pauses.finish(), **({"hold": True} if hold else {}),
+            }
         )
         self._add_user_text(text)
         if self.check_task and not self.check_task.done():

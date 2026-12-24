@@ -98,8 +98,8 @@ export default function PrivacyPage() {
 
         <Section title="Your camera stays with you">
           <p>
-            Eye contact, posture and smiling are measured in your browser. The video isn&apos;t sent anywhere for this; only
-            the percentages in your report are saved. You can turn the camera off and the interview works the same.
+            Eye contact, posture, stillness and smiling are measured in your browser, and so is the pitch of your voice. The video
+            isn&apos;t sent anywhere for this; only the numbers in your report are saved. You can turn the camera off and the interview works the same.
           </p>
           <p>
             Recording is separate and off by default. A recording is stored privately in your account, only you can watch it,

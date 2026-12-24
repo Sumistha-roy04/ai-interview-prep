@@ -5,6 +5,7 @@ import { parseSnapshot } from "@/lib/coding/types";
 import { getDb } from "@/lib/db";
 import { getResumeQuestions } from "@/lib/resume/questions";
 import { isSpoken } from "@/lib/replay/types";
+import { parseVoice } from "@/lib/voice/delivery";
 import { evaluateInterview, type EvaluationResult } from "./evaluate";
 import { boardReport, codeReport, criterionScores, fillerWords, strings, type InterviewReport } from "./types";
 
@@ -61,6 +62,7 @@ export async function loadReport(sessionId: string): Promise<InterviewReport | n
       fillerWords: fillerWords(analytics?.fillerWords),
     },
     body: parseBody(analytics?.bodyLanguage),
+    voice: parseVoice(analytics?.voice),
   };
 }
 

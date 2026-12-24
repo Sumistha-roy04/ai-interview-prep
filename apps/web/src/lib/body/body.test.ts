@@ -51,6 +51,14 @@ describe("summarise", () => {
     expect(r).toMatchObject({ posturePct: 50, slouchPct: 20, leanPct: 20, offCentrePct: 10 });
   });
 
+  it("tells shifting about from small movements, and leaves out typing", () => {
+    const sway = (by: number, busy = false) =>
+      Array.from({ length: 100 }, (_, i) => [1, frame({ x: 0.5 + (i % 2 ? by : 0) }), busy] as [number, RawSample, boolean]);
+    expect(summarise(run(...sway(0.01)))!.stillPct).toBe(100);
+    expect(summarise(run(...sway(0.05)))!.stillPct).toBe(0);
+    expect(summarise(run([100, frame()], ...sway(0.05, true)))!.stillPct).toBe(100);
+  });
+
   it("measures smiles and time out of the picture", () => {
     const smile = frame({ shapes: { mouthSmileLeft: 0.7, mouthSmileRight: 0.6 } });
     const gone: RawSample = { at: 0, aspect: 1, face: null, pose: null };

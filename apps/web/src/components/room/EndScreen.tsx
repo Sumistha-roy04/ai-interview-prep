@@ -16,6 +16,7 @@ export function EndScreen({
   elapsed,
   recorder,
   clip,
+  signedIn,
   onRestart,
 }: {
   interviewer: string;
@@ -24,6 +25,7 @@ export function EndScreen({
   recorder: InterviewRecorder | null;
   /** The recording being finished off, if the candidate asked for one. */
   clip: Promise<Clip | null> | null;
+  signedIn: boolean;
   onRestart: () => void;
 }) {
   return (
@@ -37,9 +39,15 @@ export function EndScreen({
           <Button onClick={onRestart}>
             <RotateCcw /> Interview again
           </Button>
-          <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
-            Go to dashboard
-          </Link>
+          {signedIn ? (
+            <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
+              Go to dashboard
+            </Link>
+          ) : (
+            <Link href="/login" className={buttonVariants({ variant: "outline" })}>
+              Sign in to keep your next one
+            </Link>
+          )}
         </div>
       </div>
       {recorder && clip && <RecordingStatus clip={clip} recorder={recorder} />}
@@ -50,8 +58,8 @@ export function EndScreen({
           <CardContent className="flex flex-col gap-1">
             <p className="font-semibold">This was the scripted demo, so there are no answers to analyse</p>
             <p className="max-w-[65ch] text-sm text-muted-foreground">
-              Allow your microphone and make sure the voice service is running, then start again for a live interview with
-              a full analysis.
+              The live interviewer isn&apos;t available right now. Try again in a few minutes for a live interview with a full
+              analysis.
             </p>
           </CardContent>
         </Card>

@@ -24,6 +24,10 @@ QUESTIONS_PER_ROUND = {
     "managerial": 3,
 }
 
+# A quick interview is for talking rounds only: there's no time to build anything in one.
+QUICK_ROUNDS = ("behavioral", "technical", "hr", "managerial")
+QUICK_QUESTIONS = 2
+
 # What a strong answer shows, by round. Used by the interviewer for follow-ups now and by the report in week 6.
 RUBRICS = {
     "behavioral": [
@@ -118,13 +122,17 @@ def load_bank(path: Path = BANK_PATH, notes_path: Path = NOTES_PATH) -> tuple[Qu
 
 def build_plan(
     company: str, round_type: str, difficulty: int = 3, seed: int | None = None, bank: tuple[Question, ...] | None = None,
-    topic: str | None = None,
+    topic: str | None = None, quick: bool = False,
 ) -> InterviewPlan:
-    """`topic`: include a question on this one, for practising a weak spot. Ignored if the round has none."""
+    """`topic`: include a question on this one, for practising a weak spot. Ignored if the round has none.
+    `quick`: a short interview with fewer questions."""
     if company not in COMPANIES:
         raise ValueError(f"unknown company mode: {company}")
     if round_type not in ROUNDS:
         raise ValueError(f"unknown round: {round_type}")
+    if quick and round_type not in QUICK_ROUNDS:
+        raise ValueError(f"a {round_type.replace('_', ' ')} round can't be a quick one")
+    wanted_count = QUICK_QUESTIONS if quick else QUESTIONS_PER_ROUND[round_type]
     difficulty = max(1, min(5, difficulty))
     rng = random.Random(seed)
     in_round = [q for q in (bank or load_bank()) if q.round_type == round_type]
@@ -144,7 +152,7 @@ def build_plan(
         chosen.append(focus)
     topics: set[str] = {q.topic for q in chosen}
     for q in pool:
-        if len(chosen) == QUESTIONS_PER_ROUND[round_type]:
+        if len(chosen) == wanted_count:
             break
         if q.topic not in topics:
             chosen.append(q)

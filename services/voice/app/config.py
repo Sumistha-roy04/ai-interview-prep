@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     trusted_proxies: int = 0
     max_session_minutes: int = 15
     interview_minutes: int = 10
+    quick_interview_minutes: int = 5  # the short one for a first try
     # Writing and testing code takes longer than talking.
     coding_interview_minutes: int = 25
     # So does drawing a design.

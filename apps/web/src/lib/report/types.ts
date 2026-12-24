@@ -1,5 +1,6 @@
 import { parseElements, type BoardElement } from "@/lib/board/types";
 import { parseBody, type BodyReport } from "@/lib/body/types";
+import { parseVoice, type VoiceReport } from "@/lib/voice/delivery";
 import { isCodeLanguage, type CodeLanguage } from "@/lib/coding/types";
 
 /** The seven things every answer is scored on. The keys are stored in turn_scores.rubric_scores. */
@@ -88,6 +89,8 @@ export type InterviewReport = {
   delivery: Delivery;
   /** From the camera; null when it was off or never showed enough. Not part of any score. */
   body: BodyReport | null;
+  /** Pauses and tone. Null when nothing was spoken, or for interviews from before these were measured. */
+  voice: VoiceReport | null;
 };
 
 export type Evaluation = InterviewReport | { scored: false; reason: "too_short" | "no_answers" };
@@ -207,6 +210,7 @@ export function parseEvaluation(body: unknown): Evaluation | null {
       fillerWords: fillerWords(d.fillerWords ?? d.filler_words),
     },
     body: parseBody(body.body),
+    voice: parseVoice(body.voice),
   };
 }
 

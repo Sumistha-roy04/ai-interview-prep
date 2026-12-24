@@ -44,9 +44,15 @@ export default function Home() {
               Sit down across from an interviewer who listens, asks why, and stops you when you ramble. Answer out loud,
               like you will on the day.
             </p>
-            <Link href="/interview/room" className={buttonVariants({ size: "lg" })}>
-              Start an interview <ArrowRight aria-hidden />
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link href="/interview/room?quick=1" className={buttonVariants({ size: "lg" })}>
+                Try a 5-minute interview <ArrowRight aria-hidden />
+              </Link>
+              <Link href="/interview/room" className="rounded-sm font-medium underline decoration-sidebar-foreground/40 underline-offset-4 outline-none hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring/60">
+                Set up a full one
+              </Link>
+            </div>
+            <p className="text-sm text-sidebar-foreground/75">No account needed. Your analysis comes as soon as you finish.</p>
           </div>
         </section>
 

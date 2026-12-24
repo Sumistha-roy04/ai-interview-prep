@@ -99,3 +99,9 @@ def test_the_practised_topic_is_never_swapped_out():
         for asked, rating in ((1, 5), (2, 1), (3, 5)):
             adapt_next(plan, asked, rating)
         assert "networks" in {q.topic for q in plan.questions}
+
+
+def test_a_quick_interview_has_two_questions_and_nothing_to_build():
+    assert len(build_plan("amazon", "behavioral", 2, seed=1, quick=True).questions) == 2
+    with pytest.raises(ValueError):
+        build_plan("google", "coding", quick=True)

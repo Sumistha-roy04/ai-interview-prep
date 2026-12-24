@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 from urllib.parse import urlencode
 
@@ -21,6 +21,7 @@ class SttEvent:
     text: str = ""
     speech_final: bool = False
     last_word_end_s: float | None = None
+    words: list[tuple[float, float]] = field(default_factory=list)  # when each word starts and ends, in stream seconds
     filler_count: int = 0
 
 
@@ -49,6 +50,7 @@ def parse_message(msg: dict) -> SttEvent | None:
         text=text,
         speech_final=bool(msg.get("speech_final")),
         last_word_end_s=words[-1]["end"] if words else None,
+        words=[(w["start"], w["end"]) for w in words if "start" in w and "end" in w],
         filler_count=sum(1 for w in words if w.get("word", "").lower() in FILLERS),
     )
 

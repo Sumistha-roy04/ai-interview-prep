@@ -215,6 +215,7 @@ async def run_interview(ws: WebSocket) -> None:
 
     q = ws.query_params
     persona, language = q.get("persona", "normal"), q.get("language", "en")
+    quick = q.get("quick") == "1" and not q.get("plan")
     try:
         if language not in SPOKEN_LANGUAGES:
             raise ValueError(f"unknown interview language: {language}")
@@ -227,7 +228,7 @@ async def run_interview(ws: WebSocket) -> None:
                 raise ValueError("This interview link has expired. Start it again from your resume.")
         else:
             difficulty = int(q.get("difficulty", "3"))
-            plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty, topic=q.get("topic"))
+            plan = build_plan(q.get("company", "general"), q.get("round", "behavioral"), difficulty, topic=q.get("topic"), quick=quick)
     except ValueError as e:
         await ws.send_json({"type": "error", "message": str(e)})
         await ws.close(code=1008)
@@ -242,7 +243,7 @@ async def run_interview(ws: WebSocket) -> None:
         await ws.close()
         return
 
-    minutes = {
+    minutes = settings.quick_interview_minutes if quick else {
         "coding": settings.coding_interview_minutes, "system_design": settings.design_interview_minutes,
     }.get(plan.round_type, settings.interview_minutes)
     session = InterviewSession(
