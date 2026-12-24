@@ -115,11 +115,12 @@ model ResumeQuestion {
   id            String   @id @default(uuid()) @db.Uuid
   bankId        String   @unique @map("bank_id") // "rs-" and random hex; used where bank questions use their bank id
   resumeId      String   @map("resume_id") @db.Uuid
-  kind          String   // project, skill, experience or education
+  jdId          String?  @map("jd_id") @db.Uuid // set when it was written for one job
+  kind          String   // project, skill, experience, education, or job (a requirement the resume doesn't show)
   topic         String
   difficulty    Int      // 1 to 5
   prompt        String
-  claim         String   // the resume line it tests
+  claim         String   // the resume line it tests, or the posting's line when kind is job
   concern       String?  // why that line looks vague or unsupported
   verify        String[]
   strongAnswer  String[] @map("strong_answer")
@@ -127,9 +128,11 @@ model ResumeQuestion {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   resume        Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jd            JobDescription? @relation(fields: [jdId], references: [id], onDelete: Cascade)
   turns         Turn[]
 
   @@index([resumeId])
+  @@index([jdId])
   @@map("resume_questions")
 }
 
@@ -160,6 +163,7 @@ model JobDescription {
 
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   matches    JdMatch[]
+  questions  ResumeQuestion[]
   sessions   InterviewSession[]
 
   @@index([userId])
@@ -172,7 +176,7 @@ model JdMatch {
   jdId               String   @map("jd_id") @db.Uuid
   fitScore           Int      @map("fit_score")
   missingSkills      String[] @map("missing_skills")
-  tailoredQuestions  Json     @map("tailored_questions")
+  requirements       Json     // Requirement[] in lib/jobs/types.ts
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   resume             Resume         @relation(fields: [resumeId], references: [id], onDelete: Cascade)
@@ -217,7 +221,8 @@ model InterviewSession {
   status        SessionStatus @default(created)
   startedAt     DateTime?     @map("started_at") @db.Timestamptz
   endedAt       DateTime?     @map("ended_at") @db.Timestamptz
-  recordingUrl  String?       @map("recording_url")
+  recordingPath String?       @map("recording_url") // in the private "recordings" storage bucket
+  recordingOffsetMs Int?      @map("recording_offset_ms") // how long after the interview began the recording starts
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
 
   user          User?           @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -94,6 +94,7 @@ class InterviewPlan:
     adaptive: bool = True
     pool: list[Question] = field(default_factory=list, repr=False)
     background: str = ""  # what the interviewer knows about the candidate, from their resume
+    job: str = ""  # the posting the candidate is preparing for, if there is one
 
     @property
     def rubric(self) -> list[str]:

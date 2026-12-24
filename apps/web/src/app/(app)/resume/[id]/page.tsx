@@ -1,10 +1,13 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { DeleteResumeButton, ReadResumeButton } from "@/components/resume/ResumeActions";
+import { ScanText } from "lucide-react";
+import { DeleteButton, ReadResumeButton } from "@/components/resume/ResumeActions";
 import { ProfileView, WeakLines } from "@/components/resume/ProfileView";
 import { QuestionStudio } from "@/components/resume/QuestionStudio";
 import { ResumePreview } from "@/components/resume/ResumePreview";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, Page, PageHeader, Skeleton } from "@/components/ui/page";
 import { asProfile, listQuestions, requireResume } from "@/lib/resume/store";
@@ -27,7 +30,14 @@ async function Resume({ params }: { params: PageProps<"/resume/[id]">["params"] 
       <PageHeader
         title={<span className="break-words">{resume.fileName}</span>}
         description={truncated ? "This resume is long, so only about the first two pages were read." : undefined}
-        actions={<DeleteResumeButton id={resume.id} />}
+        actions={
+          <>
+            <Link href={`/resume/${resume.id}/ats`} className={buttonVariants({ variant: "outline" })}>
+              <ScanText aria-hidden /> ATS check
+            </Link>
+            <DeleteButton path={`/api/resumes/${resume.id}`} question="Delete this resume, its questions and job matches?" next="/resume" />
+          </>
+        }
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="order-2 lg:sticky lg:top-6 lg:order-1">

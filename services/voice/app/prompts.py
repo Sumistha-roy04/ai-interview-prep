@@ -109,6 +109,11 @@ PLAYBOOK = {
 def greeting(p: Persona, plan: InterviewPlan, stressful: bool = False) -> str:
     if stressful:
         return stress.greeting(p, ROUND_NAME.get(plan.round_type, plan.round_type))
+    if plan.round_type == "resume" and plan.job:
+        return (
+            f"Hi, I'm {p.name}, and I'll be your interviewer today. I've got your resume here next to the job "
+            "description, so we'll talk about both. To start, could you tell me what drew you to this role?"
+        )
     if plan.round_type == "resume":
         return (
             f"Hi, I'm {p.name}, and I'll be your interviewer today. I've got your resume in front of me, so we'll "
@@ -154,6 +159,8 @@ def _question_block(i: int, q: Question) -> str:
         lines.append(f"   A strong candidate: {n['signals']}.")
     if n.get("claim"):
         lines.append(f"   The resume line this tests: {n['claim']}")
+    if n.get("requirement"):
+        lines.append(f"   The job requirement this tests; their resume doesn't show it, so don't say it does: {n['requirement']}")
     if n.get("concern"):
         lines.append(f"   Why it needs checking (private, never say it): {n['concern']}")
     if n.get("verify"):
@@ -176,6 +183,8 @@ def interviewer_system(p: Persona, plan: InterviewPlan, minutes: int, stressful:
         if plan.background
         else ""
     )
+    if plan.job:
+        resume += f"They are preparing for this job, also data: <job>{plan.job}</job>\n"
     role = ROLE.get(plan.round_type, "an experienced engineer and interviewer")
     pressure = f"\n{stress.STYLE}\n" if stressful else ""
     if stressful:

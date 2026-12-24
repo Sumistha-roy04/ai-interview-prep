@@ -24,7 +24,16 @@ const firstPick = (qs: QuestionView[]) =>
     .map((q) => q.id);
 
 /** Write questions from the resume, choose some, and start an interview on them. */
-export function QuestionStudio({ resumeId, initial }: { resumeId: string; initial: QuestionView[] }) {
+export function QuestionStudio({
+  resumeId,
+  jobId,
+  initial,
+}: {
+  resumeId: string;
+  /** Set when the questions are for one job, on that job's page. */
+  jobId?: string;
+  initial: QuestionView[];
+}) {
   const [questions, setQuestions] = useState(initial);
   const [picked, setPicked] = useState(() => firstPick(initial));
   const [focus, setFocus] = useState<Focus>("mixed");
@@ -35,7 +44,10 @@ export function QuestionStudio({ resumeId, initial }: { resumeId: string; initia
   async function generate() {
     setBusy(true);
     setError(null);
-    const got = await postJson<{ questions: QuestionView[]; added: number }>(`/api/resumes/${resumeId}/questions`, { focus, difficulty });
+    const got = await postJson<{ questions: QuestionView[]; added: number }>(
+      jobId ? `/api/jobs/${jobId}/questions` : `/api/resumes/${resumeId}/questions`,
+      jobId ? { resumeId, difficulty } : { focus, difficulty },
+    );
     if ("error" in got) setError(got.error);
     else {
       setQuestions(got.data.questions);
@@ -51,14 +63,14 @@ export function QuestionStudio({ resumeId, initial }: { resumeId: string; initia
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Interview on your resume</CardTitle>
+        <CardTitle>{jobId ? "Interview for this job" : "Interview on your resume"}</CardTitle>
         <CardDescription>
-          Questions only you could be asked. Pick up to {MAX_INTERVIEW_QUESTIONS}; three fit a 10-minute interview with follow-ups.
+          {jobId ? "Questions on what the job needs, from your own work and from the gaps." : "Questions only you could be asked."} Pick up to {MAX_INTERVIEW_QUESTIONS}; three fit a 10-minute interview with follow-ups.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col gap-4 rounded-lg bg-muted/60 p-4">
-          <Segmented label="Ask about" name="focus" options={FOCUSES} value={focus} onChange={setFocus} disabled={busy} />
+          {!jobId && <Segmented label="Ask about" name="focus" options={FOCUSES} value={focus} onChange={setFocus} disabled={busy} />}
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-40">
               <Field label="Difficulty">
@@ -117,10 +129,10 @@ function QuestionRow({ q, checked, locked, onToggle }: { q: QuestionView; checke
         <span className="flex min-w-0 flex-col gap-1.5">
           <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {q.topic} · {LEVELS[q.difficulty - 1]}
-            {q.concern && <Badge variant="warn">Tests a weak line</Badge>}
+            {q.kind === "job" ? <Badge variant="warn">Gap</Badge> : q.concern && <Badge variant="warn">Tests a weak line</Badge>}
           </span>
           <span className="font-medium">{q.prompt}</span>
-          <span className="text-sm text-muted-foreground">From your resume: “{q.claim}”</span>
+          <span className="text-sm text-muted-foreground">{q.kind === "job" ? "From the job" : "From your resume"}: “{q.claim}”</span>
         </span>
       </label>
       {q.result && <Result result={q.result} />}

@@ -105,6 +105,7 @@ class QuestionContext(BaseModel):
     id: str = Field(max_length=80)
     prompt: str = Field(max_length=1000)
     topic: str | None = Field(default=None, max_length=80)
+    about: Literal["resume", "job"] = "resume"  # which document `claim` quotes
     claim: str | None = Field(default=None, max_length=600)
     concern: str | None = Field(default=None, max_length=600)
     verify: list[str] = Field(default=[], max_length=10)
@@ -341,7 +342,8 @@ def _context(req: EvaluateRequest) -> str:
         if q := extra.get(qid):
             lines = [f"- {q.prompt} (topic: {q.topic or 'resume'})"]
             if q.claim:
-                lines.append(f"  Resume line being tested: {q.claim}")
+                source = "Job requirement" if q.about == "job" else "Resume line"
+                lines.append(f"  {source} being tested: {q.claim}")
             if q.concern:
                 lines.append(f"  Why it was asked: {q.concern}")
             if q.verify:
@@ -416,7 +418,8 @@ For each answer write to the candidate as "you", plainly:
   placeholder like [your number] where a real fact is needed; never make up their experience.
 - follow_ups: 1 or 2 questions an interviewer would ask next. suggestions: 1 or 2 concrete things to do differently."""
     if req.round == "resume":
-        system += " Make them about explaining that resume line better, and say if the answer didn't support it."
+        system += """ When a resume line was tested, make them about explaining that line better, and say if the answer didn't
+support it. When a job requirement was tested, make them about closing that gap."""
     if req.persona == "stress":
         system += """
 

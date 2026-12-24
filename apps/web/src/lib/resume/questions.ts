@@ -6,6 +6,8 @@ export type ResumeQuestionContext = {
   id: string;
   prompt: string;
   topic: string;
+  /** Which document `claim` quotes. */
+  about: "resume" | "job";
   claim: string;
   concern: string | null;
   verify: string[];
@@ -29,6 +31,7 @@ export async function getResumeQuestions(sessionId: string): Promise<ResumeQuest
       id: q.bankId,
       prompt: q.prompt,
       topic: q.topic,
+      about: q.kind === "job" ? "job" : "resume",
       claim: q.claim,
       concern: q.concern,
       verify: q.verify,

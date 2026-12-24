@@ -41,7 +41,7 @@ export type InterviewConfig = {
   /** "stress": the interviewer interrupts more, doubts answers and pushes back. */
   persona: InterviewerPersona;
   /** Set when the questions come from an uploaded resume instead of the question bank. */
-  resume?: { id: string; fileName: string; questionIds: string[] };
+  resume?: { id: string; fileName: string; questionIds: string[]; /** The job they were written for. */ job?: string };
 };
 export const DEFAULT_CONFIG: InterviewConfig = { company: "google", round: "behavioral", difficulty: 3, persona: "normal" };
 

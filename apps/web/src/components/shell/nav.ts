@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, Mic, type LucideIcon } from "lucide-react";
+import { Crosshair, FileText, LayoutDashboard, Mic, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -7,4 +7,5 @@ export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/interview/room", label: "Mock interview", icon: Mic },
   { href: "/resume", label: "Resume", icon: FileText },
+  { href: "/jobs", label: "Job match", icon: Crosshair },
 ];

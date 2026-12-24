@@ -2,13 +2,14 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { getDb } from "@/lib/db";
 import { isUuid } from "@/lib/interview/persistence";
+import { jobName } from "@/lib/jobs/types";
 import { strings } from "@/lib/report/types";
 import { createClient } from "@/lib/supabase/server";
 import { voiceService } from "@/lib/voice/service";
 import { MAX_INTERVIEW_QUESTIONS, type QuestionView, type ResumeProfile } from "./types";
 
 export const MAX_RESUMES = 10;
-export const MAX_QUESTIONS_PER_RESUME = 60;
+export const MAX_QUESTIONS = 60; // per resume, and per job matched with a resume
 
 const json = (error: string, status: number, headers?: HeadersInit) => Response.json({ error }, { status, headers });
 
@@ -41,9 +42,11 @@ export async function resumeForInterview(id: string, questionIds: string[]) {
   if (resume instanceof Response || !questionIds.length || questionIds.length > MAX_INTERVIEW_QUESTIONS) return null;
   const rows = await getDb().resumeQuestion.findMany({
     where: { resumeId: resume.id, bankId: { in: questionIds } },
-    select: { bankId: true },
+    select: { bankId: true, jd: { select: { title: true, company: true } } },
   });
-  return rows.length ? { id: resume.id, fileName: resume.fileName, questionIds: rows.map((r) => r.bankId) } : null;
+  if (!rows.length) return null;
+  const jd = rows.find((r) => r.jd)?.jd;
+  return { id: resume.id, fileName: resume.fileName, questionIds: rows.map((r) => r.bankId), ...(jd ? { job: jobName(jd) } : {}) };
 }
 
 /** Calls the voice service and turns its failures into something the person can act on. */
@@ -66,14 +69,50 @@ export async function askVoice<T>(path: string, body: unknown): Promise<T | Resp
   return json("The AI couldn't do that this time. Try again.", 502);
 }
 
-export const newBankId = () => `rs-${randomBytes(8).toString("hex")}`;
+const newBankId = () => `rs-${randomBytes(8).toString("hex")}`;
 
 export const asProfile = (v: unknown): ResumeProfile | null => (v ? (v as ResumeProfile) : null);
 
-/** Every question for a resume, newest batch first, with the latest scored answer to each. */
-export async function listQuestions(resumeId: string): Promise<QuestionView[]> {
+type Generated = {
+  kind: string;
+  topic: string;
+  difficulty: number;
+  prompt: string;
+  claim: string;
+  concern: string | null;
+  verify: string[];
+  strong_answer: string[];
+  follow_ups: string[];
+};
+
+/** Asks the voice service for another batch, stores it, and replies with every question there is now. */
+export async function writeQuestions(resumeId: string, jdId: string | null, path: string, ask: object): Promise<Response> {
+  const db = getDb();
+  const existing = await db.resumeQuestion.findMany({
+    where: { resumeId, jdId },
+    orderBy: { createdAt: "asc" },
+    select: { prompt: true },
+  });
+  if (existing.length >= MAX_QUESTIONS) return json("There are plenty of questions here already. Practise those first.", 409);
+  const got = await askVoice<{ questions: Generated[] }>(path, { ...ask, avoid: existing.map((q) => q.prompt) });
+  if (got instanceof Response) return got;
+  await db.resumeQuestion.createMany({
+    data: got.questions.map(({ strong_answer, follow_ups, ...q }) => ({
+      ...q,
+      bankId: newBankId(),
+      resumeId,
+      jdId,
+      strongAnswer: strong_answer,
+      followUps: follow_ups,
+    })),
+  });
+  return Response.json({ questions: await listQuestions(resumeId, jdId), added: got.questions.length }, { status: 201 });
+}
+
+/** Questions from a resume, or for one job matched with it, newest batch first, with the latest scored answer to each. */
+export async function listQuestions(resumeId: string, jdId: string | null = null): Promise<QuestionView[]> {
   const rows = await getDb().resumeQuestion.findMany({
-    where: { resumeId },
+    where: { resumeId, jdId },
     orderBy: [{ createdAt: "desc" }, { difficulty: "asc" }, { id: "asc" }],
     include: {
       turns: {

@@ -34,33 +34,43 @@ export function ReadResumeButton({ id }: { id: string }) {
   );
 }
 
-/** Asks once more in place, because the file and its questions can't be brought back. */
-export function DeleteResumeButton({ id }: { id: string }) {
+/** Asks once more in place, because what it deletes can't be brought back. Then goes to `next`. */
+export function DeleteButton({
+  path,
+  question,
+  next,
+  label = "Delete",
+}: {
+  path: string;
+  question: string;
+  next: string;
+  label?: string;
+}) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function remove() {
     setBusy(true);
-    const got = await api(`/api/resumes/${id}`, { method: "DELETE" });
+    const got = await api(path, { method: "DELETE" });
     if ("error" in got) {
       setError(got.error);
       setBusy(false);
       return;
     }
-    router.push("/resume");
+    router.push(next);
     router.refresh();
   }
   if (!asking) {
     return (
       <Button variant="ghost" onClick={() => setAsking(true)}>
-        <Trash2 aria-hidden /> Delete
+        <Trash2 aria-hidden /> {label}
       </Button>
     );
   }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span role={error ? "alert" : undefined}>{error ?? "Delete this resume and its questions?"}</span>
+      <span role={error ? "alert" : undefined}>{error ?? question}</span>
       <Button variant="destructive" size="sm" onClick={remove} disabled={busy}>
         {busy ? "Deleting…" : "Delete"}
       </Button>

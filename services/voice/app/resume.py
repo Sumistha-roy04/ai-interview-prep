@@ -246,25 +246,31 @@ def _false_premise(prompt: str, profile: Profile, bare: list[str]) -> bool:
     return any(g.has(s) for s in bare) and any(g.has(p) for p in places)
 
 
-def clean_questions(batch: QuestionBatch, profile: Profile, avoid: list[str]) -> list[ResumeQuestion]:
+def clean_questions(
+    batch: QuestionBatch, profile: Profile, avoid: list[str], job_quotes: list[str] | None = None
+) -> list[ResumeQuestion]:
+    """`job_quotes`: lines from a job posting, which questions of kind "job" quote instead of the resume."""
     g = Grounding(profile.model_dump_json(exclude={"claims"}))
+    posting = Grounding("\n".join(job_quotes or []))
     bare = unsupported_skills(profile)
     seen = {" ".join(_tokens(a)) for a in avoid}
     out = []
     for q in batch.questions:
         prompt = _clip(q.prompt, 500)
+        source = posting if q.kind == "job" else g
         key = " ".join(_tokens(prompt))
-        if len(prompt) < 15 or key in seen or not g.has(q.claim, 0.7) or _false_premise(prompt, profile, bare):
+        if len(prompt) < 15 or key in seen or not source.has(q.claim, 0.7) or _false_premise(prompt, profile, bare):
             continue
         seen.add(key)
         out.append(
-            ResumeQuestion(
-                kind=q.kind, topic=_clip(q.topic, 80), difficulty=max(1, min(5, q.difficulty)), prompt=prompt,
+            q.model_copy(update=dict(
+                topic=_clip(q.topic, 80), difficulty=max(1, min(5, q.difficulty)), prompt=prompt,
                 claim=_clip(q.claim, 400), concern=_concern(q, profile, bare),
-                verify=_clips(q.verify, 200, 4), # Answers are judged against these, so a made-up result here would mark a true answer down.
+                verify=_clips(q.verify, 200, 4),
+                # Answers are judged against these, so a made-up result here would mark a true answer down.
                 strong_answer=_clips([s for s in q.strong_answer if not g.invented_numbers(s)], 200, 5),
                 follow_ups=_clips(q.follow_ups, 200, 4),
-            )
+            ))
         )
     return out[:QUESTIONS_PER_BATCH]
 
@@ -414,6 +420,7 @@ class PlanQuestion(BaseModel):
     topic: str = Field(max_length=80)
     difficulty: int = Field(ge=1, le=5)
     prompt: str = Field(min_length=1, max_length=600)
+    about: Literal["resume", "job"] = "resume"  # which document `claim` quotes
     claim: str = Field(default="", max_length=600)
     concern: str | None = Field(default=None, max_length=600)
     verify: list[str] = Field(default=[], max_length=10)
@@ -426,6 +433,7 @@ class PlanRequest(BaseModel):
     difficulty: int = Field(default=3, ge=1, le=5)
     questions: list[PlanQuestion] = Field(min_length=1, max_length=MAX_PLAN_QUESTIONS)
     profile: Profile
+    job: str = Field(default="", max_length=200)  # "Backend Engineer at Acme", for an interview about one posting
 
 
 def background(p: Profile) -> str:
@@ -445,14 +453,15 @@ def to_plan(req: PlanRequest) -> InterviewPlan:
             id=q.id, round_type="resume", topic=q.topic, difficulty=q.difficulty, companies=(req.company,),
             prompt=_data(q.prompt), follow_ups=tuple(_data(f) for f in q.follow_ups),
             notes={
-                "claim": _data(q.claim), "concern": _data(q.concern or ""),
+                "requirement" if q.about == "job" else "claim": _data(q.claim), "concern": _data(q.concern or ""),
                 "verify": [_data(v) for v in q.verify], "strong_answer": [_data(s) for s in q.strong_answer],
             },
         )
         for q in req.questions
     ]
     return InterviewPlan(
-        req.company, "resume", req.difficulty, questions, adaptive=False, background=background(req.profile)
+        req.company, "resume", req.difficulty, questions, adaptive=False, background=background(req.profile),
+        job=_data(req.job),
     )
 
 

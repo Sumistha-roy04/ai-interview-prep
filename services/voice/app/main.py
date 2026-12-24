@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from .coding import LANGUAGES
 from .config import settings
 from .evaluation import EvaluateRequest, evaluate
+from .jd import router as jd_router
 from .llm import GroqLLM
 from .llm_json import QuotaExhausted
 from .plans import plans
@@ -48,6 +49,7 @@ app.add_middleware(
 )
 
 app.include_router(resume_router)
+app.include_router(jd_router)
 
 _provider: TtsProvider | None = None
 
