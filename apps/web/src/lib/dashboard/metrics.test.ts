@@ -56,6 +56,8 @@ describe("readiness", () => {
     const rounds = ["coding", "behavioral", "hr", "technical", "coding", "hr"];
     const list = rounds.map((round, n) => interview({ round, day: addDays(TODAY, -n), overall: 100 }));
     expect(readiness(list, TODAY)!.score).toBe(100);
+    const five = readiness([...list, interview({ round: "system_design" })], TODAY)!;
+    expect(five.parts.find((p) => p.id === "coverage")).toMatchObject({ value: 100, detail: "5 different rounds scored" });
   });
 });
 

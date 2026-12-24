@@ -68,7 +68,7 @@ export function readiness(interviews: InterviewRecord[], today: string): Readine
       label: "Round variety",
       value: Math.round((Math.min(rounds, COVERAGE_TARGET) / COVERAGE_TARGET) * 100),
       weight: 0.15,
-      detail: `${rounds} of ${COVERAGE_TARGET} different rounds scored`,
+      detail: rounds > COVERAGE_TARGET ? `${rounds} different rounds scored` : `${rounds} of ${COVERAGE_TARGET} different rounds scored`,
     },
     {
       id: "consistency",
